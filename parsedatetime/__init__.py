@@ -736,6 +736,34 @@ class Calendar(object):
 
         return 0.0
 
+    def _evalCompoundAgo(self, s, sourceTime):
+        # Find the uninterrupted run of quantities and units before "ago".
+        patterns = (('units', self.ptc.CRE_UNITS), ('qunits', self.ptc.CRE_QUNITS))
+        matches = [(match, unit) for unit, pattern in patterns for match in pattern.finditer(s)]
+        end = len(s)
+        duration = []
+        for match, unit in sorted(matches, key=lambda pair: pair[0].end(), reverse=True):
+            if match.end() > end:
+                continue
+            if s[match.end():end].strip() or self._UnitsTrapped(s, match, unit):
+                break
+
+            start = match.start()
+            # Leave explicitly signed offsets to the existing modifier path.
+            if s[start - 1:start] in ('-', '+') or s[start] == '-':
+                return None
+            duration.append((s[start:match.start(unit)], match.group(unit)))
+            end = start
+
+        if len(duration) < 2:
+            return None
+
+        for quantity, unit in reversed(duration):
+            sourceTime = self._buildTime(sourceTime, quantity, 'ago', unit)
+        if end:
+            sourceTime, _ = self.parse(s[:end], sourceTime, VERSION_CONTEXT_STYLE)
+        return sourceTime
+
     def _evalModifier(self, modifier, chunk1, chunk2, sourceTime):
         """
         Evaluate the C{modifier} string and following text (passed in
@@ -1009,11 +1037,12 @@ class Calendar(object):
                     chunk2 = ''
 
             chunk1 = chunk1.strip()
-
-            # if the word after next is a number, the string is more than
-            # likely to be "next 4 hrs" which we will have to combine the
-            # units with the rest of the string
-            if chunk1:
+            compoundTime = self._evalCompoundAgo(chunk1, sourceTime) if modifier == 'ago' else None
+            if compoundTime is not None:
+                chunk1 = ''
+                sourceTime = compoundTime
+            elif chunk1:
+                # Apply the modifier to the final quantity.
                 try:
                     m = list(self.ptc.CRE_NUMBER.finditer(chunk1))[-1]
                 except IndexError:
