@@ -118,6 +118,40 @@ class test(unittest.TestCase):
         target = self.cal.nlp("Buy a balloon Monday", start)
         self.assertEqual(target[0][4], "Monday")
 
+    def testTrailingCurrentModifier(self):
+        start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
+        for text in (
+                "Remind me in 5 minutes this could be broken",
+                "Remind me in 5 minutes this",
+                "Remind me in 5 minutes end of this",
+                "Remind me in 5 minutes this could happen tomorrow"):
+            with self.subTest(text=text):
+                result = self.cal.nlp(text, start)
+                self.assertEqual(result[0][0], datetime.datetime(2013, 8, 1, 21, 30))
+                self.assertEqual(result[0][2:], (10, 22, "in 5 minutes"))
+                self.assertEqual(result[0][1], pdtContext(pdtContext.ACU_MIN))
+        self.assertEqual(result[1][4], "tomorrow")
+
+    def testTrailingCurrentModifierLocales(self):
+        start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
+        for locale, text in (("fr_FR", "5 minutes ce texte"),
+                             ("de_DE", "5 minuten dieser Text"),
+                             ("nl_NL", "5 minuten deze tekst")):
+            with self.subTest(locale=locale):
+                cal = pdt.Calendar(pdt.Constants(localeID=locale, usePyICU=False))
+                result = cal.nlp(text, start)
+                self.assertEqual(result[0][0], datetime.datetime(2013, 8, 1, 21, 30))
+                self.assertEqual(result[0][2:], (0, 9, text[:9]))
+
+    def testCurrentAndTrailingRelativeModifiers(self):
+        start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
+        for text in ("this morning", "this week", "5 minutes ago",
+                     "5 minutes before noon", "end of this month"):
+            with self.subTest(text=text):
+                result = self.cal.nlp(text, start)
+                expected, context = self.cal.parseDT(text, sourceTime=start)
+                self.assertEqual(result, ((expected, context, 0, len(text), text),))
+
     def testFalsePositives(self):
         # negative testing - no matches should return None
         start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
