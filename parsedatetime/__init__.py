@@ -2184,6 +2184,15 @@ class Calendar(object):
                                                         leftmost_match[1]]
                 matches.append(leftmost_match)
 
+        # Current-period modifiers such as "this" and "end of" need a
+        # following time expression; they cannot modify a preceding duration.
+        for i in range(len(matches) - 1, -1, -1):
+            match = matches[i]
+            if match[4] == 'modifier' and self.ptc.Modifiers[match[2]] == 0:
+                if i + 1 == len(matches) or inputString[
+                        match[1]:matches[i + 1][0]].strip():
+                    del matches[i]
+
         # find matches in proximity with one another and
         # return all the parsed values
         proximity_matches = []
