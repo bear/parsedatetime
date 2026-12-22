@@ -10,6 +10,28 @@
     requests from forks.
     Fixed 2.7 printing "**  False" to stdout while parsing durations such as
     "3 hours ago": a leftover debug print() in _buildTime was removed (#325).
+    "11 hours 0 min ago" and other durations with several quantities before "ago"
+    now go back by the whole duration, not only the last quantity (#256, #305,
+    thanks to @Rainyyyyyyy111).
+    The weekday and day-of-year of dates given in full, such as "February 29th,
+    2020" or "12/1", are now correct instead of copied from the source time (#232,
+    #302, thanks to @Rainyyyyyyy111).
+    nlp() no longer treats a trailing "this" as part of an earlier duration, so
+    "in 5 minutes this could be broken" matches "in 5 minutes" (#243, #306, thanks
+    to @longint2).
+    "twelve" is recognized as a number in English, so "twelve hours" adds 12
+    hours (#308, #310, thanks to @aryanranderiya).
+    A comma after a weekday no longer hides the day number: "Mon, 15 Jun 2020"
+    is June 15, not June 1. The comma is only accepted after a weekday name, so
+    "Jun 5, 10" is unchanged (#309, #311, #329, #331, thanks to @aryanranderiya).
+    "Sept" and "Sept." are recognized as September in English (#209, #303,
+    thanks to @Aschenbath).
+    BEHAVIOR CHANGE: parseDT() called with tzinfo but no sourceTime now starts
+    from the current time in that zone. Before, it used the machine's local time
+    and only labelled the result with tzinfo, so results could be off by hours or
+    land on the wrong day when the machine is in another zone. Calls that pass
+    sourceTime, or no tzinfo, are unchanged (#259, #330, thanks to
+    @therajchhetri).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
