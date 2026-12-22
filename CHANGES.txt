@@ -1,5 +1,9 @@
 22 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
+    BREAKING: Python 3.9 (end of life) is no longer supported; parsedatetime
+    2.8 requires Python 3.10 or later.
+    Development tooling moved from pipenv to uv: dev dependencies are in the
+    pyproject.toml [dependency-groups] table and locked in uv.lock.
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
