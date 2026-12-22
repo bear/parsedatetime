@@ -6,6 +6,13 @@
     attributes and can be raised or set to None to disable the check.
     Reported by Ray Tian.
 
+    SECURITY: Calendar.parse() and parseDT() took time exponential in the
+    number of modifier words ("ago", "from", "next", ...) in the input
+    because the nested parse of the text after a modifier was repeated by the
+    outer loop. Nested results are now reused for the duration of one call.
+    The context stack is also unwound if parsing raises.
+    Reported by F1Security Team HLML (@HLMLSAMDO).
+
 9 Oct 2021 - bear
     PR #261 Bump urllib3 from 1.25.9 to 1.26.5
     PR #255 support 'next 10 days' query

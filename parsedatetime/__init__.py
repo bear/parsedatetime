@@ -32,6 +32,7 @@ import warnings
 import datetime
 import calendar
 import contextlib
+import threading
 import email.utils
 
 from .pdt_locales import (locales as _locales,
@@ -280,13 +281,19 @@ class Calendar(object):
                 'with argument `version=parsedatetime.VERSION_CONTEXT_STYLE`.',
                 pdt20DeprecationWarning)
         self._ctxStack = pdtContextStack()
+        # results of the nested parse() calls made during one outer call,
+        # kept per thread like the context stack
+        self._nested = threading.local()
 
     @contextlib.contextmanager
     def context(self):
         ctx = pdtContext()
         self._ctxStack.push(ctx)
-        yield ctx
-        ctx = self._ctxStack.pop()
+        try:
+            yield ctx
+        finally:
+            # always pop, so an exception cannot leave the stack filled
+            ctx = self._ctxStack.pop()
         if not self._ctxStack.isEmpty():
             self.currentContext.update(ctx)
 
@@ -1869,6 +1876,23 @@ class Calendar(object):
         else:
             sourceTime = time.localtime()
 
+        # _evalModifier() parses the text after a modifier with a nested
+        # call and, if that finds no date, discards the result so that the
+        # loop below parses the same text again. Without reusing the nested
+        # results the work doubles for every modifier in the text. The result
+        # depends only on the text and the source time, so it is kept for the
+        # duration of one outer call.
+        nested = not self._ctxStack.isEmpty()
+        if not nested or not hasattr(self._nested, 'results'):
+            self._nested.results = {}
+        key = (datetimeString, tuple(sourceTime))
+        cached = self._nested.results.get(key) if nested else None
+        if cached is not None:
+            sourceTime, ctx = cached
+            ctx = pdtContext(ctx.accuracy)
+            self.currentContext.update(ctx)
+            return self._parseResult(sourceTime, ctx, version)
+
         with self.context() as ctx:
             s = datetimeString.lower().strip()
             debug and logging.debug(f'remainedString (before parsing): [{s}]')
@@ -1903,6 +1927,12 @@ class Calendar(object):
         if not isinstance(sourceTime, time.struct_time):
             sourceTime = time.struct_time(sourceTime)
 
+        if nested:
+            self._nested.results[key] = (sourceTime, pdtContext(ctx.accuracy))
+
+        return self._parseResult(sourceTime, ctx, version)
+
+    def _parseResult(self, sourceTime, ctx, version):
         version = self.version if version is None else version
         if version == VERSION_CONTEXT_STYLE:
             return sourceTime, ctx
