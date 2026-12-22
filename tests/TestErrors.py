@@ -71,6 +71,19 @@ class test(unittest.TestCase):
         self.assertExpectedResult(
             self.cal.parse('3700000 d', start), (start, pdtContext()))
 
+    def testInvalidDateText(self):
+        start = datetime.datetime(2013, 6, 15, 12, 30).timetuple()
+        for locale in ('en_US', 'de_DE'):
+            cal = pdt.Calendar(pdt.Constants(localeID=locale, usePyICU=False))
+            for text in ('2013', '', 'not a date'):
+                for source in (None, start):
+                    with self.subTest(locale=locale, text=text, source=source):
+                        with self.assertRaisesRegex(ValueError, 'month name'):
+                            cal.parseDateText(text, source)
+
+        self.assertEqual(self.cal.parseDateText('July 20, 2013', start)[:6],
+                         (2013, 7, 20, 12, 30, 0))
+
 
 if __name__ == "__main__":
     unittest.main()
