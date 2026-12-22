@@ -51,10 +51,10 @@ workflows:
       - lint-and-test:
           filters:
             branches:
-              ignore: master
+              ignore: main
   build:
     jobs:
       - build-package:
           filters:
             branches:
-              only: master
+              only: main

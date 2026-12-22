@@ -80,5 +80,5 @@ After working on the initial concept and creating something that could be shown 
 [pypi-url]: https://pypi.org/project/parsedatetime/
 [build-image]: https://circleci.com/gh/bear/parsedatetime.svg?style=svg
 [build-url]: https://circleci.com/gh/bear/parsedatetime
-[coverage-image]: https://codecov.io/gh/bear/parsedatetime/branch/master/graph/badge.svg
+[coverage-image]: https://codecov.io/gh/bear/parsedatetime/branch/main/graph/badge.svg
 [coverage-url]: https://codecov.io/gh/bear/parsedatetime
