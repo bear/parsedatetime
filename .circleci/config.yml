@@ -5,14 +5,31 @@ executors:
   python:
     docker:
       - image: cimg/python:3.15
+    environment:
+      # keep the virtualenv inside the project so it can be cached
+      PIPENV_VENV_IN_PROJECT: "1"
 
 commands:
   setup_working_dir:
     description: get docker initialized and checkout code
     steps:
       - checkout
-      - run: pip3 install pipenv
-      - run: make dev
+      - restore_cache:
+          keys:
+            - v1-deps-{{ arch }}-py315-{{ checksum "Pipfile.lock" }}
+            - v1-deps-{{ arch }}-py315-
+      - run:
+          name: Install pipenv
+          command: pip3 install pipenv
+      - run:
+          name: Install dependencies from Pipfile.lock
+          command: pipenv sync --dev
+      - save_cache:
+          key: v1-deps-{{ arch }}-py315-{{ checksum "Pipfile.lock" }}
+          paths:
+            - .venv
+            - ~/.cache/pip
+            - ~/.cache/pipenv
   lint:
     description: Run flake8
     steps:
