@@ -9,14 +9,13 @@ help:
 	@echo "  upload      generate source and wheel dist files and upload them"
 
 info:
-	@pipenv --version
-	@pipenv run python --version
+	@uv --version
+	@uv run python --version
 
 env: info
-	pipenv install --dev --python 3.15
+	uv sync --locked
 
-dev: info
-	pipenv install --dev
+dev: env
 
 clean:
 	rm -fr build
@@ -26,26 +25,26 @@ clean:
 	find . -name '*~' -exec rm -f {} \;
 
 docs:
-	pipenv run epydoc --html --config epydoc.conf
+	uv run --locked epydoc --html --config epydoc.conf
 
 lint: clean
-	pipenv run flake8 parsedatetime  > violations.txt
-	pipenv run mypy parsedatetime   >> violations.txt
+	uv run --locked flake8 parsedatetime  > violations.txt
+	uv run --locked mypy parsedatetime   >> violations.txt
 
 test: clean
-	pipenv run pytest
+	uv run --locked pytest
 
 coverage: clean
-	@pipenv run coverage run --source=parsedatetime -m pytest
-	@pipenv run coverage html
-	@pipenv run coverage report
+	@uv run --locked coverage run --source=parsedatetime -m pytest
+	@uv run --locked coverage html
+	@uv run --locked coverage report
 
 check: clean lint
-	pipenv run check-manifest
+	uv run --locked check-manifest
 
 build: check
-	pipenv run python -m build
-	pipenv run twine check dist/*
+	uv run --locked python -m build
+	uv run --locked twine check dist/*
 
 # requires PyPI Twine - brew install pypi-twine
 upload: build

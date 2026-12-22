@@ -4,7 +4,7 @@ Parse human-readable date/time strings.
 [![PyPI Version][pypi-image]][pypi-url]
 [![Build Status][build-image]][build-url]
 
-Parsedatetime now targets Python 3 and is currently tested with Python 3.15
+Parsedatetime now targets Python 3 and is currently tested with Python 3.10 through 3.15
 
 Use https://github.com/bear/parsedatetime/releases/tag/v2.6 if you need Python 2.7 compatibility.
 
@@ -15,7 +15,7 @@ pip install parsedatetime
 ```
 
 ## Development environment
-Development is done using a `pipenv` virtual environment
+Development uses [uv](https://docs.astral.sh/uv/); dev dependencies are locked in `uv.lock`
 ```
 make env
 ```

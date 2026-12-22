@@ -6,8 +6,7 @@ executors:
     docker:
       - image: cimg/python:3.15
     environment:
-      # keep the virtualenv inside the project so it can be cached
-      PIPENV_VENV_IN_PROJECT: "1"
+      UV_PROJECT_ENVIRONMENT: .venv
 
 commands:
   setup_working_dir:
@@ -16,20 +15,19 @@ commands:
       - checkout
       - restore_cache:
           keys:
-            - v1-deps-{{ arch }}-py315-{{ checksum "Pipfile.lock" }}
-            - v1-deps-{{ arch }}-py315-
+            - v2-deps-{{ arch }}-py315-{{ checksum "uv.lock" }}
+            - v2-deps-{{ arch }}-py315-
       - run:
-          name: Install pipenv
-          command: pip3 install pipenv
+          name: Install uv
+          command: pip3 install --user uv==0.13.1
       - run:
-          name: Install dependencies from Pipfile.lock
-          command: pipenv sync --dev
+          name: Install dependencies from uv.lock
+          command: uv sync --locked
       - save_cache:
-          key: v1-deps-{{ arch }}-py315-{{ checksum "Pipfile.lock" }}
+          key: v2-deps-{{ arch }}-py315-{{ checksum "uv.lock" }}
           paths:
             - .venv
-            - ~/.cache/pip
-            - ~/.cache/pipenv
+            - ~/.cache/uv
   lint:
     description: Run flake8
     steps:
