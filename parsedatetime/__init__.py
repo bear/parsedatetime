@@ -32,6 +32,7 @@ import warnings
 import datetime
 import calendar
 import contextlib
+import threading
 import email.utils
 
 from .pdt_locales import (locales as _locales,
@@ -44,7 +45,7 @@ __author__ = 'Mike Taylor'
 __email__ = 'bear@bear.im'
 __copyright__ = 'Copyright (c) 2017 Mike Taylor'
 __license__ = 'Apache License 2.0'
-__version__ = '2.6'
+__version__ = '2.6.1'
 __url__ = 'https://github.com/bear/parsedatetime'
 __download_url__ = 'https://pypi.python.org/pypi/parsedatetime'
 __description__ = 'Parse human-readable date/time text.'
@@ -249,7 +250,23 @@ class Calendar(object):
     """
     A collection of routines to input, parse and manipulate date and times.
     The text can either be 'normal' date values or it can be human readable.
+
+    Parsing time grows quadratically with input length, so to bound the cost
+    of untrusted input L{parse()} / L{parseDT()} reject text longer than
+    C{max_parse_length} characters and L{nlp()} rejects text longer than
+    C{max_nlp_length} characters, raising C{ValueError}. Both are plain class
+    attributes: set them on the class or on an instance to raise or lower the
+    limits, or to C{None} to disable the check.
     """
+
+    max_parse_length = 1000
+    max_nlp_length = 5000
+
+    def _check_length(self, text, limit, name):
+        if limit is not None and len(text) > limit:
+            raise ValueError(
+                '%s input is %d characters, exceeding the limit of %d; '
+                'see Calendar.max_%s_length' % (name, len(text), limit, name))
 
     def __init__(self, constants=None, version=VERSION_FLAG_STYLE):
         """
@@ -279,13 +296,19 @@ class Calendar(object):
                 'with argument `version=parsedatetime.VERSION_CONTEXT_STYLE`.',
                 pdt20DeprecationWarning)
         self._ctxStack = pdtContextStack()
+        # results of the nested parse() calls made during one outer call,
+        # kept per thread like the context stack
+        self._nested = threading.local()
 
     @contextlib.contextmanager
     def context(self):
         ctx = pdtContext()
         self._ctxStack.push(ctx)
-        yield ctx
-        ctx = self._ctxStack.pop()
+        try:
+            yield ctx
+        finally:
+            # always pop, so an exception cannot leave the stack filled
+            ctx = self._ctxStack.pop()
         if not self._ctxStack.isEmpty():
             self.currentContext.update(ctx)
 
@@ -1811,6 +1834,8 @@ class Calendar(object):
         """
         debug and log.debug('parse()')
 
+        self._check_length(datetimeString, self.max_parse_length, 'parse')
+
         datetimeString = re.sub(r'(\w)\.(\s)', r'\1\2', datetimeString)
         datetimeString = re.sub(r'(\w)[\'"](\s|$)', r'\1 \2', datetimeString)
         datetimeString = re.sub(r'(\s|^)[\'"](\w)', r'\1 \2', datetimeString)
@@ -1825,6 +1850,23 @@ class Calendar(object):
                     raise ValueError('sourceTime is not a struct_time')
         else:
             sourceTime = time.localtime()
+
+        # _evalModifier() parses the text after a modifier with a nested
+        # call and, if that finds no date, discards the result so that the
+        # loop below parses the same text again. Without reusing the nested
+        # results the work doubles for every modifier in the text. The result
+        # depends only on the text and the source time, so it is kept for the
+        # duration of one outer call.
+        nested = not self._ctxStack.isEmpty()
+        if not nested or not hasattr(self._nested, 'results'):
+            self._nested.results = {}
+        key = (datetimeString, tuple(sourceTime))
+        cached = self._nested.results.get(key) if nested else None
+        if cached is not None:
+            sourceTime, ctx = cached
+            ctx = pdtContext(ctx.accuracy)
+            self.currentContext.update(ctx)
+            return self._parseResult(sourceTime, ctx, version)
 
         with self.context() as ctx:
             s = datetimeString.lower().strip()
@@ -1861,6 +1903,12 @@ class Calendar(object):
         if not isinstance(sourceTime, time.struct_time):
             sourceTime = time.struct_time(sourceTime)
 
+        if nested:
+            self._nested.results[key] = (sourceTime, pdtContext(ctx.accuracy))
+
+        return self._parseResult(sourceTime, ctx, version)
+
+    def _parseResult(self, sourceTime, ctx, version):
         version = self.version if version is None else version
         if version == VERSION_CONTEXT_STYLE:
             return sourceTime, ctx
@@ -1958,6 +2006,8 @@ class Calendar(object):
                  end_pos as int, matched_text as string) or None if there
                  were no matches
         """
+
+        self._check_length(inputString, self.max_nlp_length, 'nlp')
 
         orig_inputstring = inputString
 
