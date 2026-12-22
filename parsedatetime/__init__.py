@@ -2605,7 +2605,7 @@ class Constants(object):
                                         {months}|{shortmonths}
                                     )\b
                                     |
-                                    (?:^|\s+|,\s*)
+                                    (?:^|\s+|\b(?:{days}|{shortdays}),\s*)
                                     (?P<day>[1-9]|[012]\d|3[01])
                                     (?P<suffix>{daysuffix}|)\b
                                     (?!\s*(?:{timecomponents}))
