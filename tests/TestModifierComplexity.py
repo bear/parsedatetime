@@ -6,6 +6,7 @@ that reusing nested parse results does not change results
 import time
 import datetime
 import threading
+import warnings
 import unittest
 from unittest import mock
 import parsedatetime as pdt
@@ -38,7 +39,9 @@ class test(unittest.TestCase):
             self.assertEqual(fresh, self.cal.parse(text, self.start), text)
 
     def testFlagStyleStillWorks(self):
-        cal = pdt.Calendar(version=pdt.VERSION_FLAG_STYLE)
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', pdt.pdt20DeprecationWarning)
+            cal = pdt.Calendar(version=pdt.VERSION_FLAG_STYLE)
         self.assertEqual(cal.parse('x ago x ago tomorrow', self.start)[1], 1)
         self.assertEqual(cal.parse('x ago ' * 30, self.start)[1], 0)
 

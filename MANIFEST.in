@@ -1,7 +1,6 @@
 include *.md
 include *.txt
 include Justfile
-include pytest.ini
 recursive-include examples *.py
 recursive-include examples *.txt
 recursive-include tests *.py
