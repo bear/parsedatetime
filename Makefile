@@ -13,8 +13,7 @@ info:
 	@pipenv run python --version
 
 env: info
-	pipenv install --dev --python 3.9
-	pipenv install black --pre --dev
+	pipenv install --dev --python 3.15
 
 dev: info
 	pipenv install --dev
@@ -37,15 +36,16 @@ test: clean
 	pipenv run pytest
 
 coverage: clean
-	@pipenv run coverage run --source=parsedatetime setup.py test
+	@pipenv run coverage run --source=parsedatetime -m pytest
 	@pipenv run coverage html
 	@pipenv run coverage report
 
 check: clean lint
-	pipenv run python setup.py check
+	pipenv run check-manifest
 
 build: check
-	pipenv run python setup.py sdist bdist_wheel
+	pipenv run python -m build
+	pipenv run twine check dist/*
 
 # requires PyPI Twine - brew install pypi-twine
 upload: build

@@ -5,7 +5,7 @@ Parse human-readable date/time strings.
 [![Build Status][build-image]][build-url]
 [![Code Coverage][coverage-image]][coverage-url]
 
-Parsedatetime now targets Python 3 and is currently tested with Python 3.9
+Parsedatetime now targets Python 3 and is currently tested with Python 3.15
 
 Use https://github.com/bear/parsedatetime/releases/tag/v2.6 if you need Python 2.7 compatibility.
 
@@ -21,25 +21,13 @@ Development is done using a `pipenv` virtual environment
 make env
 ```
 
-*Note*: `black` is still listed as a beta library, and as such, must be installed with the `--pre` flag
-
 ## Running Tests
 From the source directory
 ```
 make test
 ```
 
-To run tests on several Python versions that are installed in the `pipenv` virtual environment
-```
-$ make tox
-[... tox creates a virtualenv for every python version and runs tests inside of each]
-py39: commands succeeded
-```
-
-The tests depend on PyICU being installed using the `pyicu-binary` package which removes the source build step. PyICU depends on icu4c which on macOS requires homebrew
-```
-brew install icu4c
-```
+PyICU is optional. Some locale tests use it when it is installed (`pip install PyICU`, which needs `icu4c`; on macOS: `brew install icu4c`) and otherwise fall back to the built-in locale data.
 
 # Using parsedatetime
 Detailed examples can be found in the `examples` directory.

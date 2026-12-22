@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "parsedatetime"
+dynamic = ["version"]
+description = "Parse human-readable date/time text."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE.txt", "AUTHORS.txt"]
+authors = [{ name = "Mike Taylor", email = "bear@bear.im" }]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Topic :: Text Processing",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
+
+[project.optional-dependencies]
+icu = ["PyICU"]
+
+[project.urls]
+Homepage = "https://github.com/bear/parsedatetime"
+Changelog = "https://github.com/bear/parsedatetime/blob/master/CHANGES.txt"
+Issues = "https://github.com/bear/parsedatetime/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "parsedatetime.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["parsedatetime*"]
