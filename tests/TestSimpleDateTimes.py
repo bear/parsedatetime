@@ -280,6 +280,16 @@ class test(unittest.TestCase):
             result, _ = self.cal.parseDT(text, sourceTime=source)
             self.assertEqual(result.date(), datetime.date(2020, 6, 15), text)
 
+    def testMonthDayCommaNumber(self):
+        source = datetime.datetime(2020, 6, 1, 8, 0, 0)
+        for text, target in (
+            ('Jun 5, 10', datetime.date(2010, 6, 5)),
+            ('Jan 1, 2', datetime.date(2021, 1, 1)),
+            ('Dec 25, 5', datetime.date(2020, 12, 25)),
+        ):
+            result, _ = self.cal.parseDT(text, sourceTime=source)
+            self.assertEqual(result.date(), target, text)
+
     def testLeapDays(self):
         start = datetime.datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec).timetuple()
