@@ -6,20 +6,13 @@ verify_ssl = true
 [dev-packages]
 pytest = "*"
 pytest-cov = "*"
-pytest-runner = "*"
-pytest-flake8 = "*"
-pyicu-binary = "*"
 flake8 = "*"
 mypy = "*"
 coverage = "*"
-coveralls = "*"
-codecov = "*"
 check-manifest = "*"
-unittest2 = "*"
 black = "*"
+build = "*"
+twine = "*"
 
 [requires]
-python_version = "3.9"
-
-[pipenv]
-allow_prereleases = true
+python_version = "3.15"
