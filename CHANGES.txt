@@ -5,6 +5,7 @@
     Development tooling moved from pipenv to uv: dev dependencies are in the
     pyproject.toml [dependency-groups] table and locked in uv.lock.
     The Makefile is replaced by a Justfile (run `just` to list the tasks).
+    pytest and coverage settings moved into pyproject.toml; warnings now fail the tests.
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for

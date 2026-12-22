@@ -57,3 +57,14 @@ version = { attr = "parsedatetime.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["parsedatetime*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["Test*.py"]
+addopts = ["-ra", "--strict-config", "--strict-markers"]
+# turn any new warning into a failure so it gets noticed
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["parsedatetime"]
