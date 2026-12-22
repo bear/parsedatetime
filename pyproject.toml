@@ -45,6 +45,7 @@ dev = [
     "check-manifest",
     "build",
     "twine",
+    "rust-just",
 ]
 
 [tool.uv]

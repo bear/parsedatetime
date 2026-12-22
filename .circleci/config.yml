@@ -31,19 +31,19 @@ commands:
   lint:
     description: Run flake8
     steps:
-      - run: make lint
+      - run: uv run --locked just lint
   test:
     description: Run pytest and generate report
     steps:
-      - run: make test
+      - run: uv run --locked just test
   coverage:
     description: Generate coverage report
     steps:
-      - run: make coverage
+      - run: uv run --locked just coverage
   build:
     description: build package distribution
     steps:
-      - run: make build
+      - run: uv run --locked just build
 jobs:
   lint-and-test:
     executor: python
