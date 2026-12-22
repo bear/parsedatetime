@@ -1815,7 +1815,9 @@ class Calendar(object):
         @type  datetimeString: string
         @param datetimeString: date/time text to evaluate
         @type  sourceTime:     struct_time, datetime, date, time
-        @param sourceTime:     time value to use as the base
+        @param sourceTime:     time value to use as the base, default is the
+                               current time in C{tzinfo}, or the local time if
+                               no C{tzinfo} is given
         @type  tzinfo:         tzinfo
         @param tzinfo:         Timezone to apply to generated datetime objs.
         @type  version:        integer
@@ -1831,6 +1833,10 @@ class Calendar(object):
         # entire thing to parse and prey the user knows what the hell they are
         # doing.
         sourceTime = getattr(sourceTime, 'timetuple', (lambda: sourceTime))()
+        # parse() falls back to the local time of the machine, which is wrong
+        # once the result is labelled with tzinfo.
+        if not sourceTime and tzinfo is not None:
+            sourceTime = datetime.datetime.now(tzinfo).timetuple()
         # You REALLY SHOULD be using pytz.  Using localize if available,
         # hacking if not.  Note, None is a valid tzinfo object in the case of
         # the ugly hack.
