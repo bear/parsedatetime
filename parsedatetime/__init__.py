@@ -234,7 +234,23 @@ class Calendar(object):
     """
     A collection of routines to input, parse and manipulate date and times.
     The text can either be 'normal' date values or it can be human readable.
+
+    Parsing time grows quadratically with input length, so to bound the cost
+    of untrusted input L{parse()} / L{parseDT()} reject text longer than
+    C{max_parse_length} characters and L{nlp()} rejects text longer than
+    C{max_nlp_length} characters, raising C{ValueError}. Both are plain class
+    attributes: set them on the class or on an instance to raise or lower the
+    limits, or to C{None} to disable the check.
     """
+
+    max_parse_length = 1000
+    max_nlp_length = 5000
+
+    def _check_length(self, text, limit, name):
+        if limit is not None and len(text) > limit:
+            raise ValueError(
+                '%s input is %d characters, exceeding the limit of %d; '
+                'see Calendar.max_%s_length' % (name, len(text), limit, name))
 
     def __init__(self, constants=None, version=VERSION_CONTEXT_STYLE):
         """
@@ -1836,6 +1852,8 @@ class Calendar(object):
         """
         debug and logging.debug('parse()')
 
+        self._check_length(datetimeString, self.max_parse_length, 'parse')
+
         datetimeString = re.sub(r'(\w)\.(\s)', r'\1\2', datetimeString)
         datetimeString = re.sub(r'(\w)[\'"](\s|$)', r'\1 \2', datetimeString)
         datetimeString = re.sub(r'(\s|^)[\'"](\w)', r'\1 \2', datetimeString)
@@ -1982,6 +2000,8 @@ class Calendar(object):
                  end_pos as int, matched_text as string) or None if there
                  were no matches
         """
+
+        self._check_length(inputString, self.max_nlp_length, 'nlp')
 
         orig_inputstring = inputString
 
