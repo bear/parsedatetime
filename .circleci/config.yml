@@ -1,18 +1,26 @@
+version: 2.1
 
-version: 2
-jobs:
-  build:
+executors:
+  python:
     docker:
-      - image: circleci/python:latest
+      - image: cimg/python:3.12
+
+jobs:
+  lint-and-test:
+    executor: python
     steps:
       - checkout
       - run:
-          name: setup environment
-          command: |
-            make dev
-            make info
+          name: Install test tools
+          command: python -m pip install pytest flake8
       - run:
-          name: lint and test
-          command: |
-            make lint
-            make coverage
+          name: Lint
+          command: flake8 parsedatetime
+      - run:
+          name: Test
+          command: python -m pytest -q
+
+workflows:
+  test:
+    jobs:
+      - lint-and-test
