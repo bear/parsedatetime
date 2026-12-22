@@ -1,0 +1,82 @@
+name: Tests
+
+# Runs the test suite and lint on every pull request, including pull requests
+# from forks (CircleCI cannot report on those). Uses `pull_request`, never
+# `pull_request_target`: fork code runs with a read-only token and no secrets.
+
+on:
+  pull_request:
+    branches: [main, "release/*"]
+  push:
+    branches: [main, "release/*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.1"
+
+jobs:
+  test:
+    name: test (${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          # only the default branch writes the cache; PRs (including forks) only read it
+          save-cache: ${{ github.event_name == 'push' }}
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Run tests
+        run: uv run --locked just test
+
+  lint:
+    name: lint and packaging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.15"
+          enable-cache: true
+          save-cache: ${{ github.event_name == 'push' }}
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Lint, type-check and verify the sdist contents
+        run: uv run --locked just check
+
+  # One stable name for branch protection to require, however the matrix changes.
+  tests-passed:
+    name: tests-passed
+    if: always()
+    needs: [test, lint]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = "success" ] || exit 1
+          done
