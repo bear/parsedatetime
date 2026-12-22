@@ -274,6 +274,12 @@ class test(unittest.TestCase):
             self.cal.parse('Aug  2013', start),
             (target, pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH)))
 
+    def testWeekdayCommaDate(self):
+        source = datetime.datetime(2020, 6, 15, 8, 0, 0)
+        for text in ('Mon, 15 Jun 2020', 'Monday, 15 Jun 2020', 'Mon, 15 June 2020'):
+            result, _ = self.cal.parseDT(text, sourceTime=source)
+            self.assertEqual(result.date(), datetime.date(2020, 6, 15), text)
+
     def testLeapDays(self):
         start = datetime.datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec).timetuple()
