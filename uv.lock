@@ -88,7 +88,6 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "colorama", marker = "os_name == 'nt'" },
     { name = "importlib-metadata", version = "9.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10.2'" },
-    { name = "importlib-metadata", version = "10.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_version < '0'" },
     { name = "packaging" },
     { name = "pyproject-hooks" },
     { name = "tomli", marker = "python_full_version < '3.11'" },
@@ -1214,6 +1213,7 @@ dev = [
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-cov" },
+    { name = "rust-just" },
     { name = "twine" },
 ]
 
@@ -1230,6 +1230,7 @@ dev = [
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-cov" },
+    { name = "rust-just" },
     { name = "twine" },
 ]
 
@@ -1438,6 +1439,31 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/c0/8f/0722ca900cc807c13a6a0c696dacf35430f72e0ec571c4275d2371fca3e9/rich-15.0.0.tar.gz", hash = "sha256:edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36", size = 230680, upload-time = "2026-04-12T08:24:00.75Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl", hash = "sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb", size = 310654, upload-time = "2026-04-12T08:24:02.83Z" },
+]
+
+[[package]]
+name = "rust-just"
+version = "1.60.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c4/c2/ff9478a3b206cc8f69f6e8ed8b853a0875ddaf94bdea32959d5dde1b921e/rust_just-1.60.0.tar.gz", hash = "sha256:4668c043ce677216381d2637f5f1d84f2968488633c5f98c886d5ff4a64e6399", size = 2037560, upload-time = "2026-12-20T11:46:08.686Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e0/77/498c67c6218dfc210b21c69910347bc176f90f5036bbe5b946da064a2a35/rust_just-1.60.0-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:94c5b6be68f700b712858017dc39ba730a0c083456245e999b21470e6acf0fe1", size = 2542592, upload-time = "2026-12-20T11:45:46.103Z" },
+    { url = "https://files.pythonhosted.org/packages/99/cf/c7ed7fad92628db2ba37f1aec46e61955b612059eb4f0cd1aa0b3211ddd6/rust_just-1.60.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:e8de49914042d02876543e9ba30b1ff40072233698e0ec74462e9bdf2298cdff", size = 2347674, upload-time = "2026-12-20T11:45:47.736Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/67/9e9e8f798d9d99787597feb9cc533f5fa15585760dc8f064e854de4997f8/rust_just-1.60.0-py3-none-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:645ae8f03218fe9120197cc44ace6eb7aa52974ea6eb350d8df5ddfd27a13442", size = 2464999, upload-time = "2026-12-20T11:45:48.836Z" },
+    { url = "https://files.pythonhosted.org/packages/19/b5/33c741a8f15b792ae96e52eb5a40129df4b1788c1d5768c999332ce3168e/rust_just-1.60.0-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:390aa6d67b8493284783e2711a6fad233c9150432f5e1a573714b4199d7ba721", size = 2460400, upload-time = "2026-12-20T11:45:50.691Z" },
+    { url = "https://files.pythonhosted.org/packages/0b/8e/e8110c1828f29854ba5d3521963b35b37d321d4c5f8df96d959548b33843/rust_just-1.60.0-py3-none-manylinux_2_28_i686.whl", hash = "sha256:40aa9a3990929d15e49ba197a190e85e56c2481e480bcb5be32d1f33dad98259", size = 2678887, upload-time = "2026-12-20T11:45:52.202Z" },
+    { url = "https://files.pythonhosted.org/packages/d9/b8/0a055a73efbd8d4d6da3c90837b88235feda8ccb755804c608d6a67b5af4/rust_just-1.60.0-py3-none-manylinux_2_28_ppc64le.whl", hash = "sha256:2e5abd5f5104a14442be988c56852a70319b3ce086ebafdce10dbd4ce5fca6e7", size = 2775071, upload-time = "2026-12-20T11:45:53.6Z" },
+    { url = "https://files.pythonhosted.org/packages/71/ea/ee2cca88e01df9abdf011b79c9ef3e9c6ee9dcdfa8b5dccc6ee2be3e5d0d/rust_just-1.60.0-py3-none-manylinux_2_28_s390x.whl", hash = "sha256:41de5cba8f5c837b327a1393d94bcad29a5ca628a5fb991dbd1dbf26260a4be2", size = 2850155, upload-time = "2026-12-20T11:45:55.361Z" },
+    { url = "https://files.pythonhosted.org/packages/58/f0/7829a5b0aaa5cdfe636771d36a0f057230c1363efe542299e50030d52a0c/rust_just-1.60.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:66487e0109316bfbcd6b8d7060f873138da84a0935fcf1373a6e1d40dbe0f9e4", size = 2658798, upload-time = "2026-12-20T11:45:56.686Z" },
+    { url = "https://files.pythonhosted.org/packages/5a/22/2f6be9f88103efe541424e87d22f9cd1a014a2bdd1dcd87397e44ffb024f/rust_just-1.60.0-py3-none-manylinux_2_31_riscv64.whl", hash = "sha256:e7c4e790576a5bab4233d79fd1b5ee8522b4df0f54667df2353c8c25bde8a3bd", size = 2457582, upload-time = "2026-12-20T11:45:57.809Z" },
+    { url = "https://files.pythonhosted.org/packages/51/7f/178892db2bdf7e795b97bc4495eae6273c3207a22830b386427f48a8f211/rust_just-1.60.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:0edc311411cfc196ec7f1b134ce42d67714e53f64272e65ca837df02df87c892", size = 2465891, upload-time = "2026-12-20T11:45:58.884Z" },
+    { url = "https://files.pythonhosted.org/packages/af/28/427aa3e86107d2a50a6cfba3497fab18f92f91d32c275483041474a9209c/rust_just-1.60.0-py3-none-musllinux_1_2_armv7l.whl", hash = "sha256:fae50d197ae1dd40bca28662f610237f144e88f90d99e8ed1efcd1515ec0713a", size = 2486221, upload-time = "2026-12-20T11:45:59.925Z" },
+    { url = "https://files.pythonhosted.org/packages/02/1b/1ced57aac4864ef23fa4d2bb7c9935aae78472fea6e2863e3255d3c71fe4/rust_just-1.60.0-py3-none-musllinux_1_2_i686.whl", hash = "sha256:20943a6e064084b6adc673c7769e39d3b58288140d9583cfffeeffa7503fcaa3", size = 2624139, upload-time = "2026-12-20T11:46:01.021Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/aa/d8dc22aa14d008ce03c8da2f3706abe127614c8cd5a095a31463c2f80bd0/rust_just-1.60.0-py3-none-musllinux_1_2_riscv64.whl", hash = "sha256:27da3ccc2dbe6c03b604635473141efb7aad05e50719d6f55f995ad891b7bbcd", size = 2629550, upload-time = "2026-12-20T11:46:02.06Z" },
+    { url = "https://files.pythonhosted.org/packages/29/3a/f522ddd78d9b4fb5038d7ae1453437516306c2297be0678498f86a48b3b7/rust_just-1.60.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:013ee2e11b7aeff79c4ab847ce6d478cddcf44298e126be6a7a62046471b3461", size = 2737605, upload-time = "2026-12-20T11:46:03.273Z" },
+    { url = "https://files.pythonhosted.org/packages/f6/5b/603f463f888c31ceade3e428db3d6bf07f106187260afbd63c60dbbd6443/rust_just-1.60.0-py3-none-win32.whl", hash = "sha256:1c56280392c64b552b358be8da517c8dab365d8df435b200a7b0941899c28d1d", size = 2387677, upload-time = "2026-12-20T11:46:04.606Z" },
+    { url = "https://files.pythonhosted.org/packages/f6/a3/369dadff509ec515ea84f858021531e55e3778856f606bb6c48e264661ec/rust_just-1.60.0-py3-none-win_amd64.whl", hash = "sha256:393b9de4aaf6f9a707607695b314d2b0f12cc388cf393a50b1a99869dbb494be", size = 2641245, upload-time = "2026-12-20T11:46:06.098Z" },
+    { url = "https://files.pythonhosted.org/packages/65/c0/a42c2d69c909c51df55be1449444c4598e17eaf8ac860cb75e59cd1ad554/rust_just-1.60.0-py3-none-win_arm64.whl", hash = "sha256:541795b04c65e2062a905696e445dc25e269a7fc859b8a960b8bf30a31472983", size = 2428796, upload-time = "2026-12-20T11:46:07.317Z" },
 ]
 
 [[package]]

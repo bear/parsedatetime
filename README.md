@@ -17,13 +17,13 @@ pip install parsedatetime
 ## Development environment
 Development uses [uv](https://docs.astral.sh/uv/); dev dependencies are locked in `uv.lock`
 ```
-make env
+just env
 ```
 
 ## Running Tests
 From the source directory
 ```
-make test
+just test
 ```
 
 PyICU is optional. Some locale tests use it when it is installed (`pip install PyICU`, which needs `icu4c`; on macOS: `brew install icu4c`) and otherwise fall back to the built-in locale data.
@@ -58,11 +58,6 @@ datetime_obj, _ = cal.parseDT(datetimeString="tomorrow", tzinfo=timezone("US/Pac
 
 ## Documentation
 The generated documentation is included by default in the `docs` directory and can also be viewed online at https://bear.im/code/parsedatetime/docs/index.html
-
-The documentation is generated with
-```
-make docs
-```
 
 ## Notes
 The `Calendar` class has a member property named `ptc` which is created during the class init method to be an instance of `parsedatetime_consts.CalendarConstants()`.
