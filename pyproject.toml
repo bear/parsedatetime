@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "parsedatetime"
+dynamic = ["version"]
+description = "Parse human-readable date/time text."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE.txt", "AUTHORS.txt"]
+authors = [{ name = "Mike Taylor", email = "bear@bear.im" }]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Topic :: Text Processing",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
+
+[project.optional-dependencies]
+icu = ["PyICU"]
+
+[project.urls]
+Homepage = "https://github.com/bear/parsedatetime"
+Changelog = "https://github.com/bear/parsedatetime/blob/main/CHANGES.txt"
+Issues = "https://github.com/bear/parsedatetime/issues"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "flake8",
+    "mypy",
+    "coverage",
+    "check-manifest",
+    "build",
+    "twine",
+    "rust-just",
+]
+
+[tool.uv]
+# the library has no runtime dependencies; only the dev group is locked
+default-groups = ["dev"]
+
+[tool.setuptools.dynamic]
+version = { attr = "parsedatetime.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["parsedatetime*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["Test*.py"]
+addopts = ["-ra", "--strict-config", "--strict-markers"]
+# turn any new warning into a failure so it gets noticed
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["parsedatetime"]
