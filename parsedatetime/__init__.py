@@ -500,6 +500,8 @@ class Calendar(object):
 
         @rtype:  struct_time
         @return: calculated C{struct_time} value of dateString
+        @raise ValueError: if no long-form date with a recognized month name
+                           is found
         """
         if sourceTime is None:
             yr, mth, dy, hr, mn, sec, wd, yd, isdst = time.localtime()
@@ -514,6 +516,8 @@ class Calendar(object):
 
         s = dateString.lower()
         m = self.ptc.CRE_DATE3.search(s)
+        if m is None:
+            raise ValueError('dateString must contain a recognized month name')
         mth = m.group('mthname')
         mth = self.ptc.MonthOffsets[mth]
         accuracy.append('month')
