@@ -1,3 +1,11 @@
+22 Dec 2026 - bear
+    SECURITY: Calendar.parse(), parseDT() and nlp() run in time quadratic in
+    the input length, so a long crafted string could pin a CPU. They now
+    raise ValueError for input longer than Calendar.max_parse_length (1000
+    characters) or Calendar.max_nlp_length (5000 characters). Both are class
+    attributes and can be raised or set to None to disable the check.
+    Reported by Ray Tian.
+
 9 Oct 2021 - bear
     PR #261 Bump urllib3 from 1.25.9 to 1.26.5
     PR #255 support 'next 10 days' query
