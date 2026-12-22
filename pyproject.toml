@@ -33,7 +33,7 @@ icu = ["PyICU"]
 
 [project.urls]
 Homepage = "https://github.com/bear/parsedatetime"
-Changelog = "https://github.com/bear/parsedatetime/blob/master/CHANGES.txt"
+Changelog = "https://github.com/bear/parsedatetime/blob/main/CHANGES.txt"
 Issues = "https://github.com/bear/parsedatetime/issues"
 
 [tool.setuptools.dynamic]
