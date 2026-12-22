@@ -4,32 +4,46 @@ version: 2.1
 executors:
   python:
     docker:
-      - image: cimg/python:3.12
+      - image: cimg/python:3.15
+    environment:
+      UV_PROJECT_ENVIRONMENT: .venv
 
 commands:
   setup_working_dir:
     description: get docker initialized and checkout code
     steps:
-      - setup_remote_docker
       - checkout
-      - run: pip3 install pipenv
-      - run: make dev
+      - restore_cache:
+          keys:
+            - v2-deps-{{ arch }}-py315-{{ checksum "uv.lock" }}
+            - v2-deps-{{ arch }}-py315-
+      - run:
+          name: Install uv
+          command: pip3 install --user uv==0.13.1
+      - run:
+          name: Install dependencies from uv.lock
+          command: uv sync --locked
+      - save_cache:
+          key: v2-deps-{{ arch }}-py315-{{ checksum "uv.lock" }}
+          paths:
+            - .venv
+            - ~/.cache/uv
   lint:
     description: Run flake8
     steps:
-      - run: make lint
+      - run: uv run --locked just lint
   test:
     description: Run pytest and generate report
     steps:
-      - run: make test
+      - run: uv run --locked just test
   coverage:
     description: Generate coverage report
     steps:
-      - run: make coverage
+      - run: uv run --locked just coverage
   build:
     description: build package distribution
     steps:
-      - run: make build
+      - run: uv run --locked just build
 jobs:
   lint-and-test:
     executor: python
@@ -52,10 +66,10 @@ workflows:
       - lint-and-test:
           filters:
             branches:
-              ignore: master
+              ignore: main
   build:
     jobs:
       - build-package:
           filters:
             branches:
-              only: master
+              only: main

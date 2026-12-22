@@ -274,6 +274,22 @@ class test(unittest.TestCase):
             self.cal.parse('Aug  2013', start),
             (target, pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH)))
 
+    def testWeekdayCommaDate(self):
+        source = datetime.datetime(2020, 6, 15, 8, 0, 0)
+        for text in ('Mon, 15 Jun 2020', 'Monday, 15 Jun 2020', 'Mon, 15 June 2020'):
+            result, _ = self.cal.parseDT(text, sourceTime=source)
+            self.assertEqual(result.date(), datetime.date(2020, 6, 15), text)
+
+    def testMonthDayCommaNumber(self):
+        source = datetime.datetime(2020, 6, 1, 8, 0, 0)
+        for text, target in (
+            ('Jun 5, 10', datetime.date(2010, 6, 5)),
+            ('Jan 1, 2', datetime.date(2021, 1, 1)),
+            ('Dec 25, 5', datetime.date(2020, 12, 25)),
+        ):
+            result, _ = self.cal.parseDT(text, sourceTime=source)
+            self.assertEqual(result.date(), target, text)
+
     def testLeapDays(self):
         start = datetime.datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec).timetuple()
@@ -643,15 +659,15 @@ class test(unittest.TestCase):
         keywords = []
         loc = self.cal.ptc.locale
 
-        def flattenWeekdays(wds):
+        def flattenAliases(wds):
             return sum([wd.split('|') for wd in wds], [])
 
         # Test all known keywords for the locale
         keywords.extend(loc.meridian)
-        keywords.extend(flattenWeekdays(loc.Weekdays))
-        keywords.extend(flattenWeekdays(loc.shortWeekdays))
-        keywords.extend(loc.Months)
-        keywords.extend(loc.shortMonths)
+        keywords.extend(flattenAliases(loc.Weekdays))
+        keywords.extend(flattenAliases(loc.shortWeekdays))
+        keywords.extend(flattenAliases(loc.Months))
+        keywords.extend(flattenAliases(loc.shortMonths))
         keywords.extend(loc.numbers.keys())
         keywords.extend(loc.Modifiers.keys())
         keywords.extend(loc.dayOffsets.keys())

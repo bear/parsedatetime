@@ -36,7 +36,7 @@ Months = [
 
 shortMonths = [
     'jan', 'feb', 'mar', 'apr', 'may', 'jun',
-    'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+    'jul', 'aug', 'sep|sept', 'oct', 'nov', 'dec',
 ]
 
 # use the same formats as ICU by default
@@ -72,6 +72,7 @@ numbers = {
     'nine': 9,
     'ten': 10,
     'eleven': 11,
+    'twelve': 12,
     'thirteen': 13,
     'fourteen': 14,
     'fifteen': 15,

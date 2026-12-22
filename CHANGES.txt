@@ -1,3 +1,56 @@
+22 Dec 2026 - bear
+    Start 2.8 development (version 2.8.dev0)
+    BREAKING: Python 3.9 (end of life) is no longer supported; parsedatetime
+    2.8 requires Python 3.10 or later.
+    Development tooling moved from pipenv to uv: dev dependencies are in the
+    pyproject.toml [dependency-groups] table and locked in uv.lock.
+    The Makefile is replaced by a Justfile (run `just` to list the tasks).
+    pytest and coverage settings moved into pyproject.toml; warnings now fail the tests.
+    Added a GitHub Actions test workflow (Python 3.10-3.15) that also runs on pull
+    requests from forks.
+    Fixed 2.7 printing "**  False" to stdout while parsing durations such as
+    "3 hours ago": a leftover debug print() in _buildTime was removed (#325).
+
+22 Dec 2026 - bear
+    v2.7 release, with the security fixes below also released as v2.6.1 for
+    people on the 2.6 line.
+
+    SECURITY: GHSA-hcfq-rmj8-5w74 - quadratic-time denial of service.
+    Calendar.parse(), parseDT() and nlp() run in time quadratic in the input
+    length, so a long crafted string could pin a CPU. They now raise
+    ValueError for input longer than Calendar.max_parse_length (1000
+    characters) or Calendar.max_nlp_length (5000 characters). Both are class
+    attributes and can be raised or set to None to disable the check.
+    Affects <= 2.6, fixed in 2.6.1 and 2.7. Reported by Ray Tian.
+
+    SECURITY: GHSA-rqcv-5q3h-rchq - exponential-time denial of service.
+    Calendar.parse() and parseDT() took time exponential in the number of
+    modifier words ("ago", "from", "next", ...) in the input because the
+    nested parse of the text after a modifier was repeated by the outer loop,
+    so about 120 characters were enough to hang a process. Nested results are
+    now reused for the duration of one call. The context stack is also
+    unwound if parsing raises. Affects <= 2.6, fixed in 2.6.1 and 2.7.
+    Reported by F1Security Team HLML (@HLMLSAMDO).
+
+    Upgrading from 2.6: 2.7 contains the changes below. If you only want the
+    security fixes, use 2.6.1, which keeps the 2.6 behavior.
+
+    BREAKING: Calendar() now defaults to the context style, so parse()
+    returns a pdtContext as its second value. In 2.6 it defaulted to the flag
+    style and returned an int. Pass version=parsedatetime.VERSION_FLAG_STYLE
+    for the old results.
+    BREAKING: Python 2 is no longer supported. parsedatetime 2.7 requires
+    Python 3.9 or later and is tested on 3.9 through 3.15. Use 2.6.x if you
+    need Python 2.7.
+    Packaging moved from setup.py to pyproject.toml; builds use python -m build.
+    PyICU is now an optional extra: pip install parsedatetime[icu]
+    Added SECURITY.md with how to privately report a vulnerability.
+    Refreshed the development dependencies and removed abandoned ones; the
+    old lock file pinned versions with known vulnerabilities (these were
+    development tools only, not runtime dependencies).
+    Releases are published from GitHub Actions with PyPI trusted publishing.
+    The default branch is now main (was master). Removed Codecov.
+
 9 Oct 2021 - bear
     PR #261 Bump urllib3 from 1.25.9 to 1.26.5
     PR #255 support 'next 10 days' query
