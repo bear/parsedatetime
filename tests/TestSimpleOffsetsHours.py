@@ -102,6 +102,14 @@ class test(unittest.TestCase):
             self.cal.parse('an hamburger', start),
             (start, pdtContext()))
 
+    def testTwelveHours(self):
+        s = datetime.datetime(2020, 6, 15, 8, 0, 0)
+        start = s.timetuple()
+        target = (s + datetime.timedelta(hours=12)).timetuple()
+        self.assertExpectedResult(
+            self.cal.parse('twelve hours', start),
+            (target, pdtContext(pdtContext.ACU_HOUR)))
+
     def testHoursBeforeNow(self):
         s = datetime.datetime.now()
         t = s + datetime.timedelta(hours=-5)
