@@ -348,7 +348,6 @@ class Calendar(object):
         @return: C{struct_time} of the calculated time
         """
         ctx = self.currentContext
-        print('** ', debug)
         debug and logging.debug(f'_buildTime: [{quantity}][{modifier}][{units}]')
 
         if source is None:
