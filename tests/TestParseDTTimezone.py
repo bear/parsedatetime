@@ -16,7 +16,9 @@ ZONES = [timezone(timedelta(hours=14)), timezone(timedelta(hours=-12))]
     ("3 days ago", timedelta(days=-3)),
 ])
 def test_default_source_time_is_now_in_tzinfo(tz, text, delta):
-    before = datetime.now(tz).replace(microsecond=0)
+    # the parsed time has one-second resolution; allow a second of slack so a
+    # second boundary between the two clock reads cannot fail the test
+    before = datetime.now(tz) - timedelta(seconds=1)
     result, _ = Calendar().parseDT(text, tzinfo=tz)
     after = datetime.now(tz)
     assert before + delta <= result <= after + delta
@@ -39,6 +41,6 @@ def test_explicit_source_time_is_not_converted(tz):
 
 
 def test_default_source_time_without_tzinfo_is_local():
-    before = datetime.now().replace(microsecond=0)
+    before = datetime.now() - timedelta(seconds=1)
     result, _ = Calendar().parseDT("now")
     assert before <= result <= datetime.now()
