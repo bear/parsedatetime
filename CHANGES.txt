@@ -32,6 +32,11 @@
     land on the wrong day when the machine is in another zone. Calls that pass
     sourceTime, or no tzinfo, are unchanged (#259, #330, thanks to
     @therajchhetri).
+    BEHAVIOR CHANGE: Calendar.parseDateText() now raises ValueError when the
+    text has no recognized month name (for example "2013"). Before, it raised
+    an internal AttributeError. Code that caught AttributeError from this
+    method needs to catch ValueError instead. parse() and nlp() are unaffected
+    (#129, #307, thanks to @longint2).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
