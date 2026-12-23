@@ -833,7 +833,12 @@ class Calendar(object):
         for match, unit in sorted(matches, key=lambda pair: pair[0].end(), reverse=True):
             if match.end() > end:
                 continue
-            if s[match.end():end].strip() or self._UnitsTrapped(s, match, unit):
+            gap = s[match.end():end]
+            if duration:
+                # Quantities may be joined by "and" or a comma.
+                gap = ''.join(token for token in re.findall(r'\w+|\S', gap)
+                              if token not in self.ptc.locale.ignore)
+            if gap.strip() or self._UnitsTrapped(s, match, unit):
                 break
 
             start = match.start()
