@@ -1059,10 +1059,13 @@ class Calendar(object):
                     u = unit.lower()
                     if u in self.ptc.Months or any(
                             u in names.split('|') for names in self.ptc.shortMonths):
-                        yr, mth, dy, hr, mn, sec, wd, yd, isdst = t
-                        start = datetime.datetime(
-                            yr, mth, dy, hr, mn, sec)
-                        t = self.inc(start, year=offset).timetuple()
+                        # Only shift the year when the text gives no explicit
+                        # year; "Jan 1 2027" is already absolute.
+                        if not re.search(r'\b\d{4}\b', s):
+                            yr, mth, dy, hr, mn, sec, wd, yd, isdst = t
+                            start = datetime.datetime(
+                                yr, mth, dy, hr, mn, sec)
+                            t = self.inc(start, year=offset).timetuple()
                     elif u in self.ptc.Weekdays:
                         t = t + datetime.timedelta(weeks=offset)
 
