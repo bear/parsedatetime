@@ -153,7 +153,7 @@ def __closure_parse_date_w3dtf():
         tzd = m.group('tzd')
         if not tzd:
             return 0
-        if tzd == 'Z':
+        if tzd.upper() == 'Z':
             return 0
         hours = int(m.group('tzdhours'))
         minutes = m.group('tzdminutes')
@@ -172,22 +172,63 @@ def __closure_parse_date_w3dtf():
             return
         return _extract_date(m) + _extract_time(m) + (0, 0, 0)
 
+    def _w3dtf_offset(m):
+        '''Return the offset of the time zone designator in seconds east of
+        UTC, or None if there is no designator.'''
+        if not m or not m.group('tzd'):
+            return None
+        return -__extract_tzd(m)
+
     __date_re = (r'(?P<year>\d\d\d\d)'
                  r'(?:(?P<dsep>-|)'
                  r'(?:(?P<julian>\d\d\d)'
                  r'|(?P<month>\d\d)(?:(?P=dsep)(?P<day>\d\d))?))?')
-    __tzd_re = r'(?P<tzd>[-+](?P<tzdhours>\d\d)(?::?(?P<tzdminutes>\d\d))|Z)'
+    __tzd_re = (r'(?P<tzd>[-+](?P<tzdhours>\d\d)(?::?(?P<tzdminutes>\d\d))?'
+                r'|Z)')
     # __tzd_rx = re.compile(__tzd_re)
     __time_re = (r'(?P<hours>\d\d)(?P<tsep>:|)(?P<minutes>\d\d)'
-                 r'(?:(?P=tsep)(?P<seconds>\d\d(?:[.,]\d+)?))?' + __tzd_re)
+                 r'(?:(?P=tsep)(?P<seconds>\d\d(?:[.,]\d+)?))?(?:%s)?'
+                 % __tzd_re)
     __datetime_re = '%s(?:T%s)?' % (__date_re, __time_re)
-    __datetime_rx = re.compile(__datetime_re)
+    __datetime_rx = re.compile(__datetime_re, re.IGNORECASE)
 
-    return _parse_date_w3dtf
+    return _parse_date_w3dtf, __datetime_rx, _w3dtf_offset
 
 
-_parse_date_w3dtf = __closure_parse_date_w3dtf()
+_parse_date_w3dtf, _W3DTF_RX, _w3dtf_offset = __closure_parse_date_w3dtf()
 del __closure_parse_date_w3dtf
+
+
+def _w3dtf_match(s):
+    """
+    Return the match for a whole date and time in the extended ISO 8601 form,
+    such as "2020-12-13T15:45:25Z", or None for any other text.
+    """
+    m = _W3DTF_RX.fullmatch(s)
+    if m is None or not m.group('hours') or not m.group('day'):
+        return None
+    if m.group('dsep') != '-' or m.group('tsep') != ':':
+        return None
+    return m
+
+
+def _w3dtf_as_text(s):
+    """
+    Rewrite a whole date and time in ISO 8601 form, such as
+    "2020-12-13T15:45:25Z", as "2020-12-13 15:45:25", which the parser reads
+    as a date and a time. The time is kept as written: the zone designator and
+    any fraction of a second are dropped. Any other text is returned as it is.
+    """
+    m = _w3dtf_match(s)
+    if m is None:
+        return s
+    text = '%s-%s-%s %s:%s' % (m.group('year'), m.group('month'),
+                               m.group('day'), m.group('hours'),
+                               m.group('minutes'))
+    if m.group('seconds'):
+        text += ':' + m.group('seconds')[:2]
+    return text
+
 
 _monthnames = set([
     'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul',
@@ -1862,6 +1903,10 @@ class Calendar(object):
             (lambda dt: dt.replace(tzinfo=tzinfo)),  # ugly hack is ugly :(
         )
 
+        # A whole ISO 8601 date and time with a zone designator, such as
+        # "2020-12-13T15:45:25+01:00", carries its own offset.
+        offset = _w3dtf_offset(_w3dtf_match(datetimeString.strip()))
+
         # Punt
         time_struct, ret_code = self.parse(
             datetimeString,
@@ -1871,7 +1916,14 @@ class Calendar(object):
         # Comments from GHI indicate that it is desired to have the same return
         # signature on this method as that one it punts to, with the exception
         # of using datetime objects instead of time_structs.
-        dt = localize(datetime.datetime(*time_struct[:6]))
+        dt = datetime.datetime(*time_struct[:6])
+        if offset is None:
+            dt = localize(dt)
+        else:
+            dt = dt.replace(tzinfo=datetime.timezone(
+                datetime.timedelta(seconds=offset)))
+            if tzinfo is not None:
+                dt = dt.astimezone(tzinfo)
         return dt, ret_code
 
     def parse(self, datetimeString, sourceTime=None, version=None):
@@ -1945,7 +1997,7 @@ class Calendar(object):
             return self._parseResult(sourceTime, ctx, version)
 
         with self.context() as ctx:
-            s = datetimeString.lower().strip()
+            s = _w3dtf_as_text(datetimeString.lower().strip())
             debug and logging.debug(f'remainedString (before parsing): [{s}]')
 
             while s:
