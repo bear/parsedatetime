@@ -954,6 +954,13 @@ class Calendar(object):
                 start = datetime.datetime(yr, mth, dy, startHour,
                                           startMinute, startSecond)
                 target = start + offset * datetime.timedelta(weeks=1)
+                # "Monday next week": the named day within the target week,
+                # which starts on Monday
+                m = self.ptc.CRE_WEEKDAY.search(chunk1)
+                if m is not None:
+                    wkdy = self.ptc.WeekdayOffsets[m.group()]
+                    target += datetime.timedelta(days=wkdy - wd)
+                    chunk1 = (chunk1[:m.start()] + chunk1[m.end():]).strip()
                 sourceTime = target.timetuple()
             ctx.updateAccuracy(ctx.ACU_WEEK)
 
