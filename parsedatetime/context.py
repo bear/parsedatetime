@@ -62,7 +62,8 @@ class pdtContext(object):
 
     """
 
-    __slots__ = ('accuracy',)
+    # parsing marks the contexts that parse() itself opens
+    __slots__ = ('accuracy', 'insideParse')
 
     ACU_YEAR = 2 ** 0
     ACU_MONTH = 2 ** 1

@@ -1439,6 +1439,23 @@ class Calendar(object):
 
         return sourceTime
 
+    def _clockHoursAsTimes(self, s):
+        """
+        Write a time of day given as an hour alone ("10h") as "10h00", for
+        locales that define C{clockHour}. Lengths of time are left as they are.
+        """
+        pattern = getattr(self.ptc.locale, 'clockHour', None)
+        if not pattern:
+            return s
+
+        def asTime(m):
+            if re.search(self.ptc.locale.hourDurationBefore, s[:m.start()]) or \
+                    re.match(self.ptc.locale.hourDurationAfter, s[m.end():]):
+                return m.group()
+            return '%sh00' % m.group('hour')
+
+        return re.sub(pattern, asTime, s)
+
     def _UnitsTrapped(self, s, m, key):
         # check if a day suffix got trapped by a unit match
         # for example Dec 31st would match for 31s (aka 31 seconds)
@@ -2043,8 +2060,14 @@ class Calendar(object):
             self.currentContext.update(ctx)
             return self._parseResult(sourceTime, ctx, version)
 
+        # a call made by parse() itself gets a piece of text that is already
+        # prepared and may have lost the words that came before it
+        inner = nested and getattr(self.currentContext, 'insideParse', False)
         with self.context() as ctx:
+            ctx.insideParse = True
             s = _ctime_as_text(_w3dtf_as_text(datetimeString.lower().strip()))
+            if not inner:
+                s = self._clockHoursAsTimes(s)
             debug and logging.debug(f'remainedString (before parsing): [{s}]')
 
             while s:

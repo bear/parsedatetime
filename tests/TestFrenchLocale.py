@@ -32,6 +32,39 @@ class test(unittest.TestCase):
             raise unittest.SkipTest(
                 'Locale not set to fr_FR - check if PyICU is installed')
 
+    def testClockHours(self):
+        start = datetime.datetime(2026, 12, 23, 9, 0, 0).timetuple()
+
+        for phrase, expected in (
+                ('10h', (2026, 12, 23, 10)),
+                ('à 10h', (2026, 12, 23, 10)),
+                ('À 15H', (2026, 12, 23, 15)),
+                ('10 h', (2026, 12, 23, 10)),
+                ('10h du matin', (2026, 12, 23, 10)),
+                ('demain à 10h', (2026, 12, 24, 10)),
+                ('17 mars à 10h', (2027, 3, 17, 10))):
+            result, _ = self.cal.parse(phrase, start)
+            self.assertEqual(result[:4], expected, phrase)
+
+    def testHourDurations(self):
+        start = datetime.datetime(2026, 12, 23, 9, 0, 0).timetuple()
+
+        for phrase, expected in (
+                ('dans 3h', (2026, 12, 23, 12, 0)),
+                ('dans environ 3h', (2026, 12, 23, 12, 0)),
+                ('dans les 2h', (2026, 12, 23, 11, 0)),
+                ('il y a 2h', (2026, 12, 23, 11, 0)),
+                ('depuis 2h', (2026, 12, 23, 11, 0)),
+                ('+2h', (2026, 12, 23, 11, 0)),
+                ('2h 30min', (2026, 12, 23, 11, 30)),
+                ('il y a 1j 2h', (2026, 12, 24, 11, 0)),
+                ('dans 1j et 2h', (2026, 12, 24, 11, 0)),
+                ('2h plus tard', (2026, 12, 23, 9, 0)),
+                ('3h avant', (2026, 12, 23, 9, 0)),
+                ('24h', (2026, 12, 24, 9, 0))):
+            result, _ = self.cal.parse(phrase, start)
+            self.assertEqual(result[:5], expected, phrase)
+
     def testTimes(self):
         start = datetime.datetime(
             self.yr, self.mth, self.dy,

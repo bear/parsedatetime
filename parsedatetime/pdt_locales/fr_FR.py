@@ -9,6 +9,18 @@ timeSep = [':', 'h']
 meridian = ['du matin', 'du soir']
 usesMeridian = False
 uses24 = True
+
+# "10h" is a time of day, unless the words around it make it a length of
+# time, as in "dans 3h", "il y a 2h", "1j 2h" or "3h plus tard"
+clockHour = r'(?<![\w.,])(?P<hour>[01]?\d|2[0-3])\s?h\b'
+hourDurationBefore = (
+    r'(?:(?<!\w)[+-]'
+    r'|\b(?:dans|depuis|pendant|sous|en|plus|moins|toutes les|il y a|y a|d[\'’]ici)'
+    r'(?:\s+(?:les|de|environ))?'
+    r'|\d\s*(?:j|sem|jours?|semaines?)(?:\s+et)?)\s*$')
+# "du soir" and "et demie" change the hour itself and are not handled here
+hourDurationAfter = (
+    r'\s*(?:\d|avant\b|plus\b|apr[eè]s\b(?![-\s]demain)|du soir\b|et demie?\b)')
 WeekdayOffsets = {}
 MonthOffsets = {}
 
