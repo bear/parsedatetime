@@ -96,6 +96,14 @@ class test(unittest.TestCase):
         self.assertExpectedResult(
             self.cal.parse('25/08', start), (target, pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY)))
 
+    def testWeekdayBeforeNamedDate(self):
+        text = 'jeudi 17 février 2011'
+        start = datetime.datetime(2020, 1, 1)
+        expected = datetime.datetime(2011, 2, 17)
+
+        self.assertEqual(self.cal.parseDT(text, sourceTime=start)[0], expected)
+        self.assertEqual(self.cal.nlp(text, sourceTime=start)[0][0], expected)
+
     def testWeekDays(self):
         start = datetime.datetime(
             self.yr, self.mth, self.dy,
