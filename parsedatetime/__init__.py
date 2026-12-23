@@ -1630,7 +1630,9 @@ class Calendar(object):
                 # date is a time expression because it is often picked
                 # up as a valid year if the hour is 2 digits
                 fTime = False
-                mm = self.ptc.CRE_TIMEHMS2.search(s)
+                # Without a meridian marker the pattern can match the day
+                # itself, cutting a date like "jeudi 17 février 2011" short.
+                mm = self.ptc.CRE_TIMEHMS2.search(s) if self.ptc.locale.usesMeridian else None
                 # "February 24th 1PM" doesn't get caught
                 # "February 24th 12PM" does
                 mYear = m.group('year')
