@@ -958,9 +958,16 @@ class Calendar(object):
                 # which starts on Monday
                 m = self.ptc.CRE_WEEKDAY.search(chunk1)
                 if m is not None:
+                    chunk1 = (chunk1[:m.start()] + chunk1[m.end():]).strip()
+                else:
+                    # "next week on Monday": only directly after the unit
+                    prefix = re.match(r'\s*(?:on\s+)?', chunk2)
+                    m = self.ptc.CRE_WEEKDAY.match(chunk2, prefix.end())
+                    if m is not None:
+                        chunk2 = chunk2[m.end():]
+                if m is not None:
                     wkdy = self.ptc.WeekdayOffsets[m.group()]
                     target += datetime.timedelta(days=wkdy - wd)
-                    chunk1 = (chunk1[:m.start()] + chunk1[m.end():]).strip()
                 sourceTime = target.timetuple()
             ctx.updateAccuracy(ctx.ACU_WEEK)
 
