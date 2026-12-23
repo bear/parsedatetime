@@ -24,8 +24,10 @@ class test(unittest.TestCase):
 
     def testDate3ConfusedHourAndYear(self):
         ctx = pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)
-        start = datetime(
-            self.yr, self.mth, self.dy, self.hr, self.mn, self.sec).timetuple()
+        # A fixed start time: the year chosen for a date without one depends
+        # on whether the date has already passed, so the current time must not
+        # leak into the expected results (#263).
+        start = datetime(2026, 1, 15, 9, 0, 0).timetuple()
         self.assertExpectedResult(
             self.cal.parse('Aug 05, 2014 4:15 AM'),
             (datetime(2014, 8, 5, 4, 15, 0).timetuple(),
@@ -40,31 +42,19 @@ class test(unittest.TestCase):
             pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
         self.assertExpectedResult(
             self.cal.parse('June 30th 12PM', start),
-            (datetime(self.yr
-                      if datetime.now() < datetime(self.yr, 6, 30, 12)
-                      else self.yr + 1,
-                      6, 30, 12, 0, 0).timetuple(), 
+            (datetime(2026, 6, 30, 12, 0, 0).timetuple(), 
                       pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR)))
         self.assertExpectedResult(
             self.cal.parse('June 30th 12:00', start),
-            (datetime(self.yr
-                      if datetime.now() < datetime(self.yr, 6, 30, 12)
-                      else self.yr + 1,
-                      6, 30, 12, 0, 0).timetuple(),
+            (datetime(2026, 6, 30, 12, 0, 0).timetuple(),
                       pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
         self.assertExpectedResult(
             self.cal.parse('December 30th 23PM', start),
-            (datetime(self.yr
-                      if datetime.now() < datetime(self.yr, 12, 30, 23)
-                      else self.yr + 1,
-                      12, 30, 23, 0, 0).timetuple(),
+            (datetime(2026, 12, 30, 23, 0, 0).timetuple(),
                       pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR)))
         self.assertExpectedResult(
             self.cal.parse('December 30th 23:02', start),
-            (datetime(self.yr
-                      if datetime.now() < datetime(self.yr, 12, 30, 23, 2)
-                      else self.yr + 1,
-                      12, 30, 23, 2, 0).timetuple(),
+            (datetime(2026, 12, 30, 23, 2, 0).timetuple(),
                       pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
 
     def testDates(self):
