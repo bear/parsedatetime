@@ -57,6 +57,9 @@
     no longer move the year: from 2026-12-23 they give 2026-12-30, where they
     used to give 2025-12-30. This also holds when the year is given, as in
     "2 days before Jan 1 2027" (#345, #350, thanks to @jay23606).
+    A colon after a month-name date no longer hides the day or the year:
+    "May 27: 3pm" is May 27 at 3pm, where it used to be May 1, and "May 27,
+    2019: 14:30" keeps 2019 (#235).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
