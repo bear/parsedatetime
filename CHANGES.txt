@@ -23,6 +23,9 @@
     to @longint2).
     "twelve" is recognized as a number in English, so "twelve hours" adds 12
     hours (#308, #310, thanks to @aryanranderiya).
+    English number words from "thirty" to "ninety-nine" are recognized, with a space
+    or a hyphen, so "in thirty days" and "twenty five minutes ago" work. "half an
+    hour" is 30 minutes instead of a whole hour.
     A comma after a weekday no longer hides the day number: "Mon, 15 Jun 2020"
     is June 15, not June 1. The comma is only accepted after a weekday name, so
     "Jun 5, 10" is unchanged (#309, #311, #329, #331, thanks to @aryanranderiya).
