@@ -929,6 +929,13 @@ class Calendar(object):
 
         elif unit in self.ptc.units['days']:
             if offset == 0:
+                if modifier == 'end of':
+                    # Resolve relative days first, since they reset the clock to the start of the day.
+                    remaining, day, matched = self._partialParseDayStr(
+                        f'{chunk1} {chunk2}', sourceTime)
+                    if matched:
+                        yr, mth, dy, _, _, _, wd, yd, isdst = day
+                        chunk1, chunk2 = remaining, ''
                 sourceTime = (yr, mth, dy, 17, 0, 0, wd, yd, isdst)
                 ctx.updateAccuracy(ctx.ACU_HALFDAY)
             elif offset == 2:
