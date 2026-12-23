@@ -27,6 +27,8 @@
     A comma after a weekday no longer hides the day number: "Mon, 15 Jun 2020"
     is June 15, not June 1. The comma is only accepted after a weekday name, so
     "Jun 5, 10" is unchanged (#309, #311, #329, #331, thanks to @aryanranderiya).
+    Quantities written without a space, such as "1h30m" and "2d4h ago", are read as
+    a whole. Before, "1h30m ago" was 30 minutes in the future.
     "Sept" and "Sept." are recognized as September in English (#209, #303,
     thanks to @Aschenbath).
     BEHAVIOR CHANGE: parseDT() called with tzinfo but no sourceTime now starts

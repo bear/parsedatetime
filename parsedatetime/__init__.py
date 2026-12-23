@@ -825,6 +825,10 @@ class Calendar(object):
         return 0.0
 
     def _evalCompoundDuration(self, s, modifier, sourceTime):
+        # Separate quantities written without a space: "1h30m" -> "1h 30m"
+        s = self.ptc.CRE_QTY_JOINED.sub(
+            lambda m: re.sub(r'(?<=[^\W\d_])(?=\d)', ' ', m.group()), s)
+
         # Find the uninterrupted run of quantities and units before the modifier.
         patterns = (('units', self.ptc.CRE_UNITS), ('qunits', self.ptc.CRE_QUNITS))
         matches = [(match, unit) for unit, pattern in patterns for match in pattern.finditer(s)]
@@ -2776,7 +2780,10 @@ class Constants(object):
         self.RE_UNITS_ONLY = (r'''\b({units})\b'''
                               .format(**self.locale.re_values))
 
-        self.RE_UNITS = r'''\b(?P<qty>
+        # A quantity may be followed by the next one without a space, as in "1h30m"
+        qty_end = r'''(?:\b|(?=(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b))'''
+
+        self.RE_UNITS = (r'''\b(?P<qty>
                                 -?
                                 (?:
                                     (?:\d+(?:{decimal_mark}\d+|)|(?:{numbers})\b)\s*
@@ -2788,13 +2795,16 @@ class Constants(object):
                                                |{months}|{shortmonths}|{sources})\b))
                                 )
                                 (?P<units>{units})
-                            )\b'''.format(**self.locale.re_values)
+                            )''' + qty_end).format(**self.locale.re_values)
 
-        self.RE_QUNITS = r'''\b(?P<qty>
+        self.RE_QUNITS = (r'''\b(?P<qty>
                                  -?
                                  (?:\d+(?:{decimal_mark}\d+|)|(?:{numbers})\s+)\s*
                                  (?P<qunits>{qunits})
-                             )\b'''.format(**self.locale.re_values)
+                             )''' + qty_end).format(**self.locale.re_values)
+
+        self.RE_QTY_JOINED = (r'''\b(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b'''
+                              .format(**self.locale.re_values))
 
         self.RE_MODIFIER = r'''\b(?:
                                    {modifiers}
@@ -2945,6 +2955,7 @@ class Constants(object):
                            'CRE_UNITS': self.RE_UNITS,
                            'CRE_UNITS_ONLY': self.RE_UNITS_ONLY,
                            'CRE_QUNITS': self.RE_QUNITS,
+                           'CRE_QTY_JOINED': self.RE_QTY_JOINED,
                            'CRE_MODIFIER': self.RE_MODIFIER,
                            'CRE_TIMEHMS': self.RE_TIMEHMS,
                            'CRE_TIMEHMS2': self.RE_TIMEHMS2,
