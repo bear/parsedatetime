@@ -24,3 +24,9 @@ def test_before_applies_to_a_compound_duration(text, expected):
     reference = datetime(2026, 12, 23, 12)
     result, _ = Calendar().parseDT(text, sourceTime=reference)
     assert result == expected
+
+
+def test_before_applies_to_the_whole_duration_across_a_year_boundary():
+    reference = datetime(2026, 1, 2, 1)
+    result, _ = Calendar().parseDT("3 days 2 hours before now", sourceTime=reference)
+    assert result == datetime(2025, 12, 29, 23)
