@@ -764,8 +764,8 @@ class Calendar(object):
 
         return 0.0
 
-    def _evalCompoundAgo(self, s, sourceTime):
-        # Find the uninterrupted run of quantities and units before "ago".
+    def _evalCompoundDuration(self, s, modifier, sourceTime):
+        # Find the uninterrupted run of quantities and units preceding the modifier.
         patterns = (('units', self.ptc.CRE_UNITS), ('qunits', self.ptc.CRE_QUNITS))
         matches = [(match, unit) for unit, pattern in patterns for match in pattern.finditer(s)]
         end = len(s)
@@ -787,7 +787,7 @@ class Calendar(object):
             return None
 
         for quantity, unit in reversed(duration):
-            sourceTime = self._buildTime(sourceTime, quantity, 'ago', unit)
+            sourceTime = self._buildTime(sourceTime, quantity, modifier, unit)
         if end:
             sourceTime, _ = self.parse(s[:end], sourceTime, VERSION_CONTEXT_STYLE)
         return sourceTime
@@ -1065,7 +1065,9 @@ class Calendar(object):
                     chunk2 = ''
 
             chunk1 = chunk1.strip()
-            compoundTime = self._evalCompoundAgo(chunk1, sourceTime) if modifier == 'ago' else None
+            compoundTime = None
+            if modifier in ('ago', 'before'):
+                compoundTime = self._evalCompoundDuration(chunk1, modifier, sourceTime)
             if compoundTime is not None:
                 chunk1 = ''
                 sourceTime = compoundTime
