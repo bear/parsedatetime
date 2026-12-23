@@ -29,7 +29,7 @@ just test
 PyICU is optional. Some locale tests use it when it is installed (`pip install PyICU`, which needs `icu4c`; on macOS: `brew install icu4c`) and otherwise fall back to the built-in locale data.
 
 # Using parsedatetime
-Detailed examples can be found in the `examples` directory.
+Detailed examples can be found in the [examples](https://github.com/bear/parsedatetime/tree/main/examples) directory of the source repository.
 
 as a time `tuple`
 ```python
