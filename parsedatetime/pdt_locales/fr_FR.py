@@ -14,7 +14,7 @@ uses24 = True
 # time, as in "dans 3h", "il y a 2h", "1j 2h" or "3h plus tard"
 clockHour = r'(?<![\w.,])(?P<hour>[01]?\d|2[0-3])\s?h\b'
 hourDurationBefore = (
-    r'(?:(?<!\w)[+-]'
+    r'(?:(?<!\dh )(?<!\w)[+-]'
     r'|\b(?:dans|depuis|pendant|sous|en|plus|moins|toutes les|il y a|y a|d[\'’]ici)'
     r'(?:\s+(?:les|de|environ))?'
     r'|\d\s*(?:j|sem|jours?|semaines?)(?:\s+et)?)\s*$')

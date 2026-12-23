@@ -53,17 +53,22 @@ class test(unittest.TestCase):
                 ('dans 3h', (2026, 12, 23, 12, 0)),
                 ('dans environ 3h', (2026, 12, 23, 12, 0)),
                 ('dans les 2h', (2026, 12, 23, 11, 0)),
-                ('il y a 2h', (2026, 12, 23, 11, 0)),
-                ('depuis 2h', (2026, 12, 23, 11, 0)),
                 ('+2h', (2026, 12, 23, 11, 0)),
                 ('2h 30min', (2026, 12, 23, 11, 30)),
-                ('il y a 1j 2h', (2026, 12, 24, 11, 0)),
                 ('dans 1j et 2h', (2026, 12, 24, 11, 0)),
-                ('2h plus tard', (2026, 12, 23, 9, 0)),
-                ('3h avant', (2026, 12, 23, 9, 0)),
                 ('24h', (2026, 12, 24, 9, 0))):
             result, _ = self.cal.parse(phrase, start)
             self.assertEqual(result[:5], expected, phrase)
+
+    def testDurationsNotReadAsTimes(self):
+        for phrase in ('il y a 2h', 'il y a 1j 2h', 'depuis 2h',
+                       '2h plus tard', '3h avant'):
+            self.assertEqual(
+                self.cal._clockHoursAsTimes(phrase), phrase)
+
+    def testSpacedRange(self):
+        self.assertEqual(
+            self.cal._clockHoursAsTimes('10h - 12h'), '10h00 - 12h00')
 
     def testTimes(self):
         start = datetime.datetime(
