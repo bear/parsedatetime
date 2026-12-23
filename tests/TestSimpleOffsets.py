@@ -274,10 +274,7 @@ class test(unittest.TestCase):
                          _tr((target, pdtContext(pdtContext.ACU_WEEK)),
                              trunc_hours=True))
 
-    def testNextMonth(self):
-        s = (datetime.datetime(self.yr, self.mth, self.dy,
-                               self.hr, self.mn, self.sec) +
-             datetime.timedelta(days=1))
+    def _checkNextMonth(self, s):
         t = self.cal.inc(s, year=1)
 
         start = s.timetuple()
@@ -287,6 +284,17 @@ class test(unittest.TestCase):
 
         self.assertEqual(_tr(self.cal.parse(phrase, start)),
                          _tr((target, pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY))))
+
+    def testNextMonth(self):
+        # A fixed date, so the result does not depend on the day the tests run
+        # (this used to fail on February 28th of a leap year, see #282).
+        self._checkNextMonth(datetime.datetime(2026, 3, 15, 10, 15, 0))
+
+    @unittest.expectedFailure
+    def testNextMonthFromLeapDay(self):
+        # "next February 28" from February 29th lands two years ahead, not one
+        # (#282). Remove expectedFailure when that is fixed.
+        self._checkNextMonth(datetime.datetime(2028, 2, 29, 10, 15, 0))
 
     def testSpecials(self):
         s = datetime.datetime.now()
