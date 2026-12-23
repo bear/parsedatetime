@@ -860,6 +860,14 @@ class Calendar(object):
                 start = datetime.datetime(yr, mth, 1, startHour,
                                           startMinute, startSecond)
                 target = self.inc(start, month=offset)
+                # "7th next month": the day before the modifier
+                m = self.ptc.CRE_DAYOFMONTH.search(chunk1)
+                if m is not None and not self.ptc.CRE_DATE3.search(chunk1):
+                    day = int(m.group('day'))
+                    if day <= self.ptc.daysInMonth(target.month, target.year):
+                        target = target.replace(day=day)
+                        chunk1 = chunk1[:m.start()]
+                        ctx.updateAccuracy(ctx.ACU_DAY)
                 sourceTime = target.timetuple()
             ctx.updateAccuracy(ctx.ACU_MONTH)
 
@@ -2629,6 +2637,7 @@ class Constants(object):
                                     (?P<day>[1-9]|[012]\d|3[01])
                                     (?P<suffix>{daysuffix}|)\b
                                     (?!\s*(?:{timecomponents}))
+                                    (?:\s+of(?=\s+(?:{months}|{shortmonths})\b))?
                                     |
                                     ,?\s+
                                     (?P<year>\d\d(?:\d\d|))\b
@@ -2749,6 +2758,11 @@ class Constants(object):
                            (?P<suffix>{daysuffix})?
                        '''.format(**self.locale.re_values)
 
+        # the "7th" or "7th of" in front of "next month"
+        self.RE_DAYOFMONTH = r'''\b(?P<day>0?[1-9]|[12]\d|3[01])
+                                 (?=\w)(?:{daysuffix})
+                                 (?:\s+of)?$'''.format(**self.locale.re_values)
+
         self.RE_TIME = r'''\b
                            (?:
                                {sources}
@@ -2828,6 +2842,7 @@ class Constants(object):
                            'CRE_DATE': self.RE_DATE,
                            'CRE_DATE2': self.RE_DATE2,
                            'CRE_DATE3': self.RE_DATE3,
+                           'CRE_DAYOFMONTH': self.RE_DAYOFMONTH,
                            'CRE_DATE4': self.RE_DATE4,
                            'CRE_MONTH': self.RE_MONTH,
                            'CRE_WEEKDAY': self.RE_WEEKDAY,
