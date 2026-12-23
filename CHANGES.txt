@@ -12,7 +12,8 @@
     "3 hours ago": a leftover debug print() in _buildTime was removed (#325).
     "11 hours 0 min ago" and other durations with several quantities before "ago"
     now go back by the whole duration, not only the last quantity (#256, #305,
-    thanks to @Rainyyyyyyy111).
+    thanks to @Rainyyyyyyy111). The same now holds for "before", as in "3 days
+    2 hours before now" (#336).
     The weekday and day-of-year of dates given in full, such as "February 29th,
     2020" or "12/1", are now correct instead of copied from the source time (#232,
     #302, thanks to @Rainyyyyyyy111).
