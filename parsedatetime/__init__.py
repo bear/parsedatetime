@@ -1059,10 +1059,13 @@ class Calendar(object):
                     u = unit.lower()
                     if u in self.ptc.Months or any(
                             u in names.split('|') for names in self.ptc.shortMonths):
-                        yr, mth, dy, hr, mn, sec, wd, yd, isdst = t
-                        start = datetime.datetime(
-                            yr, mth, dy, hr, mn, sec)
-                        t = self.inc(start, year=offset).timetuple()
+                        # "before", "after", "from" and "prior" are relative to
+                        # the date already set, so they must not move the year.
+                        if modifier not in ('before', 'after', 'from', 'prior'):
+                            yr, mth, dy, hr, mn, sec, wd, yd, isdst = t
+                            start = datetime.datetime(
+                                yr, mth, dy, hr, mn, sec)
+                            t = self.inc(start, year=offset).timetuple()
                     elif u in self.ptc.Weekdays:
                         t = t + datetime.timedelta(weeks=offset)
 
