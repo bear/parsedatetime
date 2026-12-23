@@ -100,9 +100,9 @@
     A weekday before "next week" or "last week" is now applied, with weeks starting
     on Monday: "Monday next week at 10am" is the Monday of next week, not seven days
     from now. BEHAVIOR CHANGE: "friday last week" and "friday of next week" used
-    to move by seven days from today and now give that Friday. A weekday after the
-    modifier, as in "next week monday", is still ignored (#295, #370, #371, thanks
-    to @jay23606).
+    to move by seven days from today and now give that Friday. The same holds for a
+    weekday directly after the modifier, as in "next week monday" or "next week on
+    friday", which used to be ignored (#295, #370, #371, thanks to @jay23606).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
