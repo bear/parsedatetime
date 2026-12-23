@@ -1059,9 +1059,9 @@ class Calendar(object):
                     u = unit.lower()
                     if u in self.ptc.Months or any(
                             u in names.split('|') for names in self.ptc.shortMonths):
-                        # Only shift the year when the text gives no explicit
-                        # year; "Jan 1 2027" is already absolute.
-                        if not re.search(r'\b\d{4}\b', s):
+                        # "before", "after", "from" and "prior" are relative to
+                        # the date already set, so they must not move the year.
+                        if modifier not in ('before', 'after', 'from', 'prior'):
                             yr, mth, dy, hr, mn, sec, wd, yd, isdst = t
                             start = datetime.datetime(
                                 yr, mth, dy, hr, mn, sec)
