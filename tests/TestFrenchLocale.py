@@ -60,9 +60,25 @@ class test(unittest.TestCase):
             result, _ = self.cal.parse(phrase, start)
             self.assertEqual(result[:5], expected, phrase)
 
+    def testLaterHoursOfADuration(self):
+        start = datetime.datetime(2026, 12, 23, 9, 0, 0).timetuple()
+
+        for phrase in ('dans 1h et 2h', 'dans 1h, 2h', 'dans 1h puis 2h',
+                       'dans 2 heures et 3h', '3h de plus'):
+            result, _ = self.cal.parse(phrase, start)
+            hour = 14 if phrase == 'dans 2 heures et 3h' else 12
+            self.assertEqual(result[:5], (2026, 12, 23, hour, 0), phrase)
+
+    def testLaterHoursOfAClockTime(self):
+        for phrase, expected in (
+                ('10h et 12h', '10h00 et 12h00'),
+                ('à 10h, 14h', 'à 10h00, 14h00')):
+            self.assertEqual(self.cal._clockHoursAsTimes(phrase), expected)
+
     def testDurationsNotReadAsTimes(self):
         for phrase in ('il y a 2h', 'il y a 1j 2h', 'depuis 2h',
-                       '2h plus tard', '3h avant'):
+                       '2h plus tard', '3h avant', '1h et 2h plus tard',
+                       '1h et puis 2h de plus'):
             self.assertEqual(
                 self.cal._clockHoursAsTimes(phrase), phrase)
 

@@ -13,14 +13,19 @@ uses24 = True
 # "10h" is a time of day, unless the words around it make it a length of
 # time, as in "dans 3h", "il y a 2h", "1j 2h" or "3h plus tard"
 clockHour = r'(?<![\w.,])(?P<hour>[01]?\d|2[0-3])\s?h\b'
+# "et", a comma or "puis" carries a duration on to the next hour
+_next = r'\s*(?:(?:,|\bet\b|\bpuis\b)\s*)+'
 hourDurationBefore = (
     r'(?:(?<!\dh )(?<!\w)[+-]'
     r'|\b(?:dans|depuis|pendant|sous|en|plus|moins|toutes les|il y a|y a|d[\'’]ici)'
     r'(?:\s+(?:les|de|environ))?'
-    r'|\d\s*(?:j|sem|jours?|semaines?)(?:\s+et)?)\s*$')
+    r'|\d\s*(?:j|sem|jours?|semaines?)(?:' + _next + r')?)\s*'
+    r'(?:\d+\s*(?:h(?:eures?)?(?:\s?\d+)?|min(?:utes?)?|mn)' + _next + r')*$')
 # "du soir" and "et demie" change the hour itself and are not handled here
 hourDurationAfter = (
-    r'\s*(?:\d|avant\b|plus\b|apr[eè]s\b(?![-\s]demain)|du soir\b|et demie?\b)')
+    r'\s*(?:\d|du soir\b|et demie?\b'
+    r'|(?:' + _next + r'\d+\s*h(?:eures?)?)*\s*'
+    r'(?:avant\b|(?:(?:de|en)\s+(?:plus|moins)|plus)\b|apr[eè]s\b(?![-\s]demain)))')
 WeekdayOffsets = {}
 MonthOffsets = {}
 
