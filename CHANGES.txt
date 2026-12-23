@@ -60,6 +60,13 @@
     A colon after a month-name date no longer hides the day or the year:
     "May 27: 3pm" is May 27 at 3pm, where it used to be May 1, and "May 27,
     2019: 14:30" keeps 2019 (#235).
+    A whole string in ISO 8601 form with a "T", such as "2020-12-13T15:45:25Z",
+    is now parsed as a date and a time. Before, only the time was found and the
+    date was lost. parse() returns the date and time as written. BEHAVIOR
+    CHANGE: parseDT() uses a "Z" or an offset such as "+01:00" in the string
+    and returns a datetime with that offset, converted to tzinfo if one is
+    given. A string without a zone is unchanged. A fraction of a second is
+    dropped (#258).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
