@@ -51,7 +51,12 @@
     the examples directory is not installed from PyPI (#149, #348, thanks to
     @AbhijitK20).
     Added a built-in en_GB locale, so Constants("en_GB") reads "2/5/2021" as
-    2 May. Before, it fell back to en_US and returned February 5 (#339).
+    2 May. Before, it fell back to en_US and returned February 5 (#339, #352,
+    thanks to @fazal-bhinder).
+    "2 days before Jan 1" and other durations before or after a month-name date
+    no longer move the year: from 2026-12-23 they give 2026-12-30, where they
+    used to give 2025-12-30. This also holds when the year is given, as in
+    "2 days before Jan 1 2027" (#345, #350, thanks to @jay23606).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
