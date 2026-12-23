@@ -2572,6 +2572,10 @@ class Constants(object):
             # and meridian, if specified in the locale
             self.locale.re_values['timecomponents'] = \
                 re_join(self.locale.timeSep + self.locale.meridian)
+            # a separator followed by a space and a digit ("May 27: 3pm") ends
+            # a date and does not start a time
+            self.locale.re_values['notdatesep'] = \
+                r'(?!(?:%s)\s+\d)' % re_join(self.locale.timeSep)
 
             # build weekday offsets - yes, it assumes the Weekday and
             # shortWeekday lists are in the same order and Mon..Sun
@@ -2639,12 +2643,12 @@ class Constants(object):
                                     (?:^|\s+|\b(?:{days}|{shortdays}),\s*)
                                     (?P<day>[1-9]|[012]\d|3[01])
                                     (?P<suffix>{daysuffix}|)\b
-                                    (?!\s*(?:{timecomponents}))
+                                    (?!\s*{notdatesep}(?:{timecomponents}))
                                     (?:\s+of(?=\s+(?:{months}|{shortmonths})\b))?
                                     |
                                     ,?\s+
                                     (?P<year>\d\d(?:\d\d|))\b
-                                    (?!\s*(?:{timecomponents}))
+                                    (?!\s*{notdatesep}(?:{timecomponents}))
                                 ){{1,3}}
                                 (?(mthname)|$-^)
                             )'''.format(**self.locale.re_values)
