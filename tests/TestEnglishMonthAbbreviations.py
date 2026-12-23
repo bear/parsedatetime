@@ -7,7 +7,7 @@ from parsedatetime.context import pdtContext
 
 class TestEnglishMonthAbbreviations(unittest.TestCase):
     def calendars(self):
-        for locale in ('en_US', 'en_AU'):
+        for locale in ('en_US', 'en_AU', 'en_GB'):
             yield pdt.Calendar(pdt.Constants(locale, usePyICU=False))
 
     def test_september_dates(self):

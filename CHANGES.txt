@@ -50,6 +50,8 @@
     The README link to the examples now points to the GitHub repository, since
     the examples directory is not installed from PyPI (#149, #348, thanks to
     @AbhijitK20).
+    Added a built-in en_GB locale, so Constants("en_GB") reads "2/5/2021" as
+    2 May. Before, it fell back to en_US and returned February 5 (#339).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
