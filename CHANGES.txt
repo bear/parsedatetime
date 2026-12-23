@@ -25,13 +25,16 @@
     "twelve" is recognized as a number in English, so "twelve hours" adds 12
     hours (#308, #310, thanks to @aryanranderiya).
     English number words from "thirty" to "ninety-nine" are recognized, with a space
-    or a hyphen, so "in thirty days" and "twenty five minutes ago" work. "half an
-    hour" is 30 minutes instead of a whole hour.
+    or a hyphen, so "in thirty days" and "twenty five minutes ago" work. BEHAVIOR
+    CHANGE: "twenty five minutes" used to be read as 5 minutes and "twenty-five
+    minutes from now" as 5 minutes ago, and "half an hour" is now 30 minutes
+    instead of a whole hour (#364, thanks to @Mutednewt07).
     A comma after a weekday no longer hides the day number: "Mon, 15 Jun 2020"
     is June 15, not June 1. The comma is only accepted after a weekday name, so
     "Jun 5, 10" is unchanged (#309, #311, #329, #331, thanks to @aryanranderiya).
     Quantities written without a space, such as "1h30m" and "2d4h ago", are read as
-    a whole. Before, "1h30m ago" was 30 minutes in the future.
+    a whole. Before, "1h30m ago" was 30 minutes in the future (#365, thanks to
+    @Mutednewt07).
     "Sept" and "Sept." are recognized as September in English (#209, #303,
     thanks to @Aschenbath).
     BEHAVIOR CHANGE: parseDT() called with tzinfo but no sourceTime now starts
@@ -75,7 +78,25 @@
     dropped (#258).
     A unit without a number counts as one before or after a date: "the day
     after tomorrow" and "day before yesterday" no longer return tomorrow and
-    yesterday (#190).
+    yesterday, and nlp() includes the unit in the matched text. BEHAVIOR CHANGE:
+    "week before friday", without an article, now means "a week before friday";
+    it used to return Friday (#190, #362, thanks to @fazal-bhinder).
+    The output of C's ctime() and of the Unix date command, such as "Sun Mar  4
+    07:20:44 2018" and "Sun  4 Mar 07:20:44 CET 2018", is read with the year after
+    the time; it used to be taken as a second time of day. A zone in the text is
+    still ignored, and nlp() is unchanged (#226, #359, thanks to @fazal-bhinder).
+    BEHAVIOR CHANGE: "end of day" combined with "today", "tomorrow" or
+    "yesterday" is 17:00 of that day in either order; "tomorrow end of day"
+    used to give 09:00, the start of the day. Other date words after "end of
+    day", such as "end of day next friday", still give 09:00 (#189, #360, #366,
+    thanks to @Rainyyyyyyy111).
+    "last night at the concert" and other "last" with a time of day followed by
+    more text now give the previous day, as "last night" does, instead of today.
+    "next night with bob" still gives today (#164, #361, #367, thanks to
+    @Rainyyyyyyy111).
+    French dates with a weekday and a year, such as "mercredi 1 décembre 2011",
+    no longer raise ValueError or return the wrong year (#363, thanks to
+    @Musaab1103).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
