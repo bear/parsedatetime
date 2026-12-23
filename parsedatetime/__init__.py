@@ -1142,6 +1142,10 @@ class Calendar(object):
                             t = self.inc(start, year=offset).timetuple()
                     elif u in self.ptc.Weekdays:
                         t = t + datetime.timedelta(weeks=offset)
+                elif modifier == 'last' and subctx.hasTime and self.ptc.CRE_TIME.match(unit):
+                    # Keep the day offset of "last night" when other text surrounds it.
+                    start = datetime.datetime(yr, mth, dy, *t[3:6])
+                    t = (start + datetime.timedelta(days=offset)).timetuple()
 
                 if subctx.hasDateOrTime:
                     sourceTime = t
