@@ -584,6 +584,7 @@ class Calendar(object):
                            (self.ptc.CRE_TIMERNG3, 3),
                            (self.ptc.CRE_DATERNG1, 4),
                            (self.ptc.CRE_DATERNG2, 5),
+                           (self.ptc.CRE_DATERNG4, 8),
                            (self.ptc.CRE_DATERNG3, 6)]:
             m = cre.search(s)
             if m is not None:
@@ -637,26 +638,23 @@ class Calendar(object):
             endStr = parseStr[m.start() + 1:]
             retFlag = 1
 
-        elif rangeFlag == 5:
+        elif rangeFlag in (5, 8):
             m = re.search(self.ptc.rangeSep, parseStr)
-            endStr = parseStr[m.start() + 1:]
+            startStr = parseStr[:m.start()].strip()
+            endStr = parseStr[m.start() + 1:].strip()
 
-            # capturing the year from the end date
             date = self.ptc.CRE_DATE3.search(endStr)
             endYear = date.group('year')
 
-            # appending the year to the start date if the start date
-            # does not have year information and the end date does.
-            # eg : "Aug 21 - Sep 4, 2007"
-            if endYear is not None:
-                startStr = (parseStr[:m.start()]).strip()
-                date = self.ptc.CRE_DATE3.search(startStr)
-                startYear = date.group('year')
+            # In "25 - 31 December", both days use the month on the right.
+            if rangeFlag == 8:
+                startStr = f"{date.group('mthname')} {startStr}"
 
-                if startYear is None:
+            # "Aug 21 - Sep 4, 2007" shares the explicit year on the right.
+            if endYear is not None:
+                date = self.ptc.CRE_DATE3.search(startStr)
+                if date.group('year') is None:
                     startStr = startStr + ', ' + endYear
-            else:
-                startStr = parseStr[:m.start()]
 
             retFlag = 1
 
@@ -2775,18 +2773,14 @@ class Constants(object):
                                   .format(**self.locale.re_values))
 
         self.RE_RDATE = r'(\d+([%s]\d+)+)' % dateSeps
-        self.RE_RDATE3 = r'''(
-                                (
-                                    (
-                                        \b({months})\b
-                                    )\s*
-                                    (
-                                        (\d\d?)
-                                        (\s?|{daysuffix}|$)+
-                                    )?
-                                    (,\s*\d{{4}})?
-                                )
-                            )'''.format(**self.locale.re_values)
+        rangeMonth = r'\b(?:{months}|{shortmonths})\b'.format(
+            **self.locale.re_values)
+        rangeDay = r'\b(?:0?[1-9]|[12]\d|3[01])(?:{daysuffix})?\b'.format(
+            **self.locale.re_values)
+        rangeYear = r'(?:,\s*|\s+)\d{4}\b'
+        rangeDayFirst = rf'{rangeDay}\s+{rangeMonth}'
+        self.RE_RDATE3 = (rf'(?:{rangeDayFirst}|{rangeMonth}(?:\s+{rangeDay})?)'
+                          rf'(?:{rangeYear})?')
 
         # "06/07/06 - 08/09/06"
         self.DATERNG1 = (r'{0}\s*{rangeseparator}\s*{0}'
@@ -2799,6 +2793,11 @@ class Constants(object):
         # "march 1rd -13th"
         self.DATERNG3 = (r'{0}\s*{rangeseparator}\s*(\d\d?)\s*(rd|st|nd|th)?'
                          .format(self.RE_RDATE3, **self.locale.re_values))
+
+        # "25 - 31 December"; the only named month belongs to both days.
+        self.DATERNG4 = (r'{0}\s*{rangeseparator}\s*{1}(?:{2})?'
+                         .format(rangeDay, rangeDayFirst, rangeYear,
+                                 **self.locale.re_values))
 
         # "4:00:55 pm - 5:90:44 am", '4p-5p'
         self.TIMERNG1 = (r'{0}\s*{rangeseparator}\s*{0}'
@@ -2846,6 +2845,7 @@ class Constants(object):
                            'CRE_DATERNG1': self.DATERNG1,
                            'CRE_DATERNG2': self.DATERNG2,
                            'CRE_DATERNG3': self.DATERNG3,
+                           'CRE_DATERNG4': self.DATERNG4,
                            'CRE_NLP_PREFIX': self.RE_NLP_PREFIX}
         self.cre_keys = set(self.cre_source.keys())
 
