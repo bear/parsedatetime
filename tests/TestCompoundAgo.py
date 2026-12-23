@@ -30,3 +30,19 @@ def test_before_applies_to_the_whole_duration_across_a_year_boundary():
     reference = datetime(2026, 1, 2, 1)
     result, _ = Calendar().parseDT("3 days 2 hours before now", sourceTime=reference)
     assert result == datetime(2025, 12, 29, 23)
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('1 hour and 30 minutes ago', datetime(2026, 12, 23, 10, 30)),
+    ('1 hour, 30 minutes ago', datetime(2026, 12, 23, 10, 30)),
+    ('1 hour, and 30 minutes ago', datetime(2026, 12, 23, 10, 30)),
+    ('1h and 30m ago', datetime(2026, 12, 23, 10, 30)),
+    ('2 days, 3 hours and 5 minutes ago', datetime(2026, 12, 21, 8, 55)),
+    ('1 hour and 30 minutes before 5pm', datetime(2026, 12, 23, 15, 30)),
+    ('1 hour and 30 minutes from now', datetime(2026, 12, 23, 13, 30)),
+    ('tomorrow and 30 minutes ago', datetime(2026, 12, 24, 9)),
+])
+def test_quantities_joined_by_and_or_a_comma(text, expected):
+    reference = datetime(2026, 12, 23, 12)
+    result, _ = Calendar().parseDT(text, sourceTime=reference)
+    assert result == expected
