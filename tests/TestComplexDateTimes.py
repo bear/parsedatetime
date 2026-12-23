@@ -57,6 +57,28 @@ class test(unittest.TestCase):
             (datetime(2026, 12, 30, 23, 2, 0).timetuple(),
                       pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
 
+    def testDateWithoutYearRollsOver(self):
+        # Dates without a year take the next occurrence: this year if still
+        # ahead of the source time, otherwise next year. The source times are
+        # fixed so the result never depends on when the tests run (#263).
+        for source, text, target in (
+            # earlier in the year -> the same year
+            (datetime(2026, 1, 15, 9), 'June 30th 12PM', datetime(2026, 6, 30, 12)),
+            (datetime(2026, 1, 15, 9), 'December 30th 23:02', datetime(2026, 12, 30, 23, 2)),
+            # the date has passed -> next year
+            (datetime(2026, 7, 1, 9), 'June 30th 12PM', datetime(2027, 6, 30, 12)),
+            (datetime(2026, 7, 1, 9), 'June 30th 12:00', datetime(2027, 6, 30, 12)),
+            (datetime(2026, 7, 1, 9), 'Jan 15', datetime(2027, 1, 15, 9)),
+            (datetime(2026, 1, 15, 9), 'Jan 14', datetime(2027, 1, 14, 9)),
+            # the same day keeps the current year, even with the time passed
+            (datetime(2026, 6, 30, 9), 'June 30th 12PM', datetime(2026, 6, 30, 12)),
+            (datetime(2026, 6, 30, 13), 'June 30th 12PM', datetime(2026, 6, 30, 12)),
+            (datetime(2026, 1, 15, 9), 'Jan 15', datetime(2026, 1, 15, 9)),
+        ):
+            with self.subTest(source=source, text=text):
+                result, _ = self.cal.parseDT(text, sourceTime=source)
+                self.assertEqual(result, target)
+
     def testDates(self):
         start = datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec).timetuple()
