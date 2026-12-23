@@ -80,8 +80,15 @@ numbers = {
     'seventeen': 17,
     'eighteen': 18,
     'nineteen': 19,
-    'twenty': 20,
+    'half a': 0.5,
+    'half an': 0.5,
 }
+for _tens, _word in enumerate(('twenty', 'thirty', 'forty', 'fifty', 'sixty',
+                               'seventy', 'eighty', 'ninety'), start=2):
+    numbers[_word] = _tens * 10
+    for _digit, _unit in enumerate(('one', 'two', 'three', 'four', 'five', 'six',
+                                    'seven', 'eight', 'nine'), start=1):
+        numbers[f'{_word} {_unit}'] = numbers[f'{_word}-{_unit}'] = _tens * 10 + _digit
 
 decimal_mark = '.'
 

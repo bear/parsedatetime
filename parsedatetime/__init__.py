@@ -2655,8 +2655,9 @@ class Constants(object):
             self.locale.re_values['shortdays'] = re_join(swds)
             self.locale.re_values['dayoffsets'] = \
                 re_join(self.locale.dayOffsets)
+            # longest first, so "twenty five" is not read as "twenty"
             self.locale.re_values['numbers'] = \
-                re_join(self.locale.numbers)
+                re_join(sorted(self.locale.numbers, key=len, reverse=True))
             self.locale.re_values['decimal_mark'] = \
                 re.escape(self.locale.decimal_mark)
 
