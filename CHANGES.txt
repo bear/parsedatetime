@@ -68,6 +68,9 @@
     and returns a datetime with that offset, converted to tzinfo if one is
     given. A string without a zone is unchanged. A fraction of a second is
     dropped (#258).
+    A unit without a number counts as one before or after a date: "the day
+    after tomorrow" and "day before yesterday" no longer return tomorrow and
+    yesterday (#190).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for

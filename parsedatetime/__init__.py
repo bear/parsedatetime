@@ -1462,6 +1462,10 @@ class Calendar(object):
         parseStr = None
         chunk1 = chunk2 = ''
 
+        # "the day after tomorrow" is "the 1 day after tomorrow"
+        s = self.ptc.CRE_UNITS.sub(
+            lambda m: '1 ' + m.group() if m.group('qty') == m.group('units') else m.group(), s)
+
         # Modifier like next/prev/from/after/prior..
         m = self.ptc.CRE_MODIFIER.search(s)
         if m is not None:
@@ -2763,7 +2767,15 @@ class Constants(object):
 
         self.RE_UNITS = r'''\b(?P<qty>
                                 -?
-                                (?:\d+(?:{decimal_mark}\d+|)|(?:{numbers})\b)\s*
+                                (?:
+                                    (?:\d+(?:{decimal_mark}\d+|)|(?:{numbers})\b)\s*
+                                    # no number: "the day after tomorrow"
+                                    |(?=(?:second|minute|hour|day|week|month|year)
+                                        \s+(?:before|after)
+                                        \s+(?:(?:this|next|last)\s+)?
+                                        (?:\d|(?:{dayoffsets}|{days}|{shortdays}
+                                               |{months}|{shortmonths}|{sources})\b))
+                                )
                                 (?P<units>{units})
                             )\b'''.format(**self.locale.re_values)
 
