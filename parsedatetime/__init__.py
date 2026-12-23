@@ -230,6 +230,27 @@ def _w3dtf_as_text(s):
     return text
 
 
+# "sun mar  4 07:20:44 2018" (ctime) or "sun 4 mar 07:20:44 am cet 2018" (date)
+_CTIME_RX = re.compile(r'''(?P<date>(?:[^\W\d_]+\.?,?\s+)?
+                                    (?:[^\W\d_]+\.?\s+\d{1,2}|\d{1,2}\s+[^\W\d_]+\.?))
+                           \s+(?P<time>\d{1,2}:\d{2}:\d{2}
+                                    (?:\s+[ap]m)?(?:\s+[a-z]{3,5})?)
+                           \s+(?P<year>\d{4})''', re.VERBOSE)
+
+
+def _ctime_as_text(s):
+    """
+    Move the year of a date and time as written by C's ctime() or the Unix
+    date command, such as "sun mar  4 07:20:44 2018", in front of the time.
+    After the time it would be read as another time, here 20:18. Any other
+    text is returned as it is.
+    """
+    m = _CTIME_RX.fullmatch(s)
+    if m is None:
+        return s
+    return '%s %s %s' % (m.group('date'), m.group('year'), m.group('time'))
+
+
 _monthnames = set([
     'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul',
     'aug', 'sep', 'oct', 'nov', 'dec',
@@ -2001,7 +2022,7 @@ class Calendar(object):
             return self._parseResult(sourceTime, ctx, version)
 
         with self.context() as ctx:
-            s = _w3dtf_as_text(datetimeString.lower().strip())
+            s = _ctime_as_text(_w3dtf_as_text(datetimeString.lower().strip()))
             debug and logging.debug(f'remainedString (before parsing): [{s}]')
 
             while s:
