@@ -9,6 +9,14 @@ import parsedatetime as pdt
     ('tomorrow end of day', datetime(2025, 1, 1, 17)),
     ('end of day tomorrow', datetime(2025, 1, 1, 17)),
     ('yesterday end of day', datetime(2024, 12, 30, 17)),
+    ('end of day next friday', datetime(2025, 1, 10, 17)),
+    ('next friday end of day', datetime(2025, 1, 10, 17)),
+    ('end of day last friday', datetime(2024, 12, 27, 17)),
+    ('end of day next week', datetime(2025, 1, 7, 17)),
+    ('end of day friday', datetime(2025, 1, 3, 17)),
+    ('friday end of day', datetime(2025, 1, 3, 17)),
+    ('end of day next hour', datetime(2024, 12, 31, 18)),
+    ('end of day next friday at 3pm', datetime(2025, 1, 10, 15)),
 ])
 def test_end_of_day_with_relative_day(phrase, expected):
     cal = pdt.Calendar(constants=pdt.Constants(localeID='en_US'))
