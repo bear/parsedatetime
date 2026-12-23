@@ -89,6 +89,60 @@ class test(unittest.TestCase):
             self.cal.evalRanges("08/29/06 - 09/02/06", start),
             (targetStart, targetEnd, 1))
 
+    def testAbbreviatedAndDayFirstRanges(self):
+        start = datetime.datetime(2026, 12, 23, 9).timetuple()
+        first = datetime.datetime(2026, 12, 25, 9).timetuple()
+        last = datetime.datetime(2026, 12, 31, 9).timetuple()
+        for text in (
+            'December 25 - December 31',
+            'December 25-31',
+            'Dec 25 - Dec 31',
+            'Dec 25-31',
+            '25 - 31 Dec',
+            '25 - 31 December',
+            '25 December - 31 December',
+            '25 Dec - 31 December',
+            'Dec 25 - 31 Dec',
+            '25th - 31st Dec, 2026',
+            '25 - 31 Dec 2026',
+            '25 December 2026 - 31 December 2026',
+        ):
+            with self.subTest(text=text):
+                self.assertExpectedResult(self.cal.evalRanges(text, start),
+                                          (first, last, 1))
+
+    def testDayFirstRangeAcrossNewYear(self):
+        start = datetime.datetime(2026, 12, 23, 9).timetuple()
+        first = datetime.datetime(2026, 12, 25, 9).timetuple()
+        last = datetime.datetime(2027, 1, 2, 9).timetuple()
+        for text in ('25 December - 2 Jan',
+                     '25 December 2026 - 2 Jan 2027'):
+            with self.subTest(text=text):
+                self.assertExpectedResult(self.cal.evalRanges(text, start),
+                                          (first, last, 1))
+
+    def testDayFirstRangeKeepsTimeFromRemainder(self):
+        start = datetime.datetime(2026, 12, 23, 9).timetuple()
+        first = datetime.datetime(2027, 12, 25, 10).timetuple()
+        last = datetime.datetime(2027, 12, 31, 10).timetuple()
+        self.assertExpectedResult(
+            self.cal.evalRanges('25 - 31 Dec 2027 at 10am', start),
+            (first, last, 1))
+
+    def testDayFirstRangeRequiresWholeDayAndMonth(self):
+        start = datetime.datetime(2026, 12, 23, 9).timetuple()
+        for text in ('125 - 31 Dec', '25 - 32 Dec', '25 - 31 Decemberish'):
+            with self.subTest(text=text):
+                self.assertEqual(self.cal.evalRanges(text, start)[2], 0)
+
+    def testDayFirstRangeUsesLocaleMonthNames(self):
+        cal = pdt.Calendar(pdt.Constants(localeID='de_DE'))
+        start = datetime.datetime(2026, 12, 23, 9).timetuple()
+        first = datetime.datetime(2026, 12, 25, 9).timetuple()
+        last = datetime.datetime(2026, 12, 31, 9).timetuple()
+        self.assertExpectedResult(cal.evalRanges('25 - 31 Dez', start),
+                                  (first, last, 1))
+
     def _testSubRanges(self):
         start = datetime.datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec).timetuple()
