@@ -39,6 +39,17 @@
     an internal AttributeError. Code that caught AttributeError from this
     method needs to catch ValueError instead. parse() and nlp() are unaffected
     (#129, #307, thanks to @longint2).
+    evalRanges() recognizes date ranges with abbreviated months and with the
+    day first: "25 - 31 Dec", "Dec 25 - Dec 31" and "25 December - 31 December"
+    now return the right start and end. Before, the last one started on
+    December 1 (#342, #347, thanks to @cxi09l).
+    The day is kept in "7th of December", which used to return December 1, and
+    in "7th next month" and "7th last month", which used to return the 1st of
+    the month. "7th this month" is unchanged (#343, #344, thanks to
+    @abdelrahmanwesamgad).
+    The README link to the examples now points to the GitHub repository, since
+    the examples directory is not installed from PyPI (#149, #348, thanks to
+    @AbhijitK20).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
