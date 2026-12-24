@@ -23,13 +23,25 @@ env:
 
 jobs:
   test:
-    name: test (${{ matrix.python }})
+    name: test (${{ matrix.python }}, ${{ matrix.timezone }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        timezone: [UTC]
+        # Keep the full Python matrix in UTC. Use one Python version for the
+        # extra host zones to exercise zone differences without 24 test jobs.
+        include:
+          - python: "3.14"
+            timezone: Australia/Sydney
+          - python: "3.14"
+            timezone: America/New_York
+          - python: "3.14"
+            timezone: Pacific/Kiritimati
+    env:
+      TZ: ${{ matrix.timezone }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
