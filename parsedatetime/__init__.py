@@ -553,6 +553,7 @@ class Calendar(object):
                 wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
                 sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
                 ctx.updateAccuracy(*accuracy)
+                ctx.dateWritten = True
             elif sourceTime is None:
                 sourceTime = time.localtime()
 
@@ -621,11 +622,24 @@ class Calendar(object):
                 wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
                 sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
                 ctx.updateAccuracy(*accuracy)
+                ctx.dateWritten = True
             elif sourceTime is None:
                 sourceTime = time.localtime()
 
         debug and logging.debug(f'parseDateText returned mth {mth} dy {dy} yr {yr} sourceTime {sourceTime}')
 
+        return sourceTime
+
+    def _nextDay(self, sourceTime):
+        """
+        The same clock time one day later, unless that day is past the end of
+        the calendar.
+        """
+        yr, mth, dy, hr, mn, sec, _, _, isdst = sourceTime
+        if (yr, mth, dy) != (datetime.MAXYEAR, 12, 31):
+            nextDay = time.gmtime(calendar.timegm(
+                (yr, mth, dy + 1, hr, mn, sec)))
+            sourceTime = time.struct_time(tuple(nextDay[:8]) + (isdst,))
         return sourceTime
 
     def evalRanges(self, datetimeString, sourceTime=None):
@@ -643,6 +657,7 @@ class Calendar(object):
         """
         rangeFlag = retFlag = 0
         startStr = endStr = ''
+        dateWritten = False
 
         s = datetimeString.strip().lower()
 
@@ -676,6 +691,7 @@ class Calendar(object):
                 sourceTime, ctx = self.parse(s, sourceTime,
                                              VERSION_CONTEXT_STYLE)
 
+                dateWritten = ctx.dateWritten
                 if not ctx.hasDateOrTime:
                     sourceTime = None
             else:
@@ -756,6 +772,11 @@ class Calendar(object):
 
             if not sctx.hasDateOrTime or not ectx.hasDateOrTime:
                 retFlag = 0
+
+            # the date was parsed apart from the times, so parse() could not
+            # move an end of "24:00" to the next day
+            if retFlag == 2 and dateWritten and ectx.endOfDay:
+                endDT = self._nextDay(endDT)
 
         return startDT, endDT, retFlag
 
@@ -1489,6 +1510,8 @@ class Calendar(object):
         m = self.ptc.CRE_TIMEHMS.search(s)
         if m is not None:
             hr, mn, sec = _extract_time(m)
+        # parse() moves "24:00" to the next day if a date is written
+        self.currentContext.endOfDay = (hr, mn, sec) == (24, 0, 0)
         if hr == 24:
             hr = 0
 
@@ -2171,6 +2194,10 @@ class Calendar(object):
             if sourceTime is None:
                 debug and logging.debug(f'not parsed [{sourceTime}]')
                 sourceTime = time.localtime()
+
+        # "24:00" on a written date is the end of that day
+        if ctx.dateWritten and ctx.endOfDay:
+            sourceTime = self._nextDay(sourceTime)
 
         if not isinstance(sourceTime, time.struct_time):
             sourceTime = time.struct_time(sourceTime)
