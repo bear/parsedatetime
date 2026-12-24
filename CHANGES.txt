@@ -16,7 +16,7 @@
     "23 December 2026 24:00 - 02:00" the second match is not moved to the new
     day and can be earlier than the first (#213).
     A day written before "this month" is kept: "5th of this month" is the 5th,
-    not the last day of the month.
+    not the last day of the month (#409, thanks to @Kernel-Hunter).
     Fixed 2.7 printing "**  False" to stdout while parsing durations such as
     "3 hours ago": a leftover debug print() in _buildTime was removed (#325).
     "11 hours 0 min ago" and other durations with several quantities before "ago"
@@ -100,6 +100,28 @@
     week, as in "end of day next friday" and "next friday end of day". A month or
     a year, as in "end of day next month", still gives 09:00 (#189, #360, #366,
     #377, thanks to @Rainyyyyyyy111 and @addielaruee).
+    "hrs", "wks", "mths" and "yrs" are recognized as English units, as in
+    "in 2 hrs" (#393, thanks to @Kelpy2004). A quantity that starts with a
+    decimal point, such as ".5 hours", is read as 0.5 (#394, thanks to
+    @Kelpy2004).
+    "end of next week" and "end of last week" are Friday of that week (#395,
+    thanks to @Kelpy2004). The weekday and day of year are now correct for
+    "next year" and "end of month" (#396, thanks to @Kelpy2004).
+    nlp() positions stay right after a capital dotted I, as in "İstanbul"
+    (#397, thanks to @Kelpy2004). Dates written with the day spelled out, such
+    as "second of november", are read (#205, #403, thanks to @Kelpy2004).
+    The year is kept in date ranges such as "jan 5 - 8, 2027" (#400, thanks to
+    @Kelpy2004), and "3 - 5 apples" is no longer read as a time range (#401,
+    thanks to @Kelpy2004).
+    nlp() reads adjacent dates such as "today tomorrow" as separate matches
+    (#101, #405, thanks to @Rainyyyyyyy111).
+    A UserWarning is now issued when a locale is requested by name but is not
+    available and parsedatetime falls back to another one, as in
+    Constants("fr"). It is not issued for the default locale or for locales
+    that are built in, such as en_GB (#339, #406, thanks to @Kernel-Hunter).
+    The CI workflow also runs the tests in the Sydney, New York and Kiritimati
+    time zones (#391, thanks to @cxi09l). The test of the default source time
+    no longer fails at a second boundary (#408).
     "last night at the concert" and other "last" with a time of day followed by
     more text now give the previous day, as "last night" does, instead of today.
     BEHAVIOR CHANGE: "next night with bob" and "next morning at the concert" now
