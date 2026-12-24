@@ -147,6 +147,7 @@ class pdtContext(object):
         """
         self.updateAccuracy(context.accuracy)
         self.dateWritten = self.dateWritten or context.dateWritten
+        self.endOfDay = self.endOfDay or context.endOfDay
 
     @property
     def hasDate(self):

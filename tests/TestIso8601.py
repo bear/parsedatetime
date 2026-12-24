@@ -177,3 +177,31 @@ def test_a_range_that_ends_at_2400_ends_after_a_written_date(
     start, end, _ = calendar().evalRanges(text, REFERENCE.timetuple())
     assert start[:4] == start_day + (2,)
     assert end[:4] == end_day + (0,)
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('24:00 2 days after december 13 2020', datetime(2020, 12, 16)),
+    ('2 days after december 13 2020 24:00', datetime(2020, 12, 16)),
+    ('2 days after december 13 2020 at 24:00', datetime(2020, 12, 16)),
+    ('24:00 3 days before 2020-12-13', datetime(2020, 12, 11)),
+    ('3 days before 2020-12-13 24:00', datetime(2020, 12, 11)),
+    ('24:00 a week after 12/13/2020', datetime(2020, 12, 21)),
+    ('a week after 12/13/2020 24:00', datetime(2020, 12, 21)),
+])
+def test_2400_with_a_written_date_and_an_offset_moves_once(text, expected):
+    # the offset counts from the end of the written day, wherever "24:00"
+    # is in the text, and the day is added once and not once for each parse
+    result, _ = calendar().parseDT(text, REFERENCE)
+    assert result.replace(tzinfo=None) == expected
+
+
+@pytest.mark.parametrize('text', [
+    '24:00 2 days after tomorrow',
+    '24:00 3 days before friday',
+    '24:00 a week after next monday',
+    '2 days after tomorrow 24:00',
+])
+def test_2400_without_a_written_date_is_read_as_0000(text):
+    result, _ = calendar().parseDT(text, REFERENCE)
+    expected, _ = calendar().parseDT(text.replace('24:00', '00:00'), REFERENCE)
+    assert result == expected

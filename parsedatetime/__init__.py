@@ -2195,9 +2195,12 @@ class Calendar(object):
                 debug and logging.debug(f'not parsed [{sourceTime}]')
                 sourceTime = time.localtime()
 
-        # "24:00" on a written date is the end of that day
-        if ctx.dateWritten and ctx.endOfDay:
-            sourceTime = self._nextDay(sourceTime)
+            # "24:00" on a written date is the end of that day. This is done
+            # before the context is merged into the one that called us, so
+            # that the caller does not move the same time to the next day again
+            if ctx.dateWritten and ctx.endOfDay:
+                sourceTime = self._nextDay(sourceTime)
+                ctx.endOfDay = False
 
         if not isinstance(sourceTime, time.struct_time):
             sourceTime = time.struct_time(sourceTime)

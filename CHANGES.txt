@@ -10,7 +10,8 @@
     requests from forks.
     BEHAVIOR CHANGE: "24:00" on a written date is the end of that day, so
     "2020-12-13T24:00" is 00:00 on 14 December instead of 00:00 on the 13th
-    (#356). "24:00" with no written date is unchanged.
+    (#356), also when the time comes before a modifier, as in "24:00 2 days after
+    december 13 2020" (16 December). "24:00" with no written date is unchanged.
     nlp() returns the two ends of a range as separate matches, so in text such as
     "23 December 2026 24:00 - 02:00" the second match is not moved to the new
     day and can be earlier than the first (#213).
