@@ -1090,8 +1090,11 @@ class Calendar(object):
                     # remaining parse step to apply "one day" without the offset direction.
                     t, subctx = self.parse(chunk1, sourceTime, VERSION_CONTEXT_STYLE)
                     if subctx.hasDateOrTime:
-                        delta = time.mktime(t) - time.mktime(sourceTime)
-                        target = start + datetime.timedelta(days=diff) + datetime.timedelta(seconds=delta * offset)
+                        # subtract wall-clock times: elapsed seconds (mktime) are
+                        # an hour off across a daylight-saving change
+                        then = datetime.datetime(*t[:6])
+                        delta = then - datetime.datetime(*sourceTime[:6])
+                        target = target + delta * offset
                         chunk1 = ''
 
                 sourceTime = target.timetuple()
