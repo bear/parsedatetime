@@ -122,6 +122,16 @@
     gives the source time, as other text that cannot be parsed does. It used to
     give the current time, even when a source time was passed in. The same holds
     for parseDate() and parseDateText() (#380, thanks to @Kelpy2004).
+    BEHAVIOR CHANGE: "last 2 years", "previous 2 years" and "before 2 years" now go
+    back; they used to go forward. "next 2 years" is 09:00 of that day, as "next 3
+    days" is, where it used to keep the time of day, and "this 2 years" is the end
+    of this year (#384, #386, thanks to @pritpatel2412).
+    BEHAVIOR CHANGE: "next 2 weeks", "last 2 weeks" and "after 2 weeks" move by 2
+    weeks; they used to move by 3, one week too far (#383, #387, thanks to
+    @pritpatel2412).
+    "one day before monday" and "3 days after friday" are no longer an hour off
+    when the days between cross a daylight-saving change in the machine's time
+    zone (#382, #388, thanks to @FullerPing).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
