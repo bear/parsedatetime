@@ -963,8 +963,8 @@ class Calendar(object):
             currentDaysInMonth = self.ptc.daysInMonth(mth, yr)
             if offset == 0:
                 dy = currentDaysInMonth
-                sourceTime = (yr, mth, dy, startHour, startMinute,
-                              startSecond, wd, yd, isdst)
+                sourceTime = datetime.datetime(
+                    yr, mth, dy, startHour, startMinute, startSecond).timetuple()
             elif offset == 2:
                 # if day is the last day of the month, calculate the last day
                 # of the next month
@@ -1053,25 +1053,24 @@ class Calendar(object):
 
         elif unit in self.ptc.units['years']:
             if offset == 0:
-                sourceTime = (yr, 12, 31, hr, mn, sec, wd, yd, isdst)
+                sourceTime = datetime.datetime(yr, 12, 31, hr, mn, sec).timetuple()
             elif offset == 2:
                 sourceTime = (yr + 1, mth, dy, hr, mn, sec, wd, yd, isdst)
             else:
-                sourceTime = (yr + offset, 1, 1, startHour, startMinute,
-                              startSecond, wd, yd, isdst)
+                start = datetime.datetime(yr, 1, 1, startHour,
+                                          startMinute, startSecond)
+                sourceTime = self.inc(start, year=offset).timetuple()
             ctx.updateAccuracy(ctx.ACU_YEAR)
 
         elif modifier == 'eom':
             dy = self.ptc.daysInMonth(mth, yr)
-            sourceTime = (yr, mth, dy, startHour, startMinute,
-                          startSecond, wd, yd, isdst)
+            sourceTime = datetime.datetime(
+                yr, mth, dy, startHour, startMinute, startSecond).timetuple()
             ctx.updateAccuracy(ctx.ACU_DAY)
 
         elif modifier == 'eoy':
-            mth = 12
-            dy = self.ptc.daysInMonth(mth, yr)
-            sourceTime = (yr, mth, dy, startHour, startMinute,
-                          startSecond, wd, yd, isdst)
+            sourceTime = datetime.datetime(
+                yr, 12, 31, startHour, startMinute, startSecond).timetuple()
             ctx.updateAccuracy(ctx.ACU_MONTH)
 
         elif self.ptc.CRE_WEEKDAY.match(unit):
@@ -1169,8 +1168,8 @@ class Calendar(object):
             currentDaysInMonth = self.ptc.daysInMonth(mth, yr)
             if offset == 0:
                 dy = currentDaysInMonth
-                sourceTime = (yr, mth, dy, startHour, startMinute,
-                              startSecond, wd, yd, isdst)
+                sourceTime = datetime.datetime(
+                    yr, mth, dy, startHour, startMinute, startSecond).timetuple()
             elif offset == 2:
                 # if day is the last day of the month, calculate the last day
                 # of the next month
@@ -1191,7 +1190,7 @@ class Calendar(object):
         elif unit.isdigit() and chunk2 in self.ptc.units['years']:
             offsetByUnit = int(unit)
             if offset == 0:
-                sourceTime = (yr, 12, 31, hr, mn, sec, wd, yd, isdst)
+                sourceTime = datetime.datetime(yr, 12, 31, hr, mn, sec).timetuple()
             elif offset == 2:
                 start = datetime.datetime(yr, mth, dy, hr, mn, sec)
                 sourceTime = self.inc(start, year=offsetByUnit).timetuple()
