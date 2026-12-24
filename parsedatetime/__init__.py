@@ -2314,7 +2314,9 @@ class Calendar(object):
         # opposed to removing them altogether in order to
         # retain relative positions (identified by alpha, period, space).
         # this is required for some of the regex patterns to match
-        inputString = re.sub(r'(\w)(\.)(\s)', r'\1 \3', inputString).lower()
+        inputString = re.sub(r'(\w)(\.)(\s)', r'\1 \3', inputString)
+        # "İ".lower() is two characters long, which moves everything after it
+        inputString = inputString.replace('İ', 'I').lower()
         inputString = re.sub(r'(\w)(\'|")(\s|$)', r'\1 \3', inputString)
         inputString = re.sub(r'(\s|^)(\'|")(\w)', r'\1 \3', inputString)
 
