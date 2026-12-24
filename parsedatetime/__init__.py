@@ -673,11 +673,10 @@ class Calendar(object):
                 chunk2 = s[m.end():]
                 s = '%s %s' % (chunk1, chunk2)
 
-                sourceTime, ctx = self.parse(s, sourceTime,
-                                             VERSION_CONTEXT_STYLE)
+                t, ctx = self.parse(s, sourceTime, VERSION_CONTEXT_STYLE)
 
-                if not ctx.hasDateOrTime:
-                    sourceTime = None
+                if ctx.hasDateOrTime:
+                    sourceTime = t
             else:
                 parseStr = s
 
