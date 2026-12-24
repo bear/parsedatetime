@@ -2916,7 +2916,7 @@ class Constants(object):
                               )
                               \b'''.format(**self.locale.re_values)
 
-        self.RE_NUMBER = (r'(\b(?:{numbers})\b|\d+(?:{decimal_mark}\d+|))'
+        self.RE_NUMBER = (r'(\b(?:{numbers})\b|\d+(?:{decimal_mark}\d+|)|(?<!\w){decimal_mark}\d+)'
                           .format(**self.locale.re_values))
 
         self.RE_SPECIAL = (r'(?P<special>^[{specials}]+)\s+'
@@ -2928,10 +2928,13 @@ class Constants(object):
         # A quantity may be followed by the next one without a space, as in "1h30m"
         qty_end = r'''(?:\b|(?=(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b))'''
 
-        self.RE_UNITS = (r'''\b(?P<qty>
+        # ".5 hours" has no word boundary in front of it
+        qty_start = r'''(?:\b|(?<!\w)(?={decimal_mark}\d))'''
+
+        self.RE_UNITS = (qty_start + r'''(?P<qty>
                                 -?
                                 (?:
-                                    (?:\d+(?:{decimal_mark}\d+|)|(?:{numbers})\b)\s*
+                                    (?:\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)\s*
                                     # no number: "the day after tomorrow"
                                     |(?=(?:second|minute|hour|day|week|month|year)
                                         \s+(?:before|after)
@@ -2942,9 +2945,9 @@ class Constants(object):
                                 (?P<units>{units})
                             )''' + qty_end).format(**self.locale.re_values)
 
-        self.RE_QUNITS = (r'''\b(?P<qty>
+        self.RE_QUNITS = (qty_start + r'''(?P<qty>
                                  -?
-                                 (?:\d+(?:{decimal_mark}\d+|)|(?:{numbers})\s+)\s*
+                                 (?:\d*{decimal_mark}\d+|\d+|(?:{numbers})\s+)\s*
                                  (?P<qunits>{qunits})
                              )''' + qty_end).format(**self.locale.re_values)
 
