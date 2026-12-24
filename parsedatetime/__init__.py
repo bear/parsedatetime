@@ -861,6 +861,25 @@ class Calendar(object):
             sourceTime, _ = self.parse(s[:end], sourceTime, VERSION_CONTEXT_STYLE)
         return sourceTime
 
+    def _endOfPeriod(self, unit, target, ctx, sourceTime):
+        """
+        Move C{target} to the last day of its month or year when the text
+        names no day, as in "next month", "march 2028" or "last year".
+        """
+        yr, mth = target[:2]
+        given = ctx.accuracy & ctx.ACU_DATE
+
+        if given == ctx.ACU_YEAR:
+            mth = 12
+        elif given not in (ctx.ACU_MONTH, ctx.ACU_YEAR | ctx.ACU_MONTH):
+            return target
+        elif given == ctx.ACU_MONTH and unit.lower() in self.ptc.MonthOffsets and mth == sourceTime[1]:
+            # "december" on the 23rd is next year's, but this one hasn't ended yet
+            yr = sourceTime[0]
+
+        dy = self.ptc.daysInMonth(mth, yr)
+        return datetime.datetime(yr, mth, dy, *target[3:6]).timetuple()
+
     def _evalModifier(self, modifier, chunk1, chunk2, sourceTime):
         """
         Evaluate the C{modifier} string and following text (passed in
@@ -1147,7 +1166,9 @@ class Calendar(object):
                 s = '%s %s' % (unit, chunk2)
                 t, subctx = self.parse(s, sourceTime, VERSION_CONTEXT_STYLE)
 
-                if subctx.hasDate:  # working with dates
+                if modifier == 'end of':
+                    t = self._endOfPeriod(unit, t, subctx, sourceTime)
+                elif subctx.hasDate:  # working with dates
                     u = unit.lower()
                     if u in self.ptc.Months or any(
                             u in names.split('|') for names in self.ptc.shortMonths):
