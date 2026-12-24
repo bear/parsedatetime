@@ -986,9 +986,8 @@ class Calendar(object):
         elif unit in self.ptc.units['days']:
             if offset == 0:
                 if modifier == 'end of':
-                    # Resolve relative days first, since they reset the clock to the start of the day.
-                    remaining, day, matched = self._partialParseDayStr(
-                        f'{chunk1} {chunk2}', sourceTime)
+                    remaining, day, matched = self._partialParseEndOfDayDate(
+                        f'{chunk1} {chunk2}'.strip(), sourceTime)
                     if matched:
                         yr, mth, dy, _, _, _, wd, yd, isdst = day
                         chunk1, chunk2 = remaining, ''
@@ -1745,6 +1744,23 @@ class Calendar(object):
             sourceTime = self._evalDateStd(parseStr, sourceTime)
 
         return s, sourceTime, bool(parseStr)
+
+    def _partialParseEndOfDayDate(self, text, sourceTime):
+        """Resolve the date before setting the clock to 17:00."""
+        remaining, day, matched = self._partialParseDayStr(text, sourceTime)
+        if matched:
+            return remaining, day, True
+
+        modifier = self.ptc.CRE_MODIFIER.search(text)
+        if modifier is None:
+            return self._partialParseWeekday(text, sourceTime)
+
+        # Consume "next Friday" or "last week" as a unit, leaving time
+        # modifiers such as "next hour" for the normal parsing loop.
+        target = self.ptc.CRE_REMAINING.split(text[modifier.end():].lstrip(), 1)[0]
+        if target in self.ptc.units['weeks'] or self.ptc.CRE_WEEKDAY.match(target):
+            return self._partialParseModifier(text, sourceTime)
+        return text, sourceTime, False
 
     def _partialParseDayStr(self, s, sourceTime):
         """
