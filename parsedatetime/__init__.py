@@ -541,8 +541,7 @@ class Calendar(object):
                 wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
                 sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
                 ctx.updateAccuracy(*accuracy)
-            else:
-                # return current time if date string is invalid
+            elif sourceTime is None:
                 sourceTime = time.localtime()
 
         return sourceTime
@@ -610,8 +609,7 @@ class Calendar(object):
                 wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
                 sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
                 ctx.updateAccuracy(*accuracy)
-            else:
-                # Return current time if date string is invalid
+            elif sourceTime is None:
                 sourceTime = time.localtime()
 
         debug and logging.debug(f'parseDateText returned mth {mth} dy {dy} yr {yr} sourceTime {sourceTime}')
