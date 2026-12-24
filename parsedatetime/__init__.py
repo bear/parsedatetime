@@ -1136,7 +1136,7 @@ class Calendar(object):
             else:
                 start = datetime.datetime(yr, mth, dy, startHour,
                                           startMinute, startSecond)
-                target = start + offset * datetime.timedelta(weeks=1 + offsetByUnit)
+                target = start + offset * datetime.timedelta(weeks=offsetByUnit)
                 sourceTime = target.timetuple()
             ctx.updateAccuracy(ctx.ACU_WEEK)
 
