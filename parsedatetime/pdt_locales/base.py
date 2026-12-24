@@ -7,7 +7,7 @@ locale_keys = set([
     'localeID', 'meridian', 'Modifiers', 're_sources', 're_values',
     'shortMonths', 'shortWeekdays', 'timeFormats', 'timeSep', 'units',
     'uses24', 'usesMeridian', 'numbers', 'decimal_mark', 'small',
-    'magnitude', 'ignore'])
+    'magnitude', 'ignore', 'ordinals'])
 
 localeID = 'en_US'
 
@@ -89,6 +89,18 @@ for _tens, _word in enumerate(('twenty', 'thirty', 'forty', 'fifty', 'sixty',
     for _digit, _unit in enumerate(('one', 'two', 'three', 'four', 'five', 'six',
                                     'seven', 'eight', 'nine'), start=1):
         numbers[f'{_word} {_unit}'] = numbers[f'{_word}-{_unit}'] = _tens * 10 + _digit
+
+# days of the month, as in "second of november"
+ordinals = {
+    'first': 1, 'second': 2, 'third': 3, 'fourth': 4, 'fifth': 5, 'sixth': 6,
+    'seventh': 7, 'eighth': 8, 'ninth': 9, 'tenth': 10, 'eleventh': 11,
+    'twelfth': 12, 'thirteenth': 13, 'fourteenth': 14, 'fifteenth': 15,
+    'sixteenth': 16, 'seventeenth': 17, 'eighteenth': 18, 'nineteenth': 19,
+    'twentieth': 20, 'thirtieth': 30,
+}
+for _word, _day in list(ordinals.items())[:9]:
+    ordinals[f'twenty {_word}'] = ordinals[f'twenty-{_word}'] = 20 + _day
+ordinals['thirty first'] = ordinals['thirty-first'] = 31
 
 decimal_mark = '.'
 
