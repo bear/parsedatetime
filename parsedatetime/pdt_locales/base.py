@@ -125,6 +125,7 @@ Modifiers = {
     'prior': -1,
     'prev': -1,
     'last': -1,
+    'past': -1,
     'next': 1,
     'previous': -1,
     'end of': 0,
