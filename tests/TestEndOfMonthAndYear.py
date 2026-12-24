@@ -65,3 +65,16 @@ def test_last_day_of_in_a_locale_without_end_of(locale):
     result, _ = calendar.parseDT('last day of next month', SOURCE)
 
     assert result == SOURCE
+
+
+@pytest.mark.parametrize('phrase', [
+    'last day of this month',
+    'last day of next month',
+    'last day of next year',
+    'last day of february',
+    'last day of feb 2028',
+])
+def test_last_day_of_is_accurate_to_the_day(phrase):
+    _, context = pdt.Calendar().parseDT(phrase, SOURCE)
+
+    assert context.accuracy & context.ACU_DAY

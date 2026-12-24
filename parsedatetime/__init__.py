@@ -946,6 +946,7 @@ class Calendar(object):
         lastDayOf = modifier.startswith('last') and modifier != 'last'
         if lastDayOf:
             modifier = 'end of'
+            ctx.updateAccuracy(ctx.ACU_DAY)
         offset = self.ptc.Modifiers[modifier]
 
         if sourceTime is not None:
