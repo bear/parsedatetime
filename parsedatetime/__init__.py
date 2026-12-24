@@ -973,11 +973,7 @@ class Calendar(object):
 
         if unit in self.ptc.units['months']:
             currentDaysInMonth = self.ptc.daysInMonth(mth, yr)
-            if offset == 0:
-                dy = currentDaysInMonth
-                sourceTime = datetime.datetime(
-                    yr, mth, dy, startHour, startMinute, startSecond).timetuple()
-            elif offset == 2:
+            if offset == 2:
                 # if day is the last day of the month, calculate the last day
                 # of the next month
                 if dy == currentDaysInMonth:
@@ -988,12 +984,16 @@ class Calendar(object):
                 target = self.inc(start, month=1)
                 sourceTime = target.timetuple()
             else:
-                start = datetime.datetime(yr, mth, 1, startHour,
-                                          startMinute, startSecond)
+                # "this month" on its own is the end of the month
+                start = datetime.datetime(
+                    yr, mth, 1 if offset else currentDaysInMonth,
+                    startHour, startMinute, startSecond)
                 target = self.inc(start, month=offset)
-                # "7th next month": the day before the modifier
+                # "7th next month", "5th of this month": the day before
+                # the modifier
                 m = self.ptc.CRE_DAYOFMONTH.search(chunk1)
-                if m is not None and not self.ptc.CRE_DATE3.search(chunk1):
+                keepDay = modifier != 'end of'
+                if m and keepDay and not self.ptc.CRE_DATE3.search(chunk1):
                     day = int(m.group('day'))
                     if day <= self.ptc.daysInMonth(target.month, target.year):
                         target = target.replace(day=day)

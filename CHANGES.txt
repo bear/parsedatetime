@@ -15,6 +15,8 @@
     nlp() returns the two ends of a range as separate matches, so in text such as
     "23 December 2026 24:00 - 02:00" the second match is not moved to the new
     day and can be earlier than the first (#213).
+    A day written before "this month" is kept: "5th of this month" is the 5th,
+    not the last day of the month.
     Fixed 2.7 printing "**  False" to stdout while parsing durations such as
     "3 hours ago": a leftover debug print() in _buildTime was removed (#325).
     "11 hours 0 min ago" and other durations with several quantities before "ago"

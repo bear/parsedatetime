@@ -37,6 +37,17 @@ class TestDayOfMonth(unittest.TestCase):
         self.check('7th next month at 5pm', 2027, 1, 7, 17)
         self.check('5pm 7th next month', 2027, 1, 7, 17)
 
+    def test_day_before_this_month(self):
+        for source in ('5th this month', 'the 5th of this month'):
+            context = self.check(source, 2026, 12, 5, 9)
+            self.assertEqual(context, pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY))
+        self.check('1st of this month', 2026, 12, 1, 9)
+        self.check('5th this month at 5pm', 2026, 12, 5, 17)
+        self.check('5pm 5th this month', 2026, 12, 5, 17)
+        self.check('this month', 2026, 12, 31, 9)
+        self.check('end of this month', 2026, 12, 31, 9)
+        self.check('5th end of month', 2026, 12, 31, 9)
+
     def test_no_such_day_is_ignored(self):
         for source in ('next month', '00th next month', '32nd next month'):
             context = self.check(source, 2027, 1, 1, 9)
