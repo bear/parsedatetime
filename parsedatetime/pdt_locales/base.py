@@ -97,11 +97,11 @@ decimal_mark = '.'
 units = {
     'seconds': ['second', 'seconds', 'sec', 'secs', 's'],
     'minutes': ['minute', 'minutes', 'min', 'mins', 'm'],
-    'hours': ['hour', 'hours', 'hr', 'h'],
+    'hours': ['hour', 'hours', 'hr', 'hrs', 'h'],
     'days': ['day', 'days', 'dy', 'd'],
-    'weeks': ['week', 'weeks', 'wk', 'w'],
-    'months': ['month', 'months', 'mth'],
-    'years': ['year', 'years', 'yr', 'y'],
+    'weeks': ['week', 'weeks', 'wk', 'wks', 'w'],
+    'months': ['month', 'months', 'mth', 'mths'],
+    'years': ['year', 'years', 'yr', 'yrs', 'y'],
 }
 
 
