@@ -858,6 +858,9 @@ class Calendar(object):
         except KeyError:
             pass
 
+        if self.ptc.CRE_LARGE_NUMBER.fullmatch(quantity):
+            return float(self._convertUnitAsWords(quantity))
+
         return 0.0
 
     def _evalCompoundDuration(self, s, modifier, sourceTime):
@@ -2807,6 +2810,21 @@ class Constants(object):
             # longest first, so "twenty five" is not read as "twenty"
             self.locale.re_values['numbers'] = \
                 re_join(sorted(self.locale.numbers, key=len, reverse=True))
+
+            # "two hundred and five", "three thousand", with the words that
+            # _convertUnitAsWords() knows; "half a hundred" is not one of them
+            words = re_join(sorted(
+                (word for word in self.locale.numbers
+                 if all(part in self.locale.small for part in re.split(r'[\s-]', word))),
+                key=len, reverse=True))
+            joiners = re_join(word for word in self.locale.ignore if word.isalpha())
+            self.locale.re_values['large_number'] = (
+                r'(?<!half\ )(?:{0})(?:\s+(?:hundred|{1})\b'
+                r'(?:,?\s+(?:(?:{2})\s+)?(?:{0})\b)?){{1,12}}').format(
+                    words, re_join(self.locale.magnitude), joiners)
+            self.locale.re_values['numbers'] = '%s|%s' % (
+                self.locale.re_values['large_number'], self.locale.re_values['numbers'])
+
             self.locale.re_values['ordinals'] = re_join(self.locale.ordinals).replace(r'\ ', r'\s')
             self.locale.re_values['decimal_mark'] = \
                 re.escape(self.locale.decimal_mark)
@@ -3111,6 +3129,7 @@ class Constants(object):
         self.re_option = re.IGNORECASE + re.VERBOSE
         self.cre_source = {'CRE_SPECIAL': self.RE_SPECIAL,
                            'CRE_NUMBER': self.RE_NUMBER,
+                           'CRE_LARGE_NUMBER': self.locale.re_values['large_number'],
                            'CRE_UNITS': self.RE_UNITS,
                            'CRE_UNITS_ONLY': self.RE_UNITS_ONLY,
                            'CRE_QUNITS': self.RE_QUNITS,
