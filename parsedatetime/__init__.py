@@ -348,6 +348,18 @@ class Calendar(object):
         self._nested = threading.local()
 
     @contextlib.contextmanager
+    def _parsing(self):
+        """
+        Mark this thread as being inside L{parse}.
+        """
+        outer = getattr(self._nested, 'parsing', False)
+        self._nested.parsing = True
+        try:
+            yield
+        finally:
+            self._nested.parsing = outer
+
+    @contextlib.contextmanager
     def context(self):
         ctx = pdtContext()
         self._ctxStack.push(ctx)
@@ -1453,6 +1465,23 @@ class Calendar(object):
 
         return sourceTime
 
+    def _clockHoursAsTimes(self, s):
+        """
+        Write a time of day given as an hour alone ("10h") as "10h00", for
+        locales that define C{clockHour}. Lengths of time are left as they are.
+        """
+        pattern = getattr(self.ptc.locale, 'clockHour', None)
+        if not pattern:
+            return s
+
+        def asTime(m):
+            if re.search(self.ptc.locale.hourDurationBefore, s[:m.start()]) or \
+                    re.match(self.ptc.locale.hourDurationAfter, s[m.end():]):
+                return m.group()
+            return '%sh00' % m.group('hour')
+
+        return re.sub(pattern, asTime, s)
+
     def _UnitsTrapped(self, s, m, key):
         # check if a day suffix got trapped by a unit match
         # for example Dec 31st would match for 31s (aka 31 seconds)
@@ -2046,8 +2075,10 @@ class Calendar(object):
         # results the work doubles for every modifier in the text. The result
         # depends only on the text and the source time, so it is kept for the
         # duration of one outer call.
-        nested = not self._ctxStack.isEmpty()
-        if not nested or not hasattr(self._nested, 'results'):
+        # A call made by parse() itself also gets a piece of text that is
+        # already prepared and may have lost the words that came before it.
+        nested = getattr(self._nested, 'parsing', False)
+        if not nested:
             self._nested.results = {}
         key = (datetimeString, tuple(sourceTime))
         cached = self._nested.results.get(key) if nested else None
@@ -2057,8 +2088,10 @@ class Calendar(object):
             self.currentContext.update(ctx)
             return self._parseResult(sourceTime, ctx, version)
 
-        with self.context() as ctx:
+        with self.context() as ctx, self._parsing():
             s = _ctime_as_text(_w3dtf_as_text(datetimeString.lower().strip()))
+            if not nested:
+                s = self._clockHoursAsTimes(s)
             debug and logging.debug(f'remainedString (before parsing): [{s}]')
 
             while s:
