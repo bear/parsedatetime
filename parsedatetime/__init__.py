@@ -756,6 +756,15 @@ class Calendar(object):
 
             if not sctx.hasDateOrTime or not ectx.hasDateOrTime:
                 retFlag = 0
+            elif startDT[:6] > endDT[:6]:
+                if retFlag == 2:
+                    # "10pm - 2am" ends the next day
+                    end = datetime.datetime(*endDT[:6]) + datetime.timedelta(days=1)
+                    endDT = end.timetuple()
+                elif not sctx.accuracy & sctx.ACU_YEAR:
+                    # "dec 20 - dec 28" on the 23rd has already started
+                    start = datetime.datetime(*startDT[:6])
+                    startDT = self.inc(start, year=-self.ptc.YearParseStyle).timetuple()
 
         return startDT, endDT, retFlag
 
