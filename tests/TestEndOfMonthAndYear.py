@@ -12,6 +12,7 @@ SOURCE = datetime(2026, 12, 23, 10, 20, 30)
     ('end of last month', datetime(2026, 11, 30, 9)),
     ('end of this month', datetime(2026, 12, 31, 9)),
     ('end of next month at 5pm', datetime(2027, 1, 31, 17)),
+    ('5pm on the last day of next month', datetime(2027, 1, 31, 17)),
     ('end of march', datetime(2027, 3, 31, 10, 20, 30)),
     ('end of december', datetime(2026, 12, 31, 10, 20, 30)),
     ('end of Dec', datetime(2026, 12, 31, 10, 20, 30)),
@@ -25,3 +26,42 @@ def test_end_of_month_and_year(phrase, expected):
 
     assert result == expected
     assert context.hasDate
+
+
+@pytest.mark.parametrize('phrase, expected', [
+    ('last day of next month', datetime(2027, 1, 31, 9)),
+    ('last day of last month', datetime(2026, 11, 30, 9)),
+    ('last day of previous month', datetime(2026, 11, 30, 9)),
+    ('last day of this month', datetime(2026, 12, 31, 9)),
+    ('last day of month', datetime(2026, 12, 31, 9)),
+    ('last day of the month', datetime(2026, 12, 31, 9)),
+    ('last day of the next month', datetime(2027, 1, 31, 9)),
+    ('Last Day of Next Month', datetime(2027, 1, 31, 9)),
+    ('last day of next month at 5pm', datetime(2027, 1, 31, 17)),
+    ('last day of february', datetime(2027, 2, 28, 10, 20, 30)),
+    ('the last day of feb 2028', datetime(2028, 2, 29, 10, 20, 30)),
+    ('last day of next year', datetime(2027, 12, 31, 9)),
+])
+def test_last_day_of_month_and_year(phrase, expected):
+    result, context = pdt.Calendar().parseDT(phrase, SOURCE)
+
+    assert result == expected
+    assert context.hasDate
+
+    matches = pdt.Calendar().nlp(phrase, SOURCE)
+    assert [match[0] for match in matches] == [expected]
+
+
+def test_last_day_alone_is_still_the_day_before():
+    result, _ = pdt.Calendar().parseDT('last day', SOURCE)
+
+    assert result == datetime(2026, 12, 22, 9)
+
+
+@pytest.mark.parametrize('locale', ['fr_FR', 'nl_NL', 'ru_RU'])
+def test_last_day_of_in_a_locale_without_end_of(locale):
+    calendar = pdt.Calendar(pdt.Constants(locale, usePyICU=False))
+
+    result, _ = calendar.parseDT('last day of next month', SOURCE)
+
+    assert result == SOURCE
