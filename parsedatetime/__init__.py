@@ -2649,6 +2649,9 @@ class Constants(object):
 
     if PyICU is not present or not requested, only the locales defined by
     C{pdtLocales} will be searched.
+
+    A C{UserWarning} is given if a C{localeID} was requested and one of the
+    other locales had to be used in its place.
     """
 
     def __init__(self, localeID=None, usePyICU=True,
@@ -2762,6 +2765,12 @@ class Constants(object):
                     self.localeID = self.fallbackLocales[localeId]
                     if self.localeID in pdtLocales:
                         break
+
+                # localeID is still the caller's value; None means no request
+                if localeID is not None:
+                    warnings.warn(
+                        'locale %r is not available, using %r instead'
+                        % (localeID, self.localeID), stacklevel=2)
 
             self.locale = pdtLocales[self.localeID]
 
