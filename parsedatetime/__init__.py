@@ -994,7 +994,11 @@ class Calendar(object):
                 m = self.ptc.CRE_DAYOFMONTH.search(chunk1)
                 keepDay = modifier != 'end of'
                 if m and keepDay and not self.ptc.CRE_DATE3.search(chunk1):
-                    day = int(m.group('day'))
+                    ordinal = m.group('ordinal')
+                    if ordinal:
+                        day = self.ptc.ordinals[' '.join(ordinal.split())]
+                    else:
+                        day = int(m.group('day'))
                     if day <= self.ptc.daysInMonth(target.month, target.year):
                         target = target.replace(day=day)
                         chunk1 = chunk1[:m.start()]
@@ -3035,10 +3039,13 @@ class Constants(object):
                            (?P<suffix>{daysuffix})?
                        '''.format(**self.locale.re_values)
 
-        # the "7th" or "7th of" in front of "next month"
-        self.RE_DAYOFMONTH = r'''\b(?P<day>0?[1-9]|[12]\d|3[01])
-                                 (?=\w)(?:{daysuffix})
-                                 (?:\s+of)?$'''.format(**self.locale.re_values)
+        # Explicit days before a relative month, e.g. "7th" or "first day of".
+        day_ordinals = self.locale.re_values['ordinals'].replace(r'\s', r'\s+')
+        self.RE_DAYOFMONTH = r'''\b(?:
+                                     (?P<day>0?[1-9]|[12]\d|3[01])
+                                     (?=\w)(?:{daysuffix})(?:\s+of)?
+                                    |(?P<ordinal>{day_ordinals})\s+day\s+of
+                                 )$'''.format(day_ordinals=day_ordinals, **self.locale.re_values)
 
         self.RE_TIME = r'''\b
                            (?:
