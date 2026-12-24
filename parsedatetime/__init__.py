@@ -2545,13 +2545,12 @@ class Calendar(object):
                 # test proximity (are there characters between matches?)
                 endofprevious = matches[i - 1][1]
                 begofcurrent = matches[i][0]
-                if orig_inputstring[endofprevious:
-                                    begofcurrent].lower().strip() != '':
-                    # this one isn't in proximity, but maybe
-                    # we have enough to make a datetime
-                    # TODO: make sure the combination of
-                    # formats (modifier, dateStd, etc) makes logical sense
-                    # before parsing together
+                # A weekday can qualify a date, as in "Monday August 5th".
+                adjacent_dates = matches[i - 1][3] == matches[i][3] == 1
+                weekday = matches[i - 1][4] == 'weekdy'
+                weekday_date = weekday and matches[i][4] in ('dateStr', 'dateStd')
+                gap = orig_inputstring[endofprevious:begofcurrent]
+                if gap.strip() or (adjacent_dates and not weekday_date):
                     if date or time or units:
                         combined = orig_inputstring[matches[from_match_index]
                                                     [0]:matches[i - 1][1]]
@@ -2564,7 +2563,7 @@ class Calendar(object):
                             matches[from_match_index][0],
                             matches[i - 1][1],
                             combined))
-                    # not in proximity, reset starting from current
+                    # Start a new group at the current match.
                     from_match_index = i
                     date = matches[i][3] == 1
                     time = matches[i][3] == 2
