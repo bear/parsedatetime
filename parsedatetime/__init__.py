@@ -753,11 +753,15 @@ class Calendar(object):
             startStr = parseStr[:m.start()]
 
             # capturing the month from the start date
-            mth = self.ptc.CRE_DATE3.search(startStr)
-            mth = mth.group('mthname')
+            startDate = self.ptc.CRE_DATE3.search(startStr)
 
             # appending the month name to the end date
-            endStr = mth + parseStr[(m.start() + 1):]
+            endStr = '%s %s' % (startDate.group('mthname'), parseStr[(m.start() + 1):].strip())
+
+            # "jan 5 - 8, 2027": the year belongs to both days
+            endYear = self.ptc.CRE_DATE3.search(endStr).group('year')
+            if endYear is not None and startDate.group('year') is None:
+                startStr = startStr.strip() + ', ' + endYear
 
             retFlag = 1
 
@@ -3066,8 +3070,8 @@ class Constants(object):
                          .format(self.RE_RDATE3, **self.locale.re_values))
 
         # "march 1rd -13th"
-        self.DATERNG3 = (r'{0}\s*{rangeseparator}\s*(\d\d?)\s*(rd|st|nd|th)?'
-                         .format(self.RE_RDATE3, **self.locale.re_values))
+        self.DATERNG3 = (r'{0}\s*{rangeseparator}\s*(\d\d?)(?:\s*(rd|st|nd|th))?(?:{1})?'
+                         .format(self.RE_RDATE3, rangeYear, **self.locale.re_values))
 
         # "25 - 31 December"; the only named month belongs to both days.
         self.DATERNG4 = (r'{0}\s*{rangeseparator}\s*{1}(?:{2})?'
