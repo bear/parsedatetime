@@ -895,10 +895,17 @@ class Calendar(object):
     def _endOfPeriod(self, unit, target, ctx, sourceTime):
         """
         Move C{target} to the last day of its month or year when the text
-        names no day, as in "next month", "march 2028" or "last year".
+        names no day, as in "next month", "march 2028" or "last year". A week
+        ends on Friday at 17:00, as in "end of this week".
         """
         yr, mth = target[:2]
         given = ctx.accuracy & ctx.ACU_DATE
+
+        if given == ctx.ACU_WEEK and unit.lower() in self.ptc.Modifiers:
+            friday = datetime.datetime(*target[:6]) + datetime.timedelta(days=4 - target[6])
+            if not ctx.hasTime:
+                friday = friday.replace(hour=17, minute=0, second=0)
+            return friday.timetuple()
 
         if given == ctx.ACU_YEAR:
             mth = 12
