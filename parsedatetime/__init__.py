@@ -1090,8 +1090,8 @@ class Calendar(object):
                     # remaining parse step to apply "one day" without the offset direction.
                     t, subctx = self.parse(chunk1, sourceTime, VERSION_CONTEXT_STYLE)
                     if subctx.hasDateOrTime:
-                        delta = time.mktime(t) - time.mktime(sourceTime)
-                        target = start + datetime.timedelta(days=diff) + datetime.timedelta(seconds=delta * offset)
+                        delta = datetime.datetime(*t[:6]) - datetime.datetime(*sourceTime[:6])
+                        target = start + datetime.timedelta(days=diff) + delta * offset
                         chunk1 = ''
 
                 sourceTime = target.timetuple()
