@@ -1164,6 +1164,19 @@ class Calendar(object):
                 sourceTime = target.timetuple()
             ctx.updateAccuracy(ctx.ACU_MONTH)
 
+        elif unit.isdigit() and chunk2 in self.ptc.units['years']:
+            offsetByUnit = int(unit)
+            if offset == 0:
+                sourceTime = (yr, 12, 31, hr, mn, sec, wd, yd, isdst)
+            elif offset == 2:
+                start = datetime.datetime(yr, mth, dy, hr, mn, sec)
+                sourceTime = self.inc(start, year=offsetByUnit).timetuple()
+            else:
+                start = datetime.datetime(yr, mth, dy, startHour,
+                                          startMinute, startSecond)
+                sourceTime = self.inc(start, year=offset * offsetByUnit).timetuple()
+            ctx.updateAccuracy(ctx.ACU_YEAR)
+
         else:
             # check if the remaining text is parsable and if so,
             # use it as the base time for the modifier source time
