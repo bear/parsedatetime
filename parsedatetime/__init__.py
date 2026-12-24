@@ -597,7 +597,8 @@ class Calendar(object):
         accuracy.append('month')
 
         if m.group('day') is not None:
-            dy = int(m.group('day'))
+            day = m.group('day')
+            dy = self.ptc.ordinals.get(day) or int(day)
             accuracy.append('day')
         else:
             dy = 1
@@ -2791,6 +2792,7 @@ class Constants(object):
             # longest first, so "twenty five" is not read as "twenty"
             self.locale.re_values['numbers'] = \
                 re_join(sorted(self.locale.numbers, key=len, reverse=True))
+            self.locale.re_values['ordinals'] = re_join(self.locale.ordinals).replace(r'\ ', r'\s')
             self.locale.re_values['decimal_mark'] = \
                 re.escape(self.locale.decimal_mark)
 
@@ -2874,7 +2876,10 @@ class Constants(object):
                                     )\b
                                     |
                                     (?:^|\s+|\b(?:{days}|{shortdays}),\s*)
-                                    (?P<day>[1-9]|[012]\d|3[01])
+                                    (?P<day>
+                                        [1-9]|[012]\d|3[01]
+                                        |(?:{ordinals})(?=\s+of\s+(?:{months}|{shortmonths})\b)
+                                    )
                                     (?P<suffix>{daysuffix}|)\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                     (?:\s+of(?=\s+(?:{months}|{shortmonths})\b))?
