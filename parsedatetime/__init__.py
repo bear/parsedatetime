@@ -553,6 +553,7 @@ class Calendar(object):
                 wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
                 sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
                 ctx.updateAccuracy(*accuracy)
+                ctx.dateWritten = True
             elif sourceTime is None:
                 sourceTime = time.localtime()
 
@@ -621,6 +622,7 @@ class Calendar(object):
                 wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
                 sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
                 ctx.updateAccuracy(*accuracy)
+                ctx.dateWritten = True
             elif sourceTime is None:
                 sourceTime = time.localtime()
 
@@ -747,10 +749,6 @@ class Calendar(object):
         else:
             # if range is not found
             startDT = endDT = time.localtime()
-
-        # a range that starts at "24:00" starts when that day starts
-        if retFlag == 2:
-            startStr = re.sub(r'\b24(?=:00(:00)?\b)', '00', startStr)
 
         if retFlag:
             startDT, sctx = self.parse(startStr, sourceTime,
@@ -1493,19 +1491,14 @@ class Calendar(object):
         m = self.ptc.CRE_TIMEHMS.search(s)
         if m is not None:
             hr, mn, sec = _extract_time(m)
-        # "24:00" is the end of the day, which is 00:00 on the next one
-        endOfDay = (hr, mn, sec) == (24, 0, 0) and \
-            (yr, mth, dy) != (datetime.MAXYEAR, 12, 31)
+        # parse() moves "24:00" to the next day if a date is written
+        self.currentContext.endOfDay = (hr, mn, sec) == (24, 0, 0)
         if hr == 24:
             hr = 0
 
         # time validation
         if hr < 24 and mn < 60 and sec < 60:
             sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
-            if endOfDay:
-                nextDay = time.gmtime(calendar.timegm(
-                    (yr, mth, dy + 1, 0, 0, 0)))
-                sourceTime = tuple(nextDay[:8]) + (isdst,)
             _pop_time_accuracy(m, self.currentContext)
 
         return sourceTime
@@ -2182,6 +2175,14 @@ class Calendar(object):
             if sourceTime is None:
                 debug and logging.debug(f'not parsed [{sourceTime}]')
                 sourceTime = time.localtime()
+
+        # "24:00" on a written date is the end of that day
+        if ctx.dateWritten and ctx.endOfDay:
+            yr, mth, dy, hr, mn, sec, _, _, isdst = sourceTime
+            if (yr, mth, dy) != (datetime.MAXYEAR, 12, 31):
+                nextDay = time.gmtime(calendar.timegm(
+                    (yr, mth, dy + 1, hr, mn, sec)))
+                sourceTime = tuple(nextDay[:8]) + (isdst,)
 
         if not isinstance(sourceTime, time.struct_time):
             sourceTime = time.struct_time(sourceTime)

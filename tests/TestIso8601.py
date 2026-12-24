@@ -118,6 +118,8 @@ def test_text_that_is_not_a_whole_iso_8601_string_is_left_alone(text):
     '2020-12-13T24:00:00Z',
     '2020-12-13 24:00',
     'december 13 2020 at 24:00',
+    '24:00 december 13 2020',
+    '12/13/2020 24:00',
 ])
 def test_2400_is_midnight_at_the_end_of_the_day(text):
     result, _ = calendar().parseDT(text, REFERENCE)
@@ -133,6 +135,24 @@ def test_2400_on_new_years_eve_is_in_the_next_year():
 def test_2400_on_the_last_day_of_the_calendar_stays_on_that_day():
     result, _ = calendar().parseDT('9999-12-31 24:00', REFERENCE)
     assert result.replace(tzinfo=None) == datetime(9999, 12, 31)
+
+
+@pytest.mark.parametrize('text, days', [
+    ('24:00', 0),
+    ('at 24:00', 0),
+    ('at 2400', 0),
+    ('today 24:00', 0),
+    ('tomorrow 24:00', 1),
+])
+def test_2400_without_a_written_date_is_the_start_of_the_day(text, days):
+    result, _ = calendar().parseDT(text, REFERENCE)
+    expected = datetime(REFERENCE.year, REFERENCE.month, REFERENCE.day)
+    assert result.replace(tzinfo=None) == expected + timedelta(days=days)
+
+
+def test_a_later_time_replaces_2400_and_stays_on_the_written_date():
+    result, _ = calendar().parseDT('december 13 2020 24:00 - 02:00', REFERENCE)
+    assert result.replace(tzinfo=None) == datetime(2020, 12, 13, 2)
 
 
 @pytest.mark.parametrize('text', [
