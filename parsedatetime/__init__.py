@@ -630,6 +630,18 @@ class Calendar(object):
 
         return sourceTime
 
+    def _nextDay(self, sourceTime):
+        """
+        The same clock time one day later, unless that day is past the end of
+        the calendar.
+        """
+        yr, mth, dy, hr, mn, sec, _, _, isdst = sourceTime
+        if (yr, mth, dy) != (datetime.MAXYEAR, 12, 31):
+            nextDay = time.gmtime(calendar.timegm(
+                (yr, mth, dy + 1, hr, mn, sec)))
+            sourceTime = time.struct_time(tuple(nextDay[:8]) + (isdst,))
+        return sourceTime
+
     def evalRanges(self, datetimeString, sourceTime=None):
         """
         Evaluate the C{datetimeString} text and determine if
@@ -645,6 +657,7 @@ class Calendar(object):
         """
         rangeFlag = retFlag = 0
         startStr = endStr = ''
+        dateWritten = False
 
         s = datetimeString.strip().lower()
 
@@ -678,6 +691,7 @@ class Calendar(object):
                 sourceTime, ctx = self.parse(s, sourceTime,
                                              VERSION_CONTEXT_STYLE)
 
+                dateWritten = ctx.dateWritten
                 if not ctx.hasDateOrTime:
                     sourceTime = None
             else:
@@ -758,6 +772,11 @@ class Calendar(object):
 
             if not sctx.hasDateOrTime or not ectx.hasDateOrTime:
                 retFlag = 0
+
+            # the date was parsed apart from the times, so parse() could not
+            # move an end of "24:00" to the next day
+            if retFlag == 2 and dateWritten and ectx.endOfDay:
+                endDT = self._nextDay(endDT)
 
         return startDT, endDT, retFlag
 
@@ -2178,11 +2197,7 @@ class Calendar(object):
 
         # "24:00" on a written date is the end of that day
         if ctx.dateWritten and ctx.endOfDay:
-            yr, mth, dy, hr, mn, sec, _, _, isdst = sourceTime
-            if (yr, mth, dy) != (datetime.MAXYEAR, 12, 31):
-                nextDay = time.gmtime(calendar.timegm(
-                    (yr, mth, dy + 1, hr, mn, sec)))
-                sourceTime = tuple(nextDay[:8]) + (isdst,)
+            sourceTime = self._nextDay(sourceTime)
 
         if not isinstance(sourceTime, time.struct_time):
             sourceTime = time.struct_time(sourceTime)
