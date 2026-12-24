@@ -3004,7 +3004,7 @@ class Constants(object):
                              .format(**self.locale.re_values))
 
         if 'meridian' in self.locale.re_values:
-            self.RE_RTIMEHMS2 += (r'\s*({meridian})'
+            self.RE_RTIMEHMS2 += (r'\s*({meridian})(?!\w)'
                                   .format(**self.locale.re_values))
 
         self.RE_RDATE = r'(\d+([%s]\d+)+)' % dateSeps
