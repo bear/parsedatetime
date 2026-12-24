@@ -748,6 +748,10 @@ class Calendar(object):
             # if range is not found
             startDT = endDT = time.localtime()
 
+        # a range that starts at "24:00" starts when that day starts
+        if retFlag == 2:
+            startStr = re.sub(r'\b24(?=:00(:00)?\b)', '00', startStr)
+
         if retFlag:
             startDT, sctx = self.parse(startStr, sourceTime,
                                        VERSION_CONTEXT_STYLE)
@@ -1489,12 +1493,19 @@ class Calendar(object):
         m = self.ptc.CRE_TIMEHMS.search(s)
         if m is not None:
             hr, mn, sec = _extract_time(m)
+        # "24:00" is the end of the day, which is 00:00 on the next one
+        endOfDay = (hr, mn, sec) == (24, 0, 0) and \
+            (yr, mth, dy) != (datetime.MAXYEAR, 12, 31)
         if hr == 24:
             hr = 0
 
         # time validation
         if hr < 24 and mn < 60 and sec < 60:
             sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
+            if endOfDay:
+                nextDay = time.gmtime(calendar.timegm(
+                    (yr, mth, dy + 1, 0, 0, 0)))
+                sourceTime = tuple(nextDay[:8]) + (isdst,)
             _pop_time_accuracy(m, self.currentContext)
 
         return sourceTime

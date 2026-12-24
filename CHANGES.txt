@@ -8,6 +8,9 @@
     pytest and coverage settings moved into pyproject.toml; warnings now fail the tests.
     Added a GitHub Actions test workflow (Python 3.10-3.15) that also runs on pull
     requests from forks.
+    BEHAVIOR CHANGE: "24:00" is the end of the day, so "2020-12-13T24:00" is
+    00:00 on 14 December instead of 00:00 on the 13th. A time of "24:00" with no
+    date is now 00:00 tomorrow (#356).
     Fixed 2.7 printing "**  False" to stdout while parsing durations such as
     "3 hours ago": a leftover debug print() in _buildTime was removed (#325).
     "11 hours 0 min ago" and other durations with several quantities before "ago"
