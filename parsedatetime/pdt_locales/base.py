@@ -26,7 +26,7 @@ Weekdays = [
 ]
 
 shortWeekdays = [
-    'mon', 'tues|tue', 'wed', 'thu', 'fri', 'sat', 'sun',
+    'mon', 'tues|tue', 'weds|wed', 'thurs|thur|thu', 'fri', 'sat', 'sun',
 ]
 
 Months = [
