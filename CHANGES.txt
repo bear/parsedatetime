@@ -87,13 +87,15 @@
     still ignored, and nlp() is unchanged (#226, #359, thanks to @fazal-bhinder).
     BEHAVIOR CHANGE: "end of day" combined with "today", "tomorrow" or
     "yesterday" is 17:00 of that day in either order; "tomorrow end of day"
-    used to give 09:00, the start of the day. Other date words after "end of
-    day", such as "end of day next friday", still give 09:00 (#189, #360, #366,
-    thanks to @Rainyyyyyyy111).
+    used to give 09:00, the start of the day. The same holds for a weekday or a
+    week, as in "end of day next friday" and "next friday end of day". A month or
+    a year, as in "end of day next month", still gives 09:00 (#189, #360, #366,
+    #377, thanks to @Rainyyyyyyy111 and @addielaruee).
     "last night at the concert" and other "last" with a time of day followed by
     more text now give the previous day, as "last night" does, instead of today.
-    "next night with bob" still gives today (#164, #361, #367, thanks to
-    @Rainyyyyyyy111).
+    BEHAVIOR CHANGE: "next night with bob" and "next morning at the concert" now
+    give the next day in the same way; they used to give today (#164, #361, #367,
+    #376, thanks to @Rainyyyyyyy111 and @addielaruee).
     French dates with a weekday and a year, such as "mercredi 1 décembre 2011",
     no longer raise ValueError or return the wrong year (#363, thanks to
     @Musaab1103).
@@ -104,6 +106,22 @@
     weekday directly after the modifier, as in "next week monday" or "next week on
     friday", which used to be ignored (#295, #370, #371, #374, thanks to @jay23606
     and @Lyrnc).
+    BEHAVIOR CHANGE: in French, an hour written alone, such as "10h", "à 10h" or
+    "15h", is a time of day; it used to be read as that many hours from now, so
+    "10h" at 09:00 gave 19:00. Lengths of time such as "dans 3h", "dans 1h et 2h"
+    and "2h plus tard" are unchanged, and "il y a 2h" is still wrong. "10h du soir"
+    and "10h et demie" are also unchanged (#369, #372, thanks to @Kernel-Hunter).
+    BEHAVIOR CHANGE: "end of" with a month or a year and no day now gives the last
+    day of it, as "end of month" does: "end of next month" from December 2026 is
+    31 January 2027, "end of march" is 31 March and "end of last year" is 31
+    December. These used to give the 1st (#378, thanks to @Kelpy2004).
+    "weds", "thur" and "thurs" are recognized as weekdays, in the English names
+    that other locales without their own share. As with "wed", a word such as
+    "weds" in running text is matched by nlp() (#379, thanks to @Kelpy2004).
+    BEHAVIOR CHANGE: a date that does not exist, such as "feb 30" or "02/30/2014",
+    gives the source time, as other text that cannot be parsed does. It used to
+    give the current time, even when a source time was passed in. The same holds
+    for parseDate() and parseDateText() (#380, thanks to @Kelpy2004).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
