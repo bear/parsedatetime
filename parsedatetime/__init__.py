@@ -1029,10 +1029,10 @@ class Calendar(object):
 
         # In "2 days before Friday, May 1, 2026" the weekday is part of the
         # date, so the quantity applies to that date and not to the weekday.
-        if (offset and chunk1 and self.ptc.CRE_WEEKDAY.match(unit)
-                and modifier not in ('ago', 'next', 'last', 'prior', 'previous')
-                and self._startsWithDate(chunk2)):
-            unit, _, chunk2 = chunk2.lstrip().partition(' ')
+        relative = offset and modifier not in ('ago', 'next', 'last', 'prior', 'previous')
+        if chunk1 and relative and self.ptc.CRE_WEEKDAY.match(unit):
+            if self._startsWithDate(chunk2):
+                unit, _, chunk2 = chunk2.lstrip().partition(' ')
 
         debug and logging.debug(f'modifier [{modifier}] chunk1 [{chunk1}] chunk2 [{chunk2}] unit [{unit}]')
 
