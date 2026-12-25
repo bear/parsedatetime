@@ -2354,6 +2354,34 @@ class Calendar(object):
             d += datetime.timedelta(days=subMi * maxDay)
         return source + (d - source)
 
+    def _includeDayOfMonth(self, text, matches, unit):
+        """
+        Move the start of the modifier that ends C{matches} back to a day of
+        the month in front of it, as in "25th of last month". Used by L{nlp()}
+        so that L{parse()} is given the day too.
+
+        @type  text:    string
+        @param text:    the text given to L{nlp()}, with its punctuation, so that
+                        the day in "until the 5th. Next month" is left alone
+        @type  matches: list
+        @param matches: the matches before C{unit}
+        @type  unit:    list
+        @param unit:    the match of the unit after the modifier
+        """
+        modifier = matches[-1]
+        # "past" is read as "last"
+        word = 'last' if modifier[2] == 'past' else modifier[2]
+        if unit[2] not in self.ptc.units['months'] or \
+                word not in self.ptc.Modifiers or word == 'end of':
+            return
+        # "3 of last month's orders" is a quantity
+        if re.match(r"['\u2019]s\b", text[unit[1]:], re.IGNORECASE):
+            return
+        start = matches[-2][1] if len(matches) > 1 else 0
+        m = self.ptc.CRE_DAYOFMONTH.search(text[start:modifier[0]].rstrip())
+        if m is not None:
+            modifier[0] = start + m.start()
+
     def _continuesDuration(self, text, matches, first, index):
         """
         Test if the match at C{index} belongs to the duration before it, as in
@@ -2617,6 +2645,9 @@ class Calendar(object):
                         leftmost_match[0] = m.start('nlp_prefix')
                         leftmost_match[2] = inputString[leftmost_match[0]:
                                                         leftmost_match[1]]
+                if leftmost_match[4] == 'unitsOnly':
+                    self._includeDayOfMonth(orig_inputstring, matches,
+                                            leftmost_match)
                 matches.append(leftmost_match)
 
         # Current-period modifiers such as "this" and "end of" need a
@@ -3157,11 +3188,11 @@ class Constants(object):
                            (?P<suffix>{daysuffix})?
                        '''.format(**self.locale.re_values)
 
-        # Explicit days before a relative month, e.g. "7th" or "first day of".
+        # Explicit days before a relative month, e.g. "7th", "7 of" or "first day of".
         day_ordinals = self.locale.re_values['ordinals'].replace(r'\s', r'\s+')
         self.RE_DAYOFMONTH = r'''\b(?:
                                      (?P<day>0?[1-9]|[12]\d|3[01])
-                                     (?=\w)(?:{daysuffix})(?:\s+of)?
+                                     (?:(?=\w)(?:{daysuffix})(?:\s+of)?|\s+of)
                                     |(?P<ordinal>{day_ordinals})\s+day\s+of
                                  )$'''.format(day_ordinals=day_ordinals, **self.locale.re_values)
 

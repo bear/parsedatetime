@@ -48,6 +48,48 @@ class TestDayOfMonth(unittest.TestCase):
         self.check('end of this month', 2026, 12, 31, 9)
         self.check('5th end of month', 2026, 12, 31, 9)
 
+    def test_day_without_suffix_before_relative_month(self):
+        # https://github.com/bear/parsedatetime/issues/190
+        self.check('25 of last month', 2026, 11, 25, 9)
+        self.check('the 7 of next month at 5pm', 2027, 1, 7, 17)
+        self.check('5 of this month', 2026, 12, 5, 9)
+        # a number needs "of" to be a day
+        self.check('7 next month', 2027, 1, 1, 9)
+
+    def check_nlp(self, source, *expected):
+        with self.subTest(source=source):
+            matches = self.cal.nlp(source, self.ref)
+            self.assertEqual([(m[0], m[4]) for m in matches], list(expected))
+            for m in matches:
+                self.assertEqual(source[m[2]:m[3]], m[4])
+
+    def test_day_before_relative_month_nlp(self):
+        # https://github.com/bear/parsedatetime/issues/190
+        dt = datetime.datetime
+        self.check_nlp('25 of last month', (dt(2026, 11, 25, 9), '25 of last month'))
+        self.check_nlp('Rent is due on the 3rd of next month at 5pm, ok?',
+                       (dt(2027, 1, 3, 17), '3rd of next month at 5pm'))
+        self.check_nlp('Paid on the 5th of this month', (dt(2026, 12, 5, 9), '5th of this month'))
+        self.check_nlp('5pm 7th next month', (dt(2027, 1, 7, 17), '5pm 7th next month'))
+        self.check_nlp('From the 25th of last month to the 7th of next month.',
+                       (dt(2026, 11, 25, 9), '25th of last month'),
+                       (dt(2027, 1, 7, 9), '7th of next month'))
+        self.check_nlp('25th of past month', (dt(2026, 11, 25, 9), '25th of past month'))
+        self.check_nlp('Rent is due on the first day of next month at 5pm',
+                       (dt(2027, 1, 1, 17), 'first day of next month at 5pm'))
+
+    def test_other_text_before_relative_month_nlp(self):
+        first = datetime.datetime(2027, 1, 1, 9)
+        for source in ("I'm away until the 5th. Next month I'm back",
+                       'I am away until the 5th, next month I am back',
+                       'order 7 next month',
+                       "3 of next month's trips"):
+            self.check_nlp(source, (first, source[source.lower().index('next'):][:10]))
+        self.check_nlp('5th end of next month',
+                       (datetime.datetime(2027, 1, 31, 9), 'end of next month'))
+        self.check_nlp('5th last day of next month',
+                       (datetime.datetime(2027, 1, 31, 9), 'last day of next month'))
+
     def test_spelled_out_day_before_this_month(self):
         self.check('the first day of this month at midnight', 2026, 12, 1)
         self.check('the fifth day of next month', 2027, 1, 5, 9)

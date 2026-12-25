@@ -17,6 +17,8 @@
     day and can be earlier than the first (#213).
     A day written before "this month" is kept: "5th of this month" is the 5th,
     not the last day of the month (#409, thanks to @Kernel-Hunter).
+    nlp() keeps such a day too, so "25th of last month" is the 25th and not the
+    1st, and the "th" may be left out before "of", as in "25 of last month" (#190).
     Fixed 2.7 printing "**  False" to stdout while parsing durations such as
     "3 hours ago": a leftover debug print() in _buildTime was removed (#325).
     "11 hours 0 min ago" and other durations with several quantities before "ago"
