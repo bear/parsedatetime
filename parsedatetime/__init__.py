@@ -631,6 +631,22 @@ class Calendar(object):
 
         return sourceTime
 
+    def _rangeStartMeridian(self, startStr, endStr):
+        """
+        Return the meridian for a start time written without one. It is the
+        one of the end time, as in "6 - 8am", unless that puts the start after
+        the end, as in "10 - 2pm".
+        """
+        end = self.ptc.CRE_TIMEHMS2.search(endStr)
+        idx = 0 if end.group('meridian').lower() in self.ptc.am else 1
+        start = self.ptc.CRE_TIMEHMS2.search(startStr.strip() + self.ptc.meridian[idx])
+
+        startTime, endTime = ((int(m.group('hours')) % 12, int(m.group('minutes') or 0))
+                              for m in (start, end))
+        if startTime > endTime:
+            idx = 1 - idx
+        return self.ptc.meridian[idx]
+
     def _nextDay(self, sourceTime):
         """
         The same clock time one day later, unless that day is past the end of
@@ -689,12 +705,11 @@ class Calendar(object):
                 chunk2 = s[m.end():]
                 s = '%s %s' % (chunk1, chunk2)
 
-                sourceTime, ctx = self.parse(s, sourceTime,
-                                             VERSION_CONTEXT_STYLE)
+                t, ctx = self.parse(s, sourceTime, VERSION_CONTEXT_STYLE)
 
                 dateWritten = ctx.dateWritten
-                if not ctx.hasDateOrTime:
-                    sourceTime = None
+                if ctx.hasDateOrTime:
+                    sourceTime = t
             else:
                 parseStr = s
 
@@ -706,19 +721,10 @@ class Calendar(object):
 
         elif rangeFlag in (3, 7):
             m = re.search(self.ptc.rangeSep, parseStr)
-            # capturing the meridian from the end time
-            if self.ptc.usesMeridian:
-                ampm = re.search(self.ptc.am[0], parseStr)
-
-                # appending the meridian to the start time
-                if ampm is not None:
-                    startStr = parseStr[:m.start()] + self.ptc.meridian[0]
-                else:
-                    startStr = parseStr[:m.start()] + self.ptc.meridian[1]
-            else:
-                startStr = parseStr[:m.start()]
-
+            startStr = parseStr[:m.start()]
             endStr = parseStr[m.start() + 1:]
+            if self.ptc.usesMeridian:
+                startStr += self._rangeStartMeridian(startStr, endStr)
             retFlag = 2
 
         elif rangeFlag == 4:
@@ -782,6 +788,15 @@ class Calendar(object):
             # move an end of "24:00" to the next day
             if retFlag == 2 and dateWritten and ectx.endOfDay:
                 endDT = self._nextDay(endDT)
+
+            if retFlag and startDT[:6] > endDT[:6]:
+                if retFlag == 2:
+                    # "10pm - 2am" ends the next day
+                    endDT = self._nextDay(endDT)
+                elif not sctx.accuracy & sctx.ACU_YEAR:
+                    # "dec 20 - dec 28" on the 23rd has already started
+                    start = datetime.datetime(*startDT[:6])
+                    startDT = self.inc(start, year=-self.ptc.YearParseStyle).timetuple()
 
         return startDT, endDT, retFlag
 
@@ -961,6 +976,8 @@ class Calendar(object):
         if lastDayOf:
             modifier = 'end of'
             ctx.updateAccuracy(ctx.ACU_DAY)
+        if modifier == 'past':
+            modifier = 'last'
         offset = self.ptc.Modifiers[modifier]
 
         if sourceTime is not None:
@@ -1013,7 +1030,11 @@ class Calendar(object):
                 m = self.ptc.CRE_DAYOFMONTH.search(chunk1)
                 keepDay = modifier != 'end of'
                 if m and keepDay and not self.ptc.CRE_DATE3.search(chunk1):
-                    day = int(m.group('day'))
+                    ordinal = m.group('ordinal')
+                    if ordinal:
+                        day = self.ptc.ordinals[' '.join(ordinal.split())]
+                    else:
+                        day = int(m.group('day'))
                     if day <= self.ptc.daysInMonth(target.month, target.year):
                         target = target.replace(day=day)
                         chunk1 = chunk1[:m.start()]
@@ -2332,8 +2353,10 @@ class Calendar(object):
         @param unit:    the match of the unit after the modifier
         """
         modifier = matches[-1]
+        # "past" is read as "last"
+        word = 'last' if modifier[2] == 'past' else modifier[2]
         if unit[2] not in self.ptc.units['months'] or \
-                modifier[2] not in self.ptc.Modifiers or modifier[2] == 'end of':
+                word not in self.ptc.Modifiers or word == 'end of':
             return
         # "3 of last month's orders" is a quantity
         if re.match(r"['\u2019]s\b", text[unit[1]:], re.IGNORECASE):
@@ -3032,9 +3055,16 @@ class Constants(object):
                 r'(?:month|year|{months}|{shortmonths})\b)|'
             ).format(**self.locale.re_values)
 
+        # Only treat "past" as "last" before a duration. In "past noon"
+        # or "an hour past due" it must not become a modifier in parse or nlp.
+        past = ''
+        if 'last' in self.locale.Modifiers:
+            past = (r'past(?=\s+(?:{number}\s*)?(?:{units})\b)|'
+                    .format(number=self.RE_NUMBER, **self.locale.re_values))
+
         self.RE_MODIFIER = r'''\b(?:
-                                   {lastdayof}{modifiers}
-                               )\b'''.format(lastdayof=lastDayOf,
+                                   {lastdayof}{past}{modifiers}
+                               )\b'''.format(lastdayof=lastDayOf, past=past,
                                              **self.locale.re_values)
 
         self.RE_TIMEHMS = r'''([\s(\["'-]|^)
@@ -3103,10 +3133,13 @@ class Constants(object):
                            (?P<suffix>{daysuffix})?
                        '''.format(**self.locale.re_values)
 
-        # the "7th", "7th of" or "7 of" in front of "next month"
-        self.RE_DAYOFMONTH = r'''\b(?P<day>0?[1-9]|[12]\d|3[01])
-                                 (?:(?=\w)(?:{daysuffix})(?:\s+of)?|\s+of)
-                                 $'''.format(**self.locale.re_values)
+        # Explicit days before a relative month, e.g. "7th", "7 of" or "first day of".
+        day_ordinals = self.locale.re_values['ordinals'].replace(r'\s', r'\s+')
+        self.RE_DAYOFMONTH = r'''\b(?:
+                                     (?P<day>0?[1-9]|[12]\d|3[01])
+                                     (?:(?=\w)(?:{daysuffix})(?:\s+of)?|\s+of)
+                                    |(?P<ordinal>{day_ordinals})\s+day\s+of
+                                 )$'''.format(day_ordinals=day_ordinals, **self.locale.re_values)
 
         self.RE_TIME = r'''\b
                            (?:
@@ -3166,6 +3199,10 @@ class Constants(object):
 
         self.TIMERNG2 = (r'{0}\s*{rangeseparator}\s*{0}'
                          .format(self.RE_RTIMEHMS, **self.locale.re_values))
+        if 'meridian' in self.locale.re_values:
+            # "5:15 - 5:45pm" is for TIMERNG4
+            self.TIMERNG2 += (r'(?!{timeseparator}|\s*(?:{meridian})\b)'
+                              .format(**self.locale.re_values))
 
         # "4-5pm "
         self.TIMERNG3 = (r'\d\d?\s*{rangeseparator}\s*{0}'

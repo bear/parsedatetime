@@ -74,6 +74,9 @@ class TestDayOfMonth(unittest.TestCase):
         self.check_nlp('From the 25th of last month to the 7th of next month.',
                        (dt(2026, 11, 25, 9), '25th of last month'),
                        (dt(2027, 1, 7, 9), '7th of next month'))
+        self.check_nlp('25th of past month', (dt(2026, 11, 25, 9), '25th of past month'))
+        self.check_nlp('Rent is due on the first day of next month at 5pm',
+                       (dt(2027, 1, 1, 17), 'first day of next month at 5pm'))
 
     def test_other_text_before_relative_month_nlp(self):
         first = datetime.datetime(2027, 1, 1, 9)
@@ -86,6 +89,10 @@ class TestDayOfMonth(unittest.TestCase):
                        (datetime.datetime(2027, 1, 31, 9), 'end of next month'))
         self.check_nlp('5th last day of next month',
                        (datetime.datetime(2027, 1, 31, 9), 'last day of next month'))
+
+    def test_spelled_out_day_before_this_month(self):
+        self.check('the first day of this month at midnight', 2026, 12, 1)
+        self.check('the fifth day of next month', 2027, 1, 5, 9)
 
     def test_no_such_day_is_ignored(self):
         for source in ('next month', '00th next month', '32nd next month'):
