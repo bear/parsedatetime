@@ -980,6 +980,17 @@ class Calendar(object):
             modifier = 'last'
         offset = self.ptc.Modifiers[modifier]
 
+        # German "vor 4 Stunden" counts back from the source clock time.
+        if modifier == 'vor':
+            while duration := self.ptc.CRE_UNITS.match(chunk2):
+                quantity = chunk2[:duration.start('units')]
+                sourceTime = self._buildTime(sourceTime, quantity, modifier,
+                                             duration.group('units'))
+                chunk2 = chunk2[duration.end():].lstrip()
+                if chunk2.startswith('und '):
+                    chunk2 = chunk2[4:].lstrip()
+            return '%s %s' % (chunk1, chunk2), sourceTime
+
         if sourceTime is not None:
             (yr, mth, dy, hr, mn, sec, wd, yd, isdst) = sourceTime
         else:

@@ -28,6 +28,19 @@ class test(unittest.TestCase):
             raise unittest.SkipTest(
                 'Locale not set to de_DE - check if PyICU is installed')
 
+    def testVorDuration(self):
+        start = datetime.datetime(2026, 12, 23, 10, 15)
+        for phrase, expected in [
+                ('vor 4 Stunden', datetime.datetime(2026, 12, 23, 6, 15)),
+                ('vor 2 Tagen', datetime.datetime(2026, 12, 21, 10, 15)),
+                ('vor einer Woche', datetime.datetime(2026, 12, 16, 10, 15)),
+                ('vor einem Monat', datetime.datetime(2026, 11, 23, 10, 15)),
+                ('vor 4 Stunden und 20 Minuten', datetime.datetime(2026, 12, 23, 5, 55)),
+                ('in 4 Stunden', datetime.datetime(2026, 12, 23, 14, 15))]:
+            with self.subTest(phrase=phrase):
+                result, _ = self.cal.parseDT(phrase, start)
+                self.assertEqual(result, expected)
+
     def testTimes(self):
         start = datetime.datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec).timetuple()
