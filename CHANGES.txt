@@ -172,6 +172,9 @@
     "17:00 end of next month" are 17:00 on the last day of next month, where
     they gave 09:00. Other numbers before "end of", as in "3 days to the end of
     next month", are unchanged (#418, thanks to @Kernel-Hunter).
+    The pt_BR locale no longer raises KeyError: 'weeks' for "2 days ago", "next
+    month" and other phrases with a modifier: it now defines hours, weeks and
+    years ("hora", "semana", "ano"), as the other locales do (#417).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
