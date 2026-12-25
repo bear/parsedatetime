@@ -631,6 +631,22 @@ class Calendar(object):
 
         return sourceTime
 
+    def _rangeStartMeridian(self, startStr, endStr):
+        """
+        Return the meridian for a start time written without one. It is the
+        one of the end time, as in "6 - 8am", unless that puts the start after
+        the end, as in "10 - 2pm".
+        """
+        end = self.ptc.CRE_TIMEHMS2.search(endStr)
+        idx = 0 if end.group('meridian').lower() in self.ptc.am else 1
+        start = self.ptc.CRE_TIMEHMS2.search(startStr.strip() + self.ptc.meridian[idx])
+
+        startTime, endTime = ((int(m.group('hours')) % 12, int(m.group('minutes') or 0))
+                              for m in (start, end))
+        if startTime > endTime:
+            idx = 1 - idx
+        return self.ptc.meridian[idx]
+
     def _nextDay(self, sourceTime):
         """
         The same clock time one day later, unless that day is past the end of
@@ -706,19 +722,10 @@ class Calendar(object):
 
         elif rangeFlag in (3, 7):
             m = re.search(self.ptc.rangeSep, parseStr)
-            # capturing the meridian from the end time
-            if self.ptc.usesMeridian:
-                ampm = re.search(self.ptc.am[0], parseStr)
-
-                # appending the meridian to the start time
-                if ampm is not None:
-                    startStr = parseStr[:m.start()] + self.ptc.meridian[0]
-                else:
-                    startStr = parseStr[:m.start()] + self.ptc.meridian[1]
-            else:
-                startStr = parseStr[:m.start()]
-
+            startStr = parseStr[:m.start()]
             endStr = parseStr[m.start() + 1:]
+            if self.ptc.usesMeridian:
+                startStr += self._rangeStartMeridian(startStr, endStr)
             retFlag = 2
 
         elif rangeFlag == 4:
@@ -3137,6 +3144,10 @@ class Constants(object):
 
         self.TIMERNG2 = (r'{0}\s*{rangeseparator}\s*{0}'
                          .format(self.RE_RTIMEHMS, **self.locale.re_values))
+        if 'meridian' in self.locale.re_values:
+            # "5:15 - 5:45pm" is for TIMERNG4
+            self.TIMERNG2 += (r'(?!{timeseparator}|\s*(?:{meridian})\b)'
+                              .format(**self.locale.re_values))
 
         # "4-5pm "
         self.TIMERNG3 = (r'\d\d?\s*{rangeseparator}\s*{0}'
