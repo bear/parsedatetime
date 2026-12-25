@@ -3,7 +3,6 @@
 Test parsing of 'simple' offsets
 """
 import sys
-import time
 import datetime
 import unittest
 import parsedatetime as pdt
@@ -20,10 +19,10 @@ class test(unittest.TestCase):
     def setUp(self):
         self.cal = pdt.Calendar()
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
     def testHoursFromNow(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(hours=5)
 
         start = s.timetuple()
@@ -111,7 +110,7 @@ class test(unittest.TestCase):
             (target, pdtContext(pdtContext.ACU_HOUR)))
 
     def testHoursBeforeNow(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(hours=-5)
 
         start = s.timetuple()

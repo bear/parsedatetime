@@ -3,7 +3,6 @@
 Test parsing of simple date and times
 """
 import sys
-import time
 import string
 import datetime
 import unittest
@@ -21,10 +20,10 @@ class test(unittest.TestCase):
     def setUp(self):
         self.cal = pdt.Calendar()
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
     def testDays(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(days=1)
 
         start = s.timetuple()
@@ -654,7 +653,7 @@ class test(unittest.TestCase):
         # not be interpreted the same as "10 d"
         start = datetime.datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec).timetuple()
-        target = datetime.datetime.now().timetuple()
+        target = start
 
         keywords = []
         loc = self.cal.ptc.locale

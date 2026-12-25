@@ -31,4 +31,4 @@ def test_short_weekday_matches_full_name(cal, phrase, short, weekday):
 
 @pytest.mark.parametrize('text', ['wedster', 'thursby', 'athurs'])
 def test_weekday_word_boundaries(cal, text):
-    assert cal.nlp(text) is None
+    assert cal.nlp(text, SOURCE) is None

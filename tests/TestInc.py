@@ -3,7 +3,6 @@
 Test Calendar.Inc() routine
 """
 import sys
-import time
 import datetime
 import unittest
 from unittest.mock import patch
@@ -21,8 +20,6 @@ class test(unittest.TestCase):
 
     def setUp(self):
         self.cal = pdt.Calendar()
-        (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
 
     def testIncStructTime(self):
         source = datetime.datetime(2024, 1, 31, 8, 10, 15).timetuple()

@@ -4,7 +4,6 @@ Test parsing of strings that are phrases with the
 ptc.StartTimeFromSourceTime flag set to True
 """
 import sys
-import time
 import datetime
 import unittest
 import parsedatetime as pdt
@@ -22,10 +21,10 @@ class test(unittest.TestCase):
         self.cal = pdt.Calendar()
         self.cal.ptc.StartTimeFromSourceTime = True
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
     def testEndOfPhrases(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
 
         # find out what month we are currently on
         # set the day to 1 and then go back a day
@@ -51,7 +50,7 @@ class test(unittest.TestCase):
             self.cal.parse('meeting eom', start),
             (target, pdtContext(pdtContext.ACU_DAY)))
 
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
 
         (yr, mth, dy, hr, mn, sec, wd, yd, isdst) = s.timetuple()
 

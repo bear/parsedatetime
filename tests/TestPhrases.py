@@ -3,7 +3,6 @@
 Test parsing of strings that are phrases
 """
 import sys
-import time
 import datetime
 import unittest
 import parsedatetime as pdt
@@ -20,17 +19,9 @@ class test(unittest.TestCase):
     def setUp(self):
         self.cal = pdt.Calendar()
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
     def testPhrases(self):
-        #
-        # NOTE - this test will fail under certain conditions
-        #        It is building an absolute date for comparison and then
-        #        testing the parsing of relative phrases and as such will fail
-        #        if run near the midnight transition.
-        #        Thanks to Chris Petrilli for asking about it and prompting me
-        #        to create this note!
-        #
         start = datetime.datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec).timetuple()
         target = datetime.datetime(
@@ -59,7 +50,7 @@ class test(unittest.TestCase):
             self.cal.parse('eod tomorrow', start), (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HALFDAY)))
 
     def testPhraseWithDays_DOWStyle_1_False(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
 
         # find out what day we are currently on
         # and determine what the next day of week is
@@ -97,7 +88,7 @@ class test(unittest.TestCase):
             self.cal.parse('eod %s' % day, start), (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HALFDAY | pdtContext.ACU_HOUR)))
 
     def testEndOfPhrases(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
 
         # find out what month we are currently on
         # set the day to 1 and then go back a day
@@ -120,7 +111,7 @@ class test(unittest.TestCase):
         self.assertExpectedResult(
             self.cal.parse('meeting eom', start), (target, pdtContext(pdtContext.ACU_DAY)))
 
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
 
         (yr, mth, dy, hr, mn, sec, wd, yd, isdst) = s.timetuple()
 

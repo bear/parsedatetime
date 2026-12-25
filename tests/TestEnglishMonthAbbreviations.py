@@ -42,10 +42,11 @@ class TestEnglishMonthAbbreviations(unittest.TestCase):
                     self.assertEqual(text[begin:end], matched)
 
     def test_september_word_boundaries(self):
+        start = datetime.datetime(2015, 11, 1, 12).timetuple()
         for cal in self.calendars():
             for text in ('septic', 'septet', 'septum', 'asept', 'septembers'):
                 with self.subTest(locale=cal.ptc.localeID, text=text):
-                    self.assertIsNone(cal.nlp(text))
+                    self.assertIsNone(cal.nlp(text, start))
 
     def test_september_modifiers(self):
         for cal in self.calendars():

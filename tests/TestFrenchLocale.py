@@ -5,7 +5,6 @@ Test parsing of simple date and times using the French locale
 Note: requires PyICU
 """
 import sys
-import time
 import datetime
 import unittest
 import parsedatetime as pdt
@@ -26,7 +25,7 @@ class test(unittest.TestCase):
         self.cal = pdt.Calendar(self.ptc)
 
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
         if self.ptc.localeID != locale:
             raise unittest.SkipTest(
