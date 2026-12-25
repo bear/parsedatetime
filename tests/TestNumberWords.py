@@ -67,6 +67,7 @@ def test_hundreds_and_thousands(words, minutes, template, sign):
     ('a hundred days before december 23 2026', datetime(2026, 9, 14, 12)),
     ('two hours and one hundred minutes ago', datetime(2026, 12, 23, 8, 20)),
     ('five minutes and two hours ago', datetime(2026, 12, 23, 9, 55)),
+    ('a billion seconds ago', datetime(1995, 4, 16, 10, 13, 20)),
 ])
 def test_hundreds_in_phrases(text, expected):
     result, _ = Calendar().parseDT(text, sourceTime=datetime(2026, 12, 23, 12))
