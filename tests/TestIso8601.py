@@ -111,3 +111,97 @@ def test_text_that_is_not_a_whole_iso_8601_string_is_left_alone(text):
     result, _ = calendar().parseDT(text, REFERENCE)
     assert result.replace(tzinfo=None) != WRITTEN
     assert result.tzinfo is None
+
+
+@pytest.mark.parametrize('text', [
+    '2020-12-13T24:00',
+    '2020-12-13T24:00:00Z',
+    '2020-12-13 24:00',
+    'december 13 2020 at 24:00',
+    '24:00 december 13 2020',
+    '12/13/2020 24:00',
+])
+def test_2400_is_midnight_at_the_end_of_the_day(text):
+    result, _ = calendar().parseDT(text, REFERENCE)
+    assert result.replace(tzinfo=None) == datetime(2020, 12, 14)
+
+
+def test_2400_on_new_years_eve_is_in_the_next_year():
+    time_struct, _ = calendar().parse('2020-12-31 24:00', sourceTime=REFERENCE)
+    assert datetime(*time_struct[:6]) == datetime(2021, 1, 1)
+    assert (time_struct.tm_wday, time_struct.tm_yday) == (4, 1)
+
+
+def test_2400_on_the_last_day_of_the_calendar_stays_on_that_day():
+    result, _ = calendar().parseDT('9999-12-31 24:00', REFERENCE)
+    assert result.replace(tzinfo=None) == datetime(9999, 12, 31)
+
+
+@pytest.mark.parametrize('text, days', [
+    ('24:00', 0),
+    ('at 24:00', 0),
+    ('at 2400', 0),
+    ('today 24:00', 0),
+    ('tomorrow 24:00', 1),
+])
+def test_2400_without_a_written_date_is_the_start_of_the_day(text, days):
+    result, _ = calendar().parseDT(text, REFERENCE)
+    expected = datetime(REFERENCE.year, REFERENCE.month, REFERENCE.day)
+    assert result.replace(tzinfo=None) == expected + timedelta(days=days)
+
+
+def test_a_later_time_replaces_2400_and_stays_on_the_written_date():
+    result, _ = calendar().parseDT('december 13 2020 24:00 - 02:00', REFERENCE)
+    assert result.replace(tzinfo=None) == datetime(2020, 12, 13, 2)
+
+
+@pytest.mark.parametrize('text', [
+    '24:00 - 02:00',
+    'december 13 2020 24:00 - 02:00',
+])
+def test_a_range_that_starts_at_2400_starts_at_the_start_of_the_day(text):
+    start, end, _ = calendar().evalRanges(text, REFERENCE.timetuple())
+    assert (start.tm_hour, end.tm_hour) == (0, 2)
+    assert start.tm_mday == end.tm_mday
+
+
+@pytest.mark.parametrize('text, start_day, end_day', [
+    ('december 13 2020 02:00 - 24:00', (2020, 12, 13), (2020, 12, 14)),
+    ('02:00 - 24:00 december 13 2020', (2020, 12, 13), (2020, 12, 14)),
+    ('02:00 - 24:00', (2000, 1, 1), (2000, 1, 1)),
+])
+def test_a_range_that_ends_at_2400_ends_after_a_written_date(
+        text, start_day, end_day):
+    if start_day[0] == 2000:
+        start_day = end_day = (REFERENCE.year, REFERENCE.month, REFERENCE.day)
+    start, end, _ = calendar().evalRanges(text, REFERENCE.timetuple())
+    assert start[:4] == start_day + (2,)
+    assert end[:4] == end_day + (0,)
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('24:00 2 days after december 13 2020', datetime(2020, 12, 16)),
+    ('2 days after december 13 2020 24:00', datetime(2020, 12, 16)),
+    ('2 days after december 13 2020 at 24:00', datetime(2020, 12, 16)),
+    ('24:00 3 days before 2020-12-13', datetime(2020, 12, 11)),
+    ('3 days before 2020-12-13 24:00', datetime(2020, 12, 11)),
+    ('24:00 a week after 12/13/2020', datetime(2020, 12, 21)),
+    ('a week after 12/13/2020 24:00', datetime(2020, 12, 21)),
+])
+def test_2400_with_a_written_date_and_an_offset_moves_once(text, expected):
+    # the offset counts from the end of the written day, wherever "24:00"
+    # is in the text, and the day is added once and not once for each parse
+    result, _ = calendar().parseDT(text, REFERENCE)
+    assert result.replace(tzinfo=None) == expected
+
+
+@pytest.mark.parametrize('text', [
+    '24:00 2 days after tomorrow',
+    '24:00 3 days before friday',
+    '24:00 a week after next monday',
+    '2 days after tomorrow 24:00',
+])
+def test_2400_without_a_written_date_is_read_as_0000(text):
+    result, _ = calendar().parseDT(text, REFERENCE)
+    expected, _ = calendar().parseDT(text.replace('24:00', '00:00'), REFERENCE)
+    assert result == expected

@@ -8,6 +8,15 @@
     pytest and coverage settings moved into pyproject.toml; warnings now fail the tests.
     Added a GitHub Actions test workflow (Python 3.10-3.15) that also runs on pull
     requests from forks.
+    BEHAVIOR CHANGE: "24:00" on a written date is the end of that day, so
+    "2020-12-13T24:00" is 00:00 on 14 December instead of 00:00 on the 13th
+    (#356), also when the time comes before a modifier, as in "24:00 2 days after
+    december 13 2020" (16 December). "24:00" with no written date is unchanged.
+    nlp() returns the two ends of a range as separate matches, so in text such as
+    "23 December 2026 24:00 - 02:00" the second match is not moved to the new
+    day and can be earlier than the first (#213).
+    A day written before "this month" is kept: "5th of this month" is the 5th,
+    not the last day of the month (#409, thanks to @Kernel-Hunter).
     Fixed 2.7 printing "**  False" to stdout while parsing durations such as
     "3 hours ago": a leftover debug print() in _buildTime was removed (#325).
     "11 hours 0 min ago" and other durations with several quantities before "ago"
@@ -91,6 +100,28 @@
     week, as in "end of day next friday" and "next friday end of day". A month or
     a year, as in "end of day next month", still gives 09:00 (#189, #360, #366,
     #377, thanks to @Rainyyyyyyy111 and @addielaruee).
+    "hrs", "wks", "mths" and "yrs" are recognized as English units, as in
+    "in 2 hrs" (#393, thanks to @Kelpy2004). A quantity that starts with a
+    decimal point, such as ".5 hours", is read as 0.5 (#394, thanks to
+    @Kelpy2004).
+    "end of next week" and "end of last week" are Friday of that week (#395,
+    thanks to @Kelpy2004). The weekday and day of year are now correct for
+    "next year" and "end of month" (#396, thanks to @Kelpy2004).
+    nlp() positions stay right after a capital dotted I, as in "İstanbul"
+    (#397, thanks to @Kelpy2004). Dates written with the day spelled out, such
+    as "second of november", are read (#205, #403, thanks to @Kelpy2004).
+    The year is kept in date ranges such as "jan 5 - 8, 2027" (#400, thanks to
+    @Kelpy2004), and "3 - 5 apples" is no longer read as a time range (#401,
+    thanks to @Kelpy2004).
+    nlp() reads adjacent dates such as "today tomorrow" as separate matches
+    (#101, #405, thanks to @Rainyyyyyyy111).
+    A UserWarning is now issued when a locale is requested by name but is not
+    available and parsedatetime falls back to another one, as in
+    Constants("fr"). It is not issued for the default locale or for locales
+    that are built in, such as en_GB (#339, #406, thanks to @Kernel-Hunter).
+    The CI workflow also runs the tests in the Sydney, New York and Kiritimati
+    time zones (#391, thanks to @cxi09l). The test of the default source time
+    no longer fails at a second boundary (#408).
     "last night at the concert" and other "last" with a time of day followed by
     more text now give the previous day, as "last night" does, instead of today.
     BEHAVIOR CHANGE: "next night with bob" and "next morning at the concert" now
@@ -132,6 +163,21 @@
     "one day before monday" and "3 days after friday" are no longer an hour off
     when the days between cross a daylight-saving change in the machine's time
     zone (#382, #388, thanks to @FullerPing).
+    Dates written with hyphens, such as "25-Dec-2026" and "5-january-2028", are
+    read as a date and no longer as a time (#413, thanks to @dchaudhari7177).
+    "last day of next month" and other "last day of" a month or a year are the
+    end of that month or year, where they gave the first day. "last day" on its
+    own is still yesterday (#414, #415, thanks to @Kernel-Hunter).
+    A clock time before "end of" is no longer lost: "5pm end of next month" and
+    "17:00 end of next month" are 17:00 on the last day of next month, where
+    they gave 09:00. Other numbers before "end of", as in "3 days to the end of
+    next month", are unchanged (#418, thanks to @Kernel-Hunter).
+    The pt_BR locale no longer raises KeyError: 'weeks' for "2 days ago", "next
+    month" and other phrases with a modifier: it now defines hours, weeks and
+    years ("hora", "semana", "ano"), as the other locales do (#417).
+    "ago" is read as August, not as the English modifier, in the Spanish and
+    Portuguese locales: "9 ago 2026" is 9 August 2026, where it gave today's
+    date with the year read as a time (#421, thanks to @JACKAUSTN).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
