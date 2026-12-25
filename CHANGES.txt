@@ -175,6 +175,9 @@
     The pt_BR locale no longer raises KeyError: 'weeks' for "2 days ago", "next
     month" and other phrases with a modifier: it now defines hours, weeks and
     years ("hora", "semana", "ano"), as the other locales do (#417).
+    "ago" is read as August, not as the English modifier, in the Spanish and
+    Portuguese locales: "9 ago 2026" is 9 August 2026, where it gave today's
+    date with the year read as a time (#421, thanks to @JACKAUSTN).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
