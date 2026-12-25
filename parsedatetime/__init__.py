@@ -942,6 +942,11 @@ class Calendar(object):
         @return: tuple of: remaining text and the modified sourceTime
         """
         ctx = self.currentContext
+        # CRE_MODIFIER only matches "last day of" before a month or year
+        lastDayOf = modifier.startswith('last') and modifier != 'last'
+        if lastDayOf:
+            modifier = 'end of'
+            ctx.updateAccuracy(ctx.ACU_DAY)
         offset = self.ptc.Modifiers[modifier]
 
         if sourceTime is not None:
@@ -1255,13 +1260,12 @@ class Calendar(object):
                 chunk1 = ''
                 sourceTime = compoundTime
             elif chunk1:
-                # Apply the modifier to the final quantity.
-                try:
-                    m = list(self.ptc.CRE_NUMBER.finditer(chunk1))[-1]
-                except IndexError:
-                    pass
-                else:
-                    qty = None
+                # Apply the modifier to the final quantity. In "5pm on the last
+                # day of next month" the 5 is a time, not a quantity.
+                numbers = [] if lastDayOf else list(
+                    self.ptc.CRE_NUMBER.finditer(chunk1))
+                if numbers:
+                    m = numbers[-1]
                     debug and logging.debug('CRE_NUMBER matched')
                     qty = self._quantityToReal(m.group()) * offset
                     chunk1 = '%s%s%s' % (chunk1[:m.start()],
@@ -2529,7 +2533,7 @@ class Calendar(object):
         # following time expression; they cannot modify a preceding duration.
         for i in range(len(matches) - 1, -1, -1):
             match = matches[i]
-            if match[4] == 'modifier' and self.ptc.Modifiers[match[2]] == 0:
+            if match[4] == 'modifier' and self.ptc.Modifiers.get(match[2], 0) == 0:
                 if i + 1 == len(matches) or inputString[
                         match[1]:matches[i + 1][0]].strip():
                     del matches[i]
@@ -2967,9 +2971,21 @@ class Constants(object):
         self.RE_QTY_JOINED = (r'''\b(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b'''
                               .format(**self.locale.re_values))
 
+        # "last day of next month" is the end of that month. It is only read
+        # that way when a month or year follows, so "last day" on its own
+        # still means the day before.
+        lastDayOf = ''
+        if 'end of' in self.locale.Modifiers:
+            lastDayOf = (
+                r'last\s+day\s+of(?:\s+the)?'
+                r'(?=\s+(?:(?:this|next|last|previous|prev)\s+)?'
+                r'(?:month|year|{months}|{shortmonths})\b)|'
+            ).format(**self.locale.re_values)
+
         self.RE_MODIFIER = r'''\b(?:
-                                   {modifiers}
-                               )\b'''.format(**self.locale.re_values)
+                                   {lastdayof}{modifiers}
+                               )\b'''.format(lastdayof=lastDayOf,
+                                             **self.locale.re_values)
 
         self.RE_TIMEHMS = r'''([\s(\["'-]|^)
                               (?P<hours>\d\d?)
