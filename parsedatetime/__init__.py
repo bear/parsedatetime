@@ -1155,7 +1155,19 @@ class Calendar(object):
                 # day-of-week, we want to start with target as the day
                 # in the current week.
                 dowOffset = offset
-                relativeModifier = modifier not in ['this', 'next', 'last', 'prior', 'previous']
+                # these pick the week, the others count from the weekday
+                relativeModifier = modifier not in [
+                    'this', 'next', 'last', 'prior', 'previous',
+                    # de_DE
+                    'dieser', 'nächster', 'letzter', 'vorheriger', 'vergangener',
+                    # nl_NL
+                    'deze', 'volgende', 'vorige', 'vorig', 'laatste',
+                    # fr_FR
+                    'ce', 'cette', 'prochain', 'prochaine', 'suivant', 'suivante',
+                    'dernier', 'dernière', 'derniere', 'précédent', 'précedent',
+                    'precédent', 'precedent',
+                    # ru_RU
+                    'последний', 'предыдущий']
                 if relativeModifier:
                     dowOffset = 0
 
