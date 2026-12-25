@@ -923,6 +923,20 @@ class Calendar(object):
         dy = self.ptc.daysInMonth(mth, yr)
         return datetime.datetime(yr, mth, dy, *target[3:6]).timetuple()
 
+    def _inClockTime(self, text, number):
+        """
+        Test if the C{number} match is part of a time such as "5pm" or "17:00".
+        """
+        times = [m for m in self.ptc.CRE_TIMEHMS.finditer(text)
+                 if m.group('tsep')]
+        if self.ptc.locale.usesMeridian:
+            # not the "2 a" of "2 a day"
+            for m in self.ptc.CRE_TIMEHMS2.finditer(text):
+                attached = text[m.start('meridian') - 1].isdigit()
+                if attached or len(m.group('meridian')) > 1:
+                    times.append(m)
+        return any(m.start() <= number.start() < m.end() for m in times)
+
     def _evalModifier(self, modifier, chunk1, chunk2, sourceTime):
         """
         Evaluate the C{modifier} string and following text (passed in
@@ -942,6 +956,11 @@ class Calendar(object):
         @return: tuple of: remaining text and the modified sourceTime
         """
         ctx = self.currentContext
+        # CRE_MODIFIER only matches "last day of" before a month or year
+        lastDayOf = modifier.startswith('last') and modifier != 'last'
+        if lastDayOf:
+            modifier = 'end of'
+            ctx.updateAccuracy(ctx.ACU_DAY)
         offset = self.ptc.Modifiers[modifier]
 
         if sourceTime is not None:
@@ -1259,13 +1278,14 @@ class Calendar(object):
                 chunk1 = ''
                 sourceTime = compoundTime
             elif chunk1:
-                # Apply the modifier to the final quantity.
-                try:
-                    m = list(self.ptc.CRE_NUMBER.finditer(chunk1))[-1]
-                except IndexError:
-                    pass
-                else:
-                    qty = None
+                # Apply the modifier to the final quantity. In "5pm end of next
+                # month" the 5 is a time, not a quantity.
+                numbers = list(self.ptc.CRE_NUMBER.finditer(chunk1))
+                if numbers and modifier == 'end of' and (
+                        lastDayOf or self._inClockTime(chunk1, numbers[-1])):
+                    numbers = []
+                if numbers:
+                    m = numbers[-1]
                     debug and logging.debug('CRE_NUMBER matched')
                     qty = self._quantityToReal(m.group()) * offset
                     chunk1 = '%s%s%s' % (chunk1[:m.start()],
@@ -2533,7 +2553,7 @@ class Calendar(object):
         # following time expression; they cannot modify a preceding duration.
         for i in range(len(matches) - 1, -1, -1):
             match = matches[i]
-            if match[4] == 'modifier' and self.ptc.Modifiers[match[2]] == 0:
+            if match[4] == 'modifier' and self.ptc.Modifiers.get(match[2], 0) == 0:
                 if i + 1 == len(matches) or inputString[
                         match[1]:matches[i + 1][0]].strip():
                     del matches[i]
@@ -2889,11 +2909,6 @@ class Constants(object):
         # when the day is absent from the string
         self.RE_DATE3 = r'''(?P<date>
                                 (?:
-                                    (?:^|\s+)
-                                    (?P<mthname>
-                                        {months}|{shortmonths}
-                                    )\b
-                                    |
                                     (?:^|\s+|\b(?:{days}|{shortdays}),\s*)
                                     (?P<day>
                                         [1-9]|[012]\d|3[01]
@@ -2903,7 +2918,19 @@ class Constants(object):
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                     (?:\s+of(?=\s+(?:{months}|{shortmonths})\b))?
                                     |
-                                    ,?\s+
+                                    # Hyphens are only read in "25-Dec-2026" and "25-Dec-26": both of them
+                                    # need the day to have matched already, which (?(day)...|$-^) checks. The
+                                    # "$-^" branch can never match, so without a day the hyphen is not accepted.
+                                    # The first hyphen must follow a digit and be followed by a month name, a
+                                    # hyphen and a year, so "dec 25-jan 5" and "3-may be late" are unchanged;
+                                    # the second must follow a letter.
+                                    (?:^|\s+|(?(day)(?<=\d)-(?=(?:{months}|{shortmonths})
+                                            -\d\d(?:\d\d|)\b(?!\s*{notdatesep}(?:{timecomponents})))|$-^))
+                                    (?P<mthname>
+                                        {months}|{shortmonths}
+                                    )\b
+                                    |
+                                    (?:,?\s+|(?(day)(?<=[^\W\d])-|$-^))
                                     (?P<year>\d\d(?:\d\d|))\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                 ){{1,3}}
@@ -2969,9 +2996,21 @@ class Constants(object):
         self.RE_QTY_JOINED = (r'''\b(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b'''
                               .format(**self.locale.re_values))
 
+        # "last day of next month" is the end of that month. It is only read
+        # that way when a month or year follows, so "last day" on its own
+        # still means the day before.
+        lastDayOf = ''
+        if 'end of' in self.locale.Modifiers:
+            lastDayOf = (
+                r'last\s+day\s+of(?:\s+the)?'
+                r'(?=\s+(?:(?:this|next|last|previous|prev)\s+)?'
+                r'(?:month|year|{months}|{shortmonths})\b)|'
+            ).format(**self.locale.re_values)
+
         self.RE_MODIFIER = r'''\b(?:
-                                   {modifiers}
-                               )\b'''.format(**self.locale.re_values)
+                                   {lastdayof}{modifiers}
+                               )\b'''.format(lastdayof=lastDayOf,
+                                             **self.locale.re_values)
 
         self.RE_TIMEHMS = r'''([\s(\["'-]|^)
                               (?P<hours>\d\d?)
