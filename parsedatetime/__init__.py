@@ -2587,16 +2587,17 @@ class Calendar(object):
                     leftmost_match[4] = 'timeStr'
 
             # HH:MM(:SS) am/pm time strings
-            m = self.ptc.CRE_TIMEHMS2.search(inputString[startpos:])
-            if m is not None:
-                if leftmost_match[1] == 0 or \
-                        leftmost_match[0] > m.start('hours') + startpos:
-                    leftmost_match[0] = m.start('hours') + startpos
-                    leftmost_match[1] = m.end('meridian') + startpos
-                    leftmost_match[2] = inputString[leftmost_match[0]:
-                                                    leftmost_match[1]]
-                    leftmost_match[3] = 2
-                    leftmost_match[4] = 'meridian'
+            if self.ptc.locale.usesMeridian:
+                m = self.ptc.CRE_TIMEHMS2.search(inputString[startpos:])
+                if m is not None:
+                    if leftmost_match[1] == 0 or \
+                            leftmost_match[0] > m.start('hours') + startpos:
+                        leftmost_match[0] = m.start('hours') + startpos
+                        leftmost_match[1] = m.end('meridian') + startpos
+                        leftmost_match[2] = inputString[leftmost_match[0]:
+                                                        leftmost_match[1]]
+                        leftmost_match[3] = 2
+                        leftmost_match[4] = 'meridian'
 
             # HH:MM(:SS) time strings
             m = self.ptc.CRE_TIMEHMS.search(inputString[startpos:])
