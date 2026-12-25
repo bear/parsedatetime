@@ -1,0 +1,55 @@
+# -*- coding: utf-8 -*-
+"""
+Test that every built-in locale defines all the units and so does not raise
+on phrases with a modifier, such as "2 days ago" and "next month"
+"""
+from datetime import datetime
+
+import pytest
+
+import parsedatetime as pdt
+from parsedatetime import pdt_locales
+
+SOURCE = datetime(2026, 12, 24, 10)
+
+PHRASES = [
+    '2 days ago',
+    '3 weeks ago',
+    '2 hours from now',
+    'next month',
+    'last week',
+    'next year',
+    'end of month',
+    'end of day',
+    'last day',
+]
+
+
+@pytest.mark.parametrize('locale', pdt_locales.locales)
+def test_every_locale_defines_all_units(locale):
+    ptc = pdt.Constants(locale, usePyICU=False)
+
+    assert set(ptc.locale.units) == {
+        'seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years'}
+
+
+@pytest.mark.parametrize('locale', pdt_locales.locales)
+@pytest.mark.parametrize('phrase', PHRASES)
+def test_modifier_phrases_do_not_raise(locale, phrase):
+    calendar = pdt.Calendar(pdt.Constants(locale, usePyICU=False))
+
+    calendar.parse(phrase, SOURCE.timetuple())
+    calendar.nlp(phrase, SOURCE)
+
+
+def test_pt_br_units():
+    calendar = pdt.Calendar(pdt.Constants('pt_BR', usePyICU=False))
+
+    result, _ = calendar.parseDT('2 horas', SOURCE)
+    assert result == datetime(2026, 12, 24, 12)
+
+    result, _ = calendar.parseDT('3 semanas', SOURCE)
+    assert result == datetime(2027, 1, 14, 10)
+
+    result, _ = calendar.parseDT('1 ano', SOURCE)
+    assert result == datetime(2027, 12, 24, 10)
