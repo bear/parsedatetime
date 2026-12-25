@@ -1623,6 +1623,20 @@ class Calendar(object):
 
         return re.sub(pattern, asTime, s)
 
+    def _halvesAsDecimals(self, s):
+        """
+        Write a duration such as "an hour and a half" as "1.5 hour".
+        """
+        if not self.ptc.RE_ANDAHALF:
+            return s
+
+        def asDecimal(m):
+            quantity = str(self._quantityToReal(m.group('qty')) + 0.5)
+            return quantity.replace('.', self.ptc.locale.decimal_mark) + \
+                m.group('units')
+
+        return self.ptc.CRE_HALFDURATION.sub(asDecimal, s)
+
     def _UnitsTrapped(self, s, m, key):
         # check if a day suffix got trapped by a unit match
         # for example Dec 31st would match for 31s (aka 31 seconds)
@@ -2249,7 +2263,7 @@ class Calendar(object):
         with self.context() as ctx, self._parsing():
             s = _ctime_as_text(_w3dtf_as_text(datetimeString.lower().strip()))
             if not nested:
-                s = self._clockHoursAsTimes(s)
+                s = self._halvesAsDecimals(self._clockHoursAsTimes(s))
             debug and logging.debug(f'remainedString (before parsing): [{s}]')
 
             while s:
@@ -2425,7 +2439,8 @@ class Calendar(object):
         # "in 1 hour, 2 hours and 3 hours" is a list, not a duration
         sizes = [size for match in matches[index - 1:index + 1]
                  for size, names in enumerate(self.ptc.units.values())
-                 if re.split(r'[\W\d_]+', match[2])[-1] in names]
+                 if re.split(r'[\W\d_]+',
+                             re.sub(self.ptc.RE_ANDAHALF, '', match[2]))[-1] in names]
         if len(sizes) != 2 or sizes[0] <= sizes[1]:
             return False
 
@@ -3101,6 +3116,19 @@ class Constants(object):
         # ".5 hours" has no word boundary in front of it
         qty_start = r'''(?:\b|(?<!\w)(?={decimal_mark}\d))'''
 
+        # "an hour and a half". Not in "1 day and a half hour", where the half
+        # belongs to the unit after it.
+        self.RE_ANDAHALF = ''
+        if self.locale.re_values.get('andahalf'):
+            self.RE_ANDAHALF = (
+                r'\s+{andahalf}(?![\w-])(?!\s+(?:an?\s+)?(?:{units})\b)'
+                .format(**self.locale.re_values))
+        self.RE_HALFDURATION = (
+            r'''(?<![\w.,:])
+                (?P<qty>\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)
+                (?P<units>\s*(?:{units}))\b'''
+            .format(**self.locale.re_values) + self.RE_ANDAHALF)
+
         self.RE_UNITS = (qty_start + r'''(?P<qty>
                                 -?
                                 (?:
@@ -3113,7 +3141,9 @@ class Constants(object):
                                                |{months}|{shortmonths}|{sources})\b))
                                 )
                                 (?P<units>{units})
-                            )''' + qty_end).format(**self.locale.re_values)
+                                (?:{half})?
+                            )''' + qty_end).format(
+            half=self.RE_ANDAHALF, **self.locale.re_values)
 
         self.RE_QUNITS = (qty_start + r'''(?P<qty>
                                  -?
@@ -3309,6 +3339,7 @@ class Constants(object):
                            'CRE_NUMBER': self.RE_NUMBER,
                            'CRE_UNITS': self.RE_UNITS,
                            'CRE_UNITS_ONLY': self.RE_UNITS_ONLY,
+                           'CRE_HALFDURATION': self.RE_HALFDURATION,
                            'CRE_QUNITS': self.RE_QUNITS,
                            'CRE_QTY_JOINED': self.RE_QTY_JOINED,
                            'CRE_MODIFIER': self.RE_MODIFIER,
