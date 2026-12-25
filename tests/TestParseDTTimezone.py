@@ -41,6 +41,8 @@ def test_explicit_source_time_is_not_converted(tz):
 
 
 def test_default_source_time_without_tzinfo_is_local():
-    before = datetime.now() - timedelta(seconds=1)
+    # the result has whole seconds, and time.localtime() can read a clock that
+    # is a few milliseconds behind the one datetime.now() reads
+    before = datetime.now().replace(microsecond=0) - timedelta(seconds=1)
     result, _ = Calendar().parseDT("now")
     assert before <= result <= datetime.now()
