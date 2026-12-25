@@ -930,7 +930,11 @@ class Calendar(object):
         times = [m for m in self.ptc.CRE_TIMEHMS.finditer(text)
                  if m.group('tsep')]
         if self.ptc.locale.usesMeridian:
-            times += self.ptc.CRE_TIMEHMS2.finditer(text)
+            # not the "2 a" of "2 a day"
+            for m in self.ptc.CRE_TIMEHMS2.finditer(text):
+                attached = text[m.start('meridian') - 1].isdigit()
+                if attached or len(m.group('meridian')) > 1:
+                    times.append(m)
         return any(m.start() <= number.start() < m.end() for m in times)
 
     def _evalModifier(self, modifier, chunk1, chunk2, sourceTime):

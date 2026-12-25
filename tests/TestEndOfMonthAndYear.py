@@ -101,6 +101,7 @@ def test_time_before_end_of(phrase, expected):
     '3 days to the end of next month',
     'pay 100 dollars end of next month',
     'order 2030 end of next month',
+    '2 a day end of next month',
 ])
 def test_other_number_before_end_of(phrase):
     result, _ = pdt.Calendar().parseDT(phrase, SOURCE)
