@@ -2885,11 +2885,6 @@ class Constants(object):
         # when the day is absent from the string
         self.RE_DATE3 = r'''(?P<date>
                                 (?:
-                                    (?:^|\s+)
-                                    (?P<mthname>
-                                        {months}|{shortmonths}
-                                    )\b
-                                    |
                                     (?:^|\s+|\b(?:{days}|{shortdays}),\s*)
                                     (?P<day>
                                         [1-9]|[012]\d|3[01]
@@ -2899,7 +2894,14 @@ class Constants(object):
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                     (?:\s+of(?=\s+(?:{months}|{shortmonths})\b))?
                                     |
-                                    ,?\s+
+                                    # the hyphens are for "25-Dec-2026" only
+                                    (?:^|\s+|(?(day)(?<=\d)-(?=(?:{months}|{shortmonths})
+                                            -\d\d(?:\d\d|)\b(?!\s*{notdatesep}(?:{timecomponents})))|$-^))
+                                    (?P<mthname>
+                                        {months}|{shortmonths}
+                                    )\b
+                                    |
+                                    (?:,?\s+|(?(day)(?<=[^\W\d])-|$-^))
                                     (?P<year>\d\d(?:\d\d|))\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                 ){{1,3}}
