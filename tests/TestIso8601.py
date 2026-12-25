@@ -168,12 +168,11 @@ def test_a_range_that_starts_at_2400_starts_at_the_start_of_the_day(text):
 @pytest.mark.parametrize('text, start_day, end_day', [
     ('december 13 2020 02:00 - 24:00', (2020, 12, 13), (2020, 12, 14)),
     ('02:00 - 24:00 december 13 2020', (2020, 12, 13), (2020, 12, 14)),
-    ('02:00 - 24:00', (2000, 1, 1), (2000, 1, 1)),
+    ('02:00 - 24:00', REFERENCE.timetuple()[:3],
+     (REFERENCE + timedelta(days=1)).timetuple()[:3]),
 ])
 def test_a_range_that_ends_at_2400_ends_after_a_written_date(
         text, start_day, end_day):
-    if start_day[0] == 2000:
-        start_day = end_day = (REFERENCE.year, REFERENCE.month, REFERENCE.day)
     start, end, _ = calendar().evalRanges(text, REFERENCE.timetuple())
     assert start[:4] == start_day + (2,)
     assert end[:4] == end_day + (0,)

@@ -789,6 +789,15 @@ class Calendar(object):
             if retFlag == 2 and dateWritten and ectx.endOfDay:
                 endDT = self._nextDay(endDT)
 
+            if retFlag and startDT[:6] > endDT[:6]:
+                if retFlag == 2:
+                    # "10pm - 2am" ends the next day
+                    endDT = self._nextDay(endDT)
+                elif not sctx.accuracy & sctx.ACU_YEAR:
+                    # "dec 20 - dec 28" on the 23rd has already started
+                    start = datetime.datetime(*startDT[:6])
+                    startDT = self.inc(start, year=-self.ptc.YearParseStyle).timetuple()
+
         return startDT, endDT, retFlag
 
     def _CalculateDOWDelta(self, wd, wkdy, offset, style, currentDayStyle):
