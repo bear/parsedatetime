@@ -42,6 +42,8 @@ dp_order = ['d', 'm', 'y']
 
 # "ago" is short for "agosto" here, not the English modifier
 Modifiers = {k: v for k, v in Modifiers.items() if k != 'ago'}
+# "3 dias atrás" and "há 3 dias" both mean three days ago
+Modifiers.update({'atrás': -1, 'há': -1})
 
 units = {
     'seconds': ['segundo', 'seg', 's'],

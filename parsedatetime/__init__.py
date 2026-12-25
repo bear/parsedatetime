@@ -880,6 +880,10 @@ class Calendar(object):
         s = self.ptc.CRE_QTY_JOINED.sub(
             lambda m: re.sub(r'(?<=[^\W\d_])(?=\d)', ' ', m.group()), s)
 
+        # "en" and "e" join the quantities before the Dutch and Portuguese "ago"
+        joiners = self.ptc.locale.ignore + {
+            'geleden': ('en',), 'atrás': ('e',)}.get(modifier, ())
+
         # Find the uninterrupted run of quantities and units before the modifier.
         patterns = (('units', self.ptc.CRE_UNITS), ('qunits', self.ptc.CRE_QUNITS))
         matches = [(match, unit) for unit, pattern in patterns for match in pattern.finditer(s)]
@@ -892,7 +896,7 @@ class Calendar(object):
             if duration:
                 # Quantities may be joined by "and" or a comma.
                 gap = ''.join(token for token in re.findall(r'\w+|\S', gap)
-                              if token not in self.ptc.locale.ignore)
+                              if token not in joiners)
             if gap.strip() or self._UnitsTrapped(s, match, unit):
                 break
 
@@ -980,15 +984,17 @@ class Calendar(object):
             modifier = 'last'
         offset = self.ptc.Modifiers[modifier]
 
-        # German "vor 4 Stunden" counts back from the source clock time.
-        if modifier == 'vor':
+        # German "vor 4 Stunden" and Portuguese "há 4 horas" count back from
+        # the source clock time.
+        if modifier in ('vor', 'há'):
+            joiner = 'und ' if modifier == 'vor' else 'e '
             while duration := self.ptc.CRE_UNITS.match(chunk2):
                 quantity = chunk2[:duration.start('units')]
                 sourceTime = self._buildTime(sourceTime, quantity, modifier,
                                              duration.group('units'))
                 chunk2 = chunk2[duration.end():].lstrip()
-                if chunk2.startswith('und '):
-                    chunk2 = chunk2[4:].lstrip()
+                if chunk2.startswith(joiner):
+                    chunk2 = chunk2[len(joiner):].lstrip()
             return '%s %s' % (chunk1, chunk2), sourceTime
 
         if sourceTime is not None:
@@ -1312,7 +1318,7 @@ class Calendar(object):
 
             chunk1 = chunk1.strip()
             compoundTime = None
-            if modifier in ('ago', 'before'):
+            if modifier in ('ago', 'before', 'geleden', 'atrás'):
                 compoundTime = self._evalCompoundDuration(chunk1, modifier, sourceTime)
             if compoundTime is not None:
                 chunk1 = ''
@@ -1328,6 +1334,9 @@ class Calendar(object):
                     m = numbers[-1]
                     debug and logging.debug('CRE_NUMBER matched')
                     qty = self._quantityToReal(m.group()) * offset
+                    # written back as the locale reads it, or "-3.0" is lost
+                    # where the decimal mark is a comma
+                    qty = str(qty).replace('.', self.ptc.locale.decimal_mark)
                     chunk1 = '%s%s%s' % (chunk1[:m.start()],
                                          qty, chunk1[m.end():])
                 t, subctx = self.parse(chunk1, sourceTime,
@@ -3129,10 +3138,21 @@ class Constants(object):
             past = (r'past(?=\s+(?:{number}\s*)?(?:{units})\b)|'
                     .format(number=self.RE_NUMBER, **self.locale.re_values))
 
+        # Portuguese "há" also means "there is", so it is only read as "ago"
+        # before a duration.
+        ago = ''
+        modifiers = self.locale.re_values['modifiers']
+        if 'há' in self.locale.Modifiers:
+            ago = (r'há(?=\s+{number}\s*(?:{units})\b)|'
+                   .format(number=self.RE_NUMBER, **self.locale.re_values))
+            modifiers = '|'.join(
+                re.escape(m) for m in self.locale.Modifiers if m != 'há')
+
         self.RE_MODIFIER = r'''\b(?:
-                                   {lastdayof}{past}{modifiers}
-                               )\b'''.format(lastdayof=lastDayOf, past=past,
-                                             **self.locale.re_values)
+                                   {lastdayof}{past}{ago}{modifiers}
+                               )\b'''.format(lastdayof=lastDayOf, past=past, ago=ago,
+                                             **dict(self.locale.re_values,
+                                                    modifiers=modifiers))
 
         self.RE_TIMEHMS = r'''([\s(\["'-]|^)
                               (?P<hours>\d\d?)
