@@ -2898,7 +2898,12 @@ class Constants(object):
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                     (?:\s+of(?=\s+(?:{months}|{shortmonths})\b))?
                                     |
-                                    # the hyphens are for "25-Dec-2026" only
+                                    # Hyphens are only read in "25-Dec-2026" and "25-Dec-26": both of them
+                                    # need the day to have matched already, which (?(day)...|$-^) checks. The
+                                    # "$-^" branch can never match, so without a day the hyphen is not accepted.
+                                    # The first hyphen must follow a digit and be followed by a month name, a
+                                    # hyphen and a year, so "dec 25-jan 5" and "3-may be late" are unchanged;
+                                    # the second must follow a letter.
                                     (?:^|\s+|(?(day)(?<=\d)-(?=(?:{months}|{shortmonths})
                                             -\d\d(?:\d\d|)\b(?!\s*{notdatesep}(?:{timecomponents})))|$-^))
                                     (?P<mthname>

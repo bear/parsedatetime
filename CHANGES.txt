@@ -163,6 +163,11 @@
     "one day before monday" and "3 days after friday" are no longer an hour off
     when the days between cross a daylight-saving change in the machine's time
     zone (#382, #388, thanks to @FullerPing).
+    Dates written with hyphens, such as "25-Dec-2026" and "5-january-2028", are
+    read as a date and no longer as a time (#413, thanks to @dchaudhari7177).
+    "last day of next month" and other "last day of" a month or a year are the
+    end of that month or year, where they gave the first day. "last day" on its
+    own is still yesterday (#414, #415, thanks to @Kernel-Hunter).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
