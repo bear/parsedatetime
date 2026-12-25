@@ -48,6 +48,10 @@ class TestDayOfMonth(unittest.TestCase):
         self.check('end of this month', 2026, 12, 31, 9)
         self.check('5th end of month', 2026, 12, 31, 9)
 
+    def test_spelled_out_day_before_this_month(self):
+        self.check('the first day of this month at midnight', 2026, 12, 1)
+        self.check('the fifth day of next month', 2027, 1, 5, 9)
+
     def test_no_such_day_is_ignored(self):
         for source in ('next month', '00th next month', '32nd next month'):
             context = self.check(source, 2027, 1, 1, 9)

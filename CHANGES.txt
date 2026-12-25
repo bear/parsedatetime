@@ -1,5 +1,9 @@
 22 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
+    Spelled-out days before "this month" and "next month" now keep the day
+    instead of defaulting to the last or first day of the month. For example,
+    "first day of this month" returns the first day (#294, #411, thanks to
+    @Rainyyyyyyy111).
     BREAKING: Python 3.9 (end of life) is no longer supported; parsedatetime
     2.8 requires Python 3.10 or later.
     Development tooling moved from pipenv to uv: dev dependencies are in the
