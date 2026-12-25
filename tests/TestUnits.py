@@ -3,7 +3,6 @@
 Test parsing of units
 """
 import sys
-import time
 import datetime
 import unittest
 import parsedatetime as pdt
@@ -20,10 +19,10 @@ class test(unittest.TestCase):
     def setUp(self):
         self.cal = pdt.Calendar()
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
     def testMinutes(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(minutes=1)
         h = s - datetime.timedelta(minutes=1)
 
@@ -58,7 +57,7 @@ class test(unittest.TestCase):
             (history, pdtContext(pdtContext.ACU_MIN)))
 
     def testHours(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(hours=1)
         h = s - datetime.timedelta(hours=1)
 
@@ -84,7 +83,7 @@ class test(unittest.TestCase):
             (history, pdtContext(pdtContext.ACU_HOUR)))
 
     def testDays(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(days=1)
 
         start = s.timetuple()
@@ -107,7 +106,7 @@ class test(unittest.TestCase):
             (target, pdtContext(pdtContext.ACU_DAY)))
 
     def testNegativeDays(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(days=-1)
 
         start = s.timetuple()
@@ -153,7 +152,7 @@ class test(unittest.TestCase):
             (target, pdtContext(pdtContext.ACU_DAY)))
 
     def testWeeks(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(weeks=1)
         h = s - datetime.timedelta(weeks=1)
 
@@ -188,7 +187,7 @@ class test(unittest.TestCase):
             (history, pdtContext(pdtContext.ACU_WEEK)))
 
     def testMonths(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = self.cal.inc(s, month=1)
         h = self.cal.inc(s, month=-1)
 
@@ -214,7 +213,7 @@ class test(unittest.TestCase):
             (history, pdtContext(pdtContext.ACU_MONTH)))
 
     def testYears(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = self.cal.inc(s, year=1)
 
         start = s.timetuple()
