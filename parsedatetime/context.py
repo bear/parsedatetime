@@ -62,7 +62,9 @@ class pdtContext(object):
 
     """
 
-    __slots__ = ('accuracy',)
+    # dateWritten: a calendar date was read from the text
+    # endOfDay: the last time of day read was "24:00"
+    __slots__ = ('accuracy', 'dateWritten', 'endOfDay')
 
     ACU_YEAR = 2 ** 0
     ACU_MONTH = 2 ** 1
@@ -127,6 +129,8 @@ class pdtContext(object):
         @return: L{pdtContext} instance
         """
         self.accuracy = accuracy
+        self.dateWritten = False
+        self.endOfDay = False
 
     def updateAccuracy(self, *accuracy):
         """
@@ -142,6 +146,8 @@ class pdtContext(object):
         Uses another L{pdtContext} instance to update current one
         """
         self.updateAccuracy(context.accuracy)
+        self.dateWritten = self.dateWritten or context.dateWritten
+        self.endOfDay = self.endOfDay or context.endOfDay
 
     @property
     def hasDate(self):

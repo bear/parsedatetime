@@ -44,3 +44,6 @@ timeFormats = {
 }
 
 dp_order = ['d', 'm', 'y']
+
+# "ago" is short for "agosto" here, not the English modifier
+Modifiers = {k: v for k, v in Modifiers.items() if k != 'ago'}
