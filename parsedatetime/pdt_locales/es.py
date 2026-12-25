@@ -47,3 +47,10 @@ dp_order = ['d', 'm', 'y']
 
 # "ago" is short for "agosto" here, not the English modifier
 Modifiers = {k: v for k, v in Modifiers.items() if k != 'ago'}
+
+# "5 de enero de 2027"
+re_values = re_values.copy()
+re_values.update({
+    'dayofmonth': 'of|de',
+    'yearprefix': r'(?(mthname)(?:(?:de|del)\s+(?=\d{4}\b))?)',
+})

@@ -126,6 +126,8 @@ re_values = {
     'meridian': r'am|pm|a\.m\.|p\.m\.|a|p',
     'qunits': 'h|m|s|d|w|y',
     'now': ['now', 'right now'],
+    # "an hour and a half"
+    'andahalf': r'and\s+a\s+half',
 }
 
 # Used to adjust the returned date before/after the source

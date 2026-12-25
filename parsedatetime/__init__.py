@@ -880,6 +880,10 @@ class Calendar(object):
         s = self.ptc.CRE_QTY_JOINED.sub(
             lambda m: re.sub(r'(?<=[^\W\d_])(?=\d)', ' ', m.group()), s)
 
+        # "en" and "e" join the quantities before the Dutch and Portuguese "ago"
+        joiners = self.ptc.locale.ignore + {
+            'geleden': ('en',), 'atrás': ('e',)}.get(modifier, ())
+
         # Find the uninterrupted run of quantities and units before the modifier.
         patterns = (('units', self.ptc.CRE_UNITS), ('qunits', self.ptc.CRE_QUNITS))
         matches = [(match, unit) for unit, pattern in patterns for match in pattern.finditer(s)]
@@ -892,7 +896,7 @@ class Calendar(object):
             if duration:
                 # Quantities may be joined by "and" or a comma.
                 gap = ''.join(token for token in re.findall(r'\w+|\S', gap)
-                              if token not in self.ptc.locale.ignore)
+                              if token not in joiners)
             if gap.strip() or self._UnitsTrapped(s, match, unit):
                 break
 
@@ -980,15 +984,17 @@ class Calendar(object):
             modifier = 'last'
         offset = self.ptc.Modifiers[modifier]
 
-        # German "vor 4 Stunden" counts back from the source clock time.
-        if modifier == 'vor':
+        # German "vor 4 Stunden" and Portuguese "há 4 horas" count back from
+        # the source clock time.
+        if modifier in ('vor', 'há'):
+            joiner = 'und ' if modifier == 'vor' else 'e '
             while duration := self.ptc.CRE_UNITS.match(chunk2):
                 quantity = chunk2[:duration.start('units')]
                 sourceTime = self._buildTime(sourceTime, quantity, modifier,
                                              duration.group('units'))
                 chunk2 = chunk2[duration.end():].lstrip()
-                if chunk2.startswith('und '):
-                    chunk2 = chunk2[4:].lstrip()
+                if chunk2.startswith(joiner):
+                    chunk2 = chunk2[len(joiner):].lstrip()
             return '%s %s' % (chunk1, chunk2), sourceTime
 
         if sourceTime is not None:
@@ -1155,7 +1161,19 @@ class Calendar(object):
                 # day-of-week, we want to start with target as the day
                 # in the current week.
                 dowOffset = offset
-                relativeModifier = modifier not in ['this', 'next', 'last', 'prior', 'previous']
+                # these pick the week, the others count from the weekday
+                relativeModifier = modifier not in [
+                    'this', 'next', 'last', 'prior', 'previous',
+                    # de_DE
+                    'dieser', 'nächster', 'letzter', 'vorheriger', 'vergangener',
+                    # nl_NL
+                    'deze', 'volgende', 'vorige', 'vorig', 'laatste',
+                    # fr_FR
+                    'ce', 'cette', 'prochain', 'prochaine', 'suivant', 'suivante',
+                    'dernier', 'dernière', 'derniere', 'précédent', 'précedent',
+                    'precédent', 'precedent',
+                    # ru_RU
+                    'последний', 'предыдущий']
                 if relativeModifier:
                     dowOffset = 0
 
@@ -1300,7 +1318,7 @@ class Calendar(object):
 
             chunk1 = chunk1.strip()
             compoundTime = None
-            if modifier in ('ago', 'before'):
+            if modifier in ('ago', 'before', 'geleden', 'atrás'):
                 compoundTime = self._evalCompoundDuration(chunk1, modifier, sourceTime)
             if compoundTime is not None:
                 chunk1 = ''
@@ -1316,6 +1334,9 @@ class Calendar(object):
                     m = numbers[-1]
                     debug and logging.debug('CRE_NUMBER matched')
                     qty = self._quantityToReal(m.group()) * offset
+                    # written back as the locale reads it, or "-3.0" is lost
+                    # where the decimal mark is a comma
+                    qty = str(qty).replace('.', self.ptc.locale.decimal_mark)
                     chunk1 = '%s%s%s' % (chunk1[:m.start()],
                                          qty, chunk1[m.end():])
                 t, subctx = self.parse(chunk1, sourceTime,
@@ -1601,6 +1622,20 @@ class Calendar(object):
             return '%sh00' % m.group('hour')
 
         return re.sub(pattern, asTime, s)
+
+    def _halvesAsDecimals(self, s):
+        """
+        Write a duration such as "an hour and a half" as "1.5 hour".
+        """
+        if not self.ptc.RE_ANDAHALF:
+            return s
+
+        def asDecimal(m):
+            quantity = str(self._quantityToReal(m.group('qty')) + 0.5)
+            return quantity.replace('.', self.ptc.locale.decimal_mark) + \
+                m.group('units')
+
+        return self.ptc.CRE_HALFDURATION.sub(asDecimal, s)
 
     def _UnitsTrapped(self, s, m, key):
         # check if a day suffix got trapped by a unit match
@@ -2228,7 +2263,7 @@ class Calendar(object):
         with self.context() as ctx, self._parsing():
             s = _ctime_as_text(_w3dtf_as_text(datetimeString.lower().strip()))
             if not nested:
-                s = self._clockHoursAsTimes(s)
+                s = self._halvesAsDecimals(self._clockHoursAsTimes(s))
             debug and logging.debug(f'remainedString (before parsing): [{s}]')
 
             while s:
@@ -2404,7 +2439,8 @@ class Calendar(object):
         # "in 1 hour, 2 hours and 3 hours" is a list, not a duration
         sizes = [size for match in matches[index - 1:index + 1]
                  for size, names in enumerate(self.ptc.units.values())
-                 if re.split(r'[\W\d_]+', match[2])[-1] in names]
+                 if re.split(r'[\W\d_]+',
+                             re.sub(self.ptc.RE_ANDAHALF, '', match[2]))[-1] in names]
         if len(sizes) != 2 or sizes[0] <= sizes[1]:
             return False
 
@@ -3010,6 +3046,10 @@ class Constants(object):
         # however, right now, all tests are passing that were,
         # including fixing the bug of matching a 4-digit year as ddyy
         # when the day is absent from the string
+        # "5 of May" and, where a locale sets these, "5 de mayo de 2027"
+        self.locale.re_values.setdefault('dayofmonth', 'of')
+        self.locale.re_values.setdefault('yearprefix', '')
+
         self.RE_DATE3 = r'''(?P<date>
                                 (?:
                                     (?:^|\s+|\b(?:{days}|{shortdays}),\s*)
@@ -3019,7 +3059,7 @@ class Constants(object):
                                     )
                                     (?P<suffix>{daysuffix}|)\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
-                                    (?:\s+of(?=\s+(?:{months}|{shortmonths})\b))?
+                                    (?:\s+(?:{dayofmonth})(?=\s+(?:{months}|{shortmonths})\b))?
                                     |
                                     # Hyphens are only read in "25-Dec-2026" and "25-Dec-26": both of them
                                     # need the day to have matched already, which (?(day)...|$-^) checks. The
@@ -3033,7 +3073,7 @@ class Constants(object):
                                         {months}|{shortmonths}
                                     )\b
                                     |
-                                    (?:,?\s+|(?(day)(?<=[^\W\d])-|$-^))
+                                    (?:,?\s+{yearprefix}|(?(day)(?<=[^\W\d])-|$-^))
                                     (?P<year>\d\d(?:\d\d|))\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                 ){{1,3}}
@@ -3076,6 +3116,19 @@ class Constants(object):
         # ".5 hours" has no word boundary in front of it
         qty_start = r'''(?:\b|(?<!\w)(?={decimal_mark}\d))'''
 
+        # "an hour and a half". Not in "1 day and a half hour", where the half
+        # belongs to the unit after it.
+        self.RE_ANDAHALF = ''
+        if self.locale.re_values.get('andahalf'):
+            self.RE_ANDAHALF = (
+                r'\s+{andahalf}(?![\w-])(?!\s+(?:an?\s+)?(?:{units})\b)'
+                .format(**self.locale.re_values))
+        self.RE_HALFDURATION = (
+            r'''(?<![\w.,:])
+                (?P<qty>\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)
+                (?P<units>\s*(?:{units}))\b'''
+            .format(**self.locale.re_values) + self.RE_ANDAHALF)
+
         self.RE_UNITS = (qty_start + r'''(?P<qty>
                                 -?
                                 (?:
@@ -3088,7 +3141,9 @@ class Constants(object):
                                                |{months}|{shortmonths}|{sources})\b))
                                 )
                                 (?P<units>{units})
-                            )''' + qty_end).format(**self.locale.re_values)
+                                (?:{half})?
+                            )''' + qty_end).format(
+            half=self.RE_ANDAHALF, **self.locale.re_values)
 
         self.RE_QUNITS = (qty_start + r'''(?P<qty>
                                  -?
@@ -3117,10 +3172,21 @@ class Constants(object):
             past = (r'past(?=\s+(?:{number}\s*)?(?:{units})\b)|'
                     .format(number=self.RE_NUMBER, **self.locale.re_values))
 
+        # Portuguese "há" also means "there is", so it is only read as "ago"
+        # before a duration.
+        ago = ''
+        modifiers = self.locale.re_values['modifiers']
+        if 'há' in self.locale.Modifiers:
+            ago = (r'há(?=\s+{number}\s*(?:{units})\b)|'
+                   .format(number=self.RE_NUMBER, **self.locale.re_values))
+            modifiers = '|'.join(
+                re.escape(m) for m in self.locale.Modifiers if m != 'há')
+
         self.RE_MODIFIER = r'''\b(?:
-                                   {lastdayof}{past}{modifiers}
-                               )\b'''.format(lastdayof=lastDayOf, past=past,
-                                             **self.locale.re_values)
+                                   {lastdayof}{past}{ago}{modifiers}
+                               )\b'''.format(lastdayof=lastDayOf, past=past, ago=ago,
+                                             **dict(self.locale.re_values,
+                                                    modifiers=modifiers))
 
         self.RE_TIMEHMS = r'''([\s(\["'-]|^)
                               (?P<hours>\d\d?)
@@ -3273,6 +3339,7 @@ class Constants(object):
                            'CRE_NUMBER': self.RE_NUMBER,
                            'CRE_UNITS': self.RE_UNITS,
                            'CRE_UNITS_ONLY': self.RE_UNITS_ONLY,
+                           'CRE_HALFDURATION': self.RE_HALFDURATION,
                            'CRE_QUNITS': self.RE_QUNITS,
                            'CRE_QTY_JOINED': self.RE_QTY_JOINED,
                            'CRE_MODIFIER': self.RE_MODIFIER,
