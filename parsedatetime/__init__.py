@@ -2338,6 +2338,43 @@ class Calendar(object):
             d += datetime.timedelta(days=subMi * maxDay)
         return source + (d - source)
 
+    def _continuesDuration(self, text, matches, first, index):
+        """
+        Test if the match at C{index} belongs to the duration before it, as in
+        "in 2 hours and 30 minutes". Used by L{nlp()}, which gives its text, its
+        matches and the index of the first match of the current group.
+        """
+        gap = re.findall(r'\w+|\S', text[matches[index - 1][1]:matches[index][0]].lower())
+        if matches[index][4] not in ('units', 'qunits') or \
+                re.match(r'in\s', matches[index][2]) or \
+                any(token not in self.ptc.locale.ignore for token in gap):
+            return False
+        for match in reversed(matches[first:index]):
+            if match[4] not in ('units', 'qunits'):
+                return False
+            if re.match(r'in\s+[^\s-]', match[2]):
+                break
+        else:
+            return False
+
+        # "in 1 hour, 2 hours and 3 hours" is a list, not a duration
+        sizes = [size for match in matches[index - 1:index + 1]
+                 for size, names in enumerate(self.ptc.units.values())
+                 if re.split(r'[\W\d_]+', match[2])[-1] in names]
+        if len(sizes) != 2 or sizes[0] <= sizes[1]:
+            return False
+
+        # the last match that would be parsed together with this one
+        last = index
+        while last + 1 < len(matches) and \
+                not text[matches[last][1]:matches[last + 1][0]].strip():
+            last += 1
+        # "30 minutes before noon" has its own meaning
+        if any(match[4] == 'modifier' for match in matches[index + 1:last + 1]):
+            return False
+        return self.max_parse_length is None or \
+            matches[last][1] - matches[first][0] <= self.max_parse_length
+
     def nlp(self, inputString, sourceTime=None, version=None):
         """Utilizes parse() after making judgements about what datetime
         information belongs together.
@@ -2594,7 +2631,9 @@ class Calendar(object):
                 weekday = matches[i - 1][4] == 'weekdy'
                 weekday_date = weekday and matches[i][4] in ('dateStr', 'dateStd')
                 gap = orig_inputstring[endofprevious:begofcurrent]
-                if gap.strip() or (adjacent_dates and not weekday_date):
+                separate = gap.strip() and not self._continuesDuration(
+                    orig_inputstring, matches, from_match_index, i)
+                if separate or (adjacent_dates and not weekday_date):
                     if date or time or units:
                         combined = orig_inputstring[matches[from_match_index]
                                                     [0]:matches[i - 1][1]]
@@ -3068,7 +3107,7 @@ class Constants(object):
                                   |
                                   (in)
                                   (\s)+3
-                                 )'''
+                                 )$'''
 
         if 'meridian' in self.locale.re_values:
             self.RE_TIMEHMS2 += (r'\s*(?P<meridian>{meridian})\b'
