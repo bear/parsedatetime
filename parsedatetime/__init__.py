@@ -3032,6 +3032,9 @@ class Constants(object):
                                     (?P<mthname>
                                         {months}|{shortmonths}
                                     )\b
+                                    # "July the 4th", but not "in July the 2nd week"
+                                    (?:\s+the(?=\s+(?:[1-9]|[12]\d|3[01])(?:{daysuffix})\b
+                                                (?!\s+(?:{units})\b)))?
                                     |
                                     (?:,?\s+|(?(day)(?<=[^\W\d])-|$-^))
                                     (?P<year>\d\d(?:\d\d|))\b
