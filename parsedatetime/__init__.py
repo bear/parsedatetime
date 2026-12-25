@@ -923,6 +923,20 @@ class Calendar(object):
         dy = self.ptc.daysInMonth(mth, yr)
         return datetime.datetime(yr, mth, dy, *target[3:6]).timetuple()
 
+    def _inClockTime(self, text, number):
+        """
+        Test if the C{number} match is part of a time such as "5pm" or "17:00".
+        """
+        times = [m for m in self.ptc.CRE_TIMEHMS.finditer(text)
+                 if m.group('tsep')]
+        if self.ptc.locale.usesMeridian:
+            # not the "2 a" of "2 a day"
+            for m in self.ptc.CRE_TIMEHMS2.finditer(text):
+                attached = text[m.start('meridian') - 1].isdigit()
+                if attached or len(m.group('meridian')) > 1:
+                    times.append(m)
+        return any(m.start() <= number.start() < m.end() for m in times)
+
     def _evalModifier(self, modifier, chunk1, chunk2, sourceTime):
         """
         Evaluate the C{modifier} string and following text (passed in
@@ -1260,10 +1274,12 @@ class Calendar(object):
                 chunk1 = ''
                 sourceTime = compoundTime
             elif chunk1:
-                # Apply the modifier to the final quantity. In "5pm on the last
-                # day of next month" the 5 is a time, not a quantity.
-                numbers = [] if lastDayOf else list(
-                    self.ptc.CRE_NUMBER.finditer(chunk1))
+                # Apply the modifier to the final quantity. In "5pm end of next
+                # month" the 5 is a time, not a quantity.
+                numbers = list(self.ptc.CRE_NUMBER.finditer(chunk1))
+                if numbers and modifier == 'end of' and (
+                        lastDayOf or self._inClockTime(chunk1, numbers[-1])):
+                    numbers = []
                 if numbers:
                     m = numbers[-1]
                     debug and logging.debug('CRE_NUMBER matched')
