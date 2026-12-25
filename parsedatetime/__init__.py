@@ -976,6 +976,8 @@ class Calendar(object):
         if lastDayOf:
             modifier = 'end of'
             ctx.updateAccuracy(ctx.ACU_DAY)
+        if modifier == 'past':
+            modifier = 'last'
         offset = self.ptc.Modifiers[modifier]
 
         if sourceTime is not None:
@@ -3018,9 +3020,16 @@ class Constants(object):
                 r'(?:month|year|{months}|{shortmonths})\b)|'
             ).format(**self.locale.re_values)
 
+        # Only treat "past" as "last" before a duration. In "past noon"
+        # or "an hour past due" it must not become a modifier in parse or nlp.
+        past = ''
+        if 'last' in self.locale.Modifiers:
+            past = (r'past(?=\s+(?:{number}\s*)?(?:{units})\b)|'
+                    .format(number=self.RE_NUMBER, **self.locale.re_values))
+
         self.RE_MODIFIER = r'''\b(?:
-                                   {lastdayof}{modifiers}
-                               )\b'''.format(lastdayof=lastDayOf,
+                                   {lastdayof}{past}{modifiers}
+                               )\b'''.format(lastdayof=lastDayOf, past=past,
                                              **self.locale.re_values)
 
         self.RE_TIMEHMS = r'''([\s(\["'-]|^)
