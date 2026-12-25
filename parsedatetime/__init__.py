@@ -952,6 +952,17 @@ class Calendar(object):
                     times.append(m)
         return any(m.start() <= number.start() < m.end() for m in times)
 
+    def _startsWithDate(self, text):
+        """
+        Test if C{text} starts with a date such as "May 1, 2026" or "5/1/2026".
+        """
+        text = text.strip()
+        m = self.ptc.CRE_DATE3.search(text)
+        if m is not None and m.group('mthname'):
+            return m.start('date') == 0
+        m = self.ptc.CRE_DATE.search(text)
+        return m is not None and m.start('date') == 0
+
     def _evalModifier(self, modifier, chunk1, chunk2, sourceTime):
         """
         Evaluate the C{modifier} string and following text (passed in
@@ -1015,6 +1026,13 @@ class Calendar(object):
         else:
             unit = chunk2
             chunk2 = ''
+
+        # In "2 days before Friday, May 1, 2026" the weekday is part of the
+        # date, so the quantity applies to that date and not to the weekday.
+        if (offset and chunk1 and self.ptc.CRE_WEEKDAY.match(unit)
+                and modifier not in ('ago', 'next', 'last', 'prior', 'previous')
+                and self._startsWithDate(chunk2)):
+            unit, _, chunk2 = chunk2.lstrip().partition(' ')
 
         debug and logging.debug(f'modifier [{modifier}] chunk1 [{chunk1}] chunk2 [{chunk2}] unit [{unit}]')
 
