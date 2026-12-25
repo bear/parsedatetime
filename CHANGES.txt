@@ -17,8 +17,6 @@
     day and can be earlier than the first (#213).
     A day written before "this month" is kept: "5th of this month" is the 5th,
     not the last day of the month (#409, thanks to @Kernel-Hunter).
-    nlp() keeps such a day too, so "25th of last month" is the 25th and not the
-    1st, and the "th" may be left out before "of", as in "25 of last month" (#190).
     Fixed 2.7 printing "**  False" to stdout while parsing durations such as
     "3 hours ago": a leftover debug print() in _buildTime was removed (#325).
     "11 hours 0 min ago" and other durations with several quantities before "ago"
@@ -198,6 +196,22 @@
     instead of defaulting to the last or first day of the month. For example,
     "first day of this month" returns the first day (#294, #411, thanks to
     @Rainyyyyyyy111).
+    nlp() keeps a day written before "last month", "next month" and "this
+    month" too, so "25th of last month" is the 25th and not the 1st, and the
+    "th" may be left out before "of", as in "25 of last month" (#190, #423,
+    thanks to @DaniilPak).
+    nlp() no longer joins separate dates and times that follow "in 2 hours",
+    "in 30 days" or "at 2pm": "Call me in 2 hours, the meeting is at 5pm" is
+    two matches, and text that gave a ValueError because the joined text was
+    too long now works. A duration such as "in 1 hour and 30 minutes" is one
+    match (#424, thanks to @tm-droid).
+    Calendar.inc() accepts a time.struct_time and, when no source is given,
+    uses the local time, where it raised AttributeError or TypeError (#425,
+    thanks to @leofratu).
+    German "vor 4 Stunden", "vor 2 Tagen" and "vor einer Woche" count back
+    from the source time, where they counted forward or were not read, and
+    "in 2 Tagen", "1 Woche" and "nach 3 Tagen" are now read too (#280, #426,
+    thanks to @leofratu).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
