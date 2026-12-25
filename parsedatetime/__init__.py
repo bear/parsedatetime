@@ -2269,7 +2269,7 @@ class Calendar(object):
         else:
             return sourceTime, ctx.dateTimeFlag
 
-    def inc(self, source, month=None, year=None):
+    def inc(self, source=None, month=None, year=None):
         """
         Takes the given C{source} date, or current date if none is
         passed, and increments it according to the values passed in
@@ -2278,8 +2278,8 @@ class Calendar(object):
         This routine is needed because Python's C{timedelta()} function
         does not allow for month or year increments.
 
-        @type  source: struct_time
-        @param source: C{struct_time} value to increment
+        @type  source: datetime or struct_time
+        @param source: Value to increment, defaulting to local time
         @type  month:  float or integer
         @param month:  optional number of months to increment
         @type  year:   float or integer
@@ -2288,6 +2288,11 @@ class Calendar(object):
         @rtype:  datetime
         @return: C{source} incremented by the number of months and/or years
         """
+        if source is None:
+            source = time.localtime()
+        if isinstance(source, time.struct_time):
+            source = datetime.datetime(*source[:6])
+
         yr = source.year
         mth = source.month
         dy = source.day
