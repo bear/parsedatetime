@@ -163,6 +163,21 @@
     "one day before monday" and "3 days after friday" are no longer an hour off
     when the days between cross a daylight-saving change in the machine's time
     zone (#382, #388, thanks to @FullerPing).
+    Dates written with hyphens, such as "25-Dec-2026" and "5-january-2028", are
+    read as a date and no longer as a time (#413, thanks to @dchaudhari7177).
+    "last day of next month" and other "last day of" a month or a year are the
+    end of that month or year, where they gave the first day. "last day" on its
+    own is still yesterday (#414, #415, thanks to @Kernel-Hunter).
+    A clock time before "end of" is no longer lost: "5pm end of next month" and
+    "17:00 end of next month" are 17:00 on the last day of next month, where
+    they gave 09:00. Other numbers before "end of", as in "3 days to the end of
+    next month", are unchanged (#418, thanks to @Kernel-Hunter).
+    The pt_BR locale no longer raises KeyError: 'weeks' for "2 days ago", "next
+    month" and other phrases with a modifier: it now defines hours, weeks and
+    years ("hora", "semana", "ano"), as the other locales do (#417).
+    "ago" is read as August, not as the English modifier, in the Spanish and
+    Portuguese locales: "9 ago 2026" is 9 August 2026, where it gave today's
+    date with the year read as a time (#421, thanks to @JACKAUSTN).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
