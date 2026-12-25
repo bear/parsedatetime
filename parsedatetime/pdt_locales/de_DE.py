@@ -46,14 +46,16 @@ dp_order = ['d', 'm', 'y']
 # the short version would be a capital M,
 # as I understand it we can't distinguish
 # between m for minutes and M for months.
+numbers = dict(numbers, einem=1, einer=1)
+
 units = {
-    'seconds': ['sekunden', 'sek', 's'],
-    'minutes': ['minuten', 'min', 'm'],
-    'hours': ['stunden', 'std', 'h'],
-    'days': ['tag', 'tage', 't'],
-    'weeks': ['wochen', 'w'],
-    'months': ['monat', 'monate'],
-    'years': ['jahr', 'jahre', 'j'],
+    'seconds': ['sekunde', 'sekunden', 'sek', 's'],
+    'minutes': ['minute', 'minuten', 'min', 'm'],
+    'hours': ['stunde', 'stunden', 'std', 'h'],
+    'days': ['tag', 'tage', 'tagen', 't'],
+    'weeks': ['woche', 'wochen', 'w'],
+    'months': ['monat', 'monate', 'monaten'],
+    'years': ['jahr', 'jahre', 'jahren', 'j'],
 }
 
 re_values = re_values.copy()
@@ -74,6 +76,7 @@ Modifiers = {
     'after': 1,
     'vergangener': -1,
     'vorheriger': -1,
+    'vor': -1,
     'prev': -1,
     'letzter': -1,
     'nächster': 1,

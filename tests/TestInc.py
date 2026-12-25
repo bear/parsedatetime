@@ -6,6 +6,7 @@ import sys
 import time
 import datetime
 import unittest
+from unittest.mock import patch
 import parsedatetime as pdt
 from parsedatetime.context import pdtContext
 from . import utils
@@ -22,6 +23,18 @@ class test(unittest.TestCase):
         self.cal = pdt.Calendar()
         (self.yr, self.mth, self.dy, self.hr,
          self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+
+    def testIncStructTime(self):
+        source = datetime.datetime(2024, 1, 31, 8, 10, 15).timetuple()
+        self.assertEqual(self.cal.inc(source, month=1),
+                         datetime.datetime(2024, 2, 29, 8, 10, 15))
+
+    def testIncUsesLocalTime(self):
+        now = datetime.datetime(2024, 2, 29, 8, 10, 15).timetuple()
+        with patch('parsedatetime.time.localtime', return_value=now):
+            self.assertEqual(self.cal.inc(year=1),
+                             datetime.datetime(2025, 2, 28, 8, 10, 15))
+            self.assertEqual(self.cal.inc(None), datetime.datetime(*now[:6]))
 
     def testIncMonths(self):
         s = datetime.datetime(2006, 1, 1, 12, 0, 0)

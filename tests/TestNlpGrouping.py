@@ -1,0 +1,97 @@
+from datetime import datetime
+
+import pytest
+
+from parsedatetime import Calendar, Constants
+
+SOURCE = datetime(2026, 12, 23, 10, 20, 30)
+
+
+def nlp(text, locale='en_US'):
+    matches = Calendar(Constants(locale, usePyICU=False)).nlp(text, SOURCE)
+    for _, _, start, end, matched in matches:
+        assert matched == text[start:end]
+    return [(match[0], match[4]) for match in matches]
+
+
+# nlp() marks dates, times and units with 1, 2 and 3 to find the "on", "at" or
+# "in" before them. Those digits in the text itself are not such marks.
+@pytest.mark.parametrize('text, expected', [
+    ('Call me in 2 hours, the meeting is at 5pm', [
+        (datetime(2026, 12, 23, 12, 20, 30), 'in 2 hours'),
+        (datetime(2026, 12, 23, 17), 'at 5pm')]),
+    ('In 30 days the lease ends, so call them in 5 minutes', [
+        (datetime(2027, 1, 22, 10, 20, 30), 'In 30 days'),
+        (datetime(2026, 12, 23, 10, 25, 30), 'in 5 minutes')]),
+    ('Meet at 2pm and leave at 5pm', [
+        (datetime(2026, 12, 23, 14), 'at 2pm'),
+        (datetime(2026, 12, 23, 17), 'at 5pm')]),
+    ('Closed on 1 january, open again on monday', [
+        (datetime(2027, 1, 1, 10, 20, 30), 'on 1 january'),
+        (datetime(2026, 12, 28, 10, 20, 30), 'on monday')]),
+])
+def test_a_match_does_not_start_at_an_earlier_number(text, expected):
+    assert nlp(text) == expected
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('in 1 hour and 30 minutes', datetime(2026, 12, 23, 11, 50, 30)),
+    ('in 2 hours and 30 minutes', datetime(2026, 12, 23, 12, 50, 30)),
+    ('In 2 Hours AND 30 Minutes', datetime(2026, 12, 23, 12, 50, 30)),
+    ('in 1 day, 2 hours and 5 minutes', datetime(2026, 12, 24, 12, 25, 30)),
+    ('in 2 weeks and 3 days at 5pm', datetime(2027, 1, 9, 17)),
+])
+def test_a_duration_after_in_is_one_match(text, expected):
+    assert nlp('We start ' + text + ', ok?') == [(expected, text)]
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('in 5 minutes, 10 minutes and 15 minutes', ['in 5 minutes', '10 minutes', '15 minutes']),
+    ('in 5 minutes and 2 hours', ['in 5 minutes', '2 hours']),
+    ('in 2 hours, in 5 minutes', ['in 2 hours', 'in 5 minutes']),
+    ('in 2 hours or 30 minutes', ['in 2 hours', '30 minutes']),
+    ('in 2 hours and 30 minutes before noon', ['in 2 hours', '30 minutes before noon']),
+    ('in 1 day, 2 hours 5 minutes ago', ['in 1 day', '2 hours 5 minutes ago']),
+    ('in 2 weeks, day after tomorrow', ['in 2 weeks', 'day after tomorrow']),
+    ('in -2 hours and 30 minutes', ['in -2 hours', '30 minutes']),
+    ('-2 hours and 30 minutes', ['-2 hours', '30 minutes']),
+    ('In the last 2 weeks, 3 days were lost', ['last 2 weeks', '3 days']),
+    ('down for the last 2 days and 3 hours', ['last 2 days', '3 hours']),
+    ('3 days and 2 hours prior to launch', ['3 days', '2 hours prior']),
+    ('7000 years and 2 days before friday', ['7000 years', '2 days before friday']),
+])
+def test_separate_durations_stay_apart(text, expected):
+    assert [matched for _, matched in nlp(text)] == expected
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('il y a 2 jours et 3 heures', ['il y a 2 jours', '3 heures']),
+    ('à 10h, 30 minutes avant le film', ['10h', '30 minutes avant']),
+])
+def test_separate_durations_stay_apart_in_french(text, expected):
+    assert [matched for _, matched in nlp(text, 'fr_FR')] == expected
+
+
+@pytest.mark.parametrize('start', ['2 hours', 'in 1 hour', 'in 2 hours'])
+def test_a_duration_is_not_longer_than_parse_accepts(start):
+    text = start + ' and' * 400 + ' 30 minutes'
+    assert [matched for _, matched in nlp(text)] == [start, '30 minutes']
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('in 1 hour and 30 minutes at 5pm', ['in 1 hour', '30 minutes at 5pm']),
+    ('tomorrow in 1 hour and 30 minutes', ['tomorrow in 1 hour', '30 minutes']),
+])
+def test_the_parse_limit_counts_the_text_next_to_the_duration(text, expected):
+    calendar = Calendar()
+    calendar.max_parse_length = 30
+    assert [match[4] for match in calendar.nlp(text, SOURCE)] == expected
+
+
+def test_a_duration_without_a_parse_limit():
+    calendar = Calendar()
+    calendar.max_parse_length = None
+    text = 'in 1 hour' + ' and' * 400 + ' 30 minutes'
+    (match,) = calendar.nlp(text, SOURCE)
+    assert match[0] == datetime(2026, 12, 23, 11, 50, 30)
+    assert match[4] == text

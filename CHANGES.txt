@@ -178,6 +178,40 @@
     "ago" is read as August, not as the English modifier, in the Spanish and
     Portuguese locales: "9 ago 2026" is 9 August 2026, where it gave today's
     date with the year read as a time (#421, thanks to @JACKAUSTN).
+    "6 - 8am", "10 - 2pm" and "9:30-5pm" now start in the morning: when only
+    the end of a time range has "am" or "pm", the start takes the same one
+    unless that would put it after the end, so "5:15 - 5:45pm" is 17:15 to
+    17:45 (#398, thanks to @Kelpy2004).
+    A date or time range passed to evalRanges() with other text around it, as
+    in "meeting 3pm - 5pm", now uses the source date you give instead of the
+    machine's date (#399, thanks to @Kelpy2004).
+    A range no longer ends before it starts: "dec 20 - dec 28", asked after
+    20 December, starts this year, and "10pm - 2am" ends at 2:00 the next day
+    (#402, thanks to @Kelpy2004).
+    "past 5 years", "the past 3 days" and "past week" go back in time like
+    "last 5 years" does, where they went forward or were ignored. "past noon",
+    "half past five" and "an hour past due" are unchanged (#227, #404, thanks
+    to @Rainyyyyyyy111).
+    Spelled-out days before "this month" and "next month" now keep the day
+    instead of defaulting to the last or first day of the month. For example,
+    "first day of this month" returns the first day (#294, #411, thanks to
+    @Rainyyyyyyy111).
+    nlp() keeps a day written before "last month", "next month" and "this
+    month" too, so "25th of last month" is the 25th and not the 1st, and the
+    "th" may be left out before "of", as in "25 of last month" (#190, #423,
+    thanks to @DaniilPak).
+    nlp() no longer joins separate dates and times that follow "in 2 hours",
+    "in 30 days" or "at 2pm": "Call me in 2 hours, the meeting is at 5pm" is
+    two matches, and text that gave a ValueError because the joined text was
+    too long now works. A duration such as "in 1 hour and 30 minutes" is one
+    match (#424, thanks to @tm-droid).
+    Calendar.inc() accepts a time.struct_time and, when no source is given,
+    uses the local time, where it raised AttributeError or TypeError (#425,
+    thanks to @leofratu).
+    German "vor 4 Stunden", "vor 2 Tagen" and "vor einer Woche" count back
+    from the source time, where they counted forward or were not read, and
+    "in 2 Tagen", "1 Woche" and "nach 3 Tagen" are now read too (#280, #426,
+    thanks to @leofratu).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
