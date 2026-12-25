@@ -3031,6 +3031,10 @@ class Constants(object):
         # however, right now, all tests are passing that were,
         # including fixing the bug of matching a 4-digit year as ddyy
         # when the day is absent from the string
+        # "5 of May" and, where a locale sets these, "5 de mayo de 2027"
+        self.locale.re_values.setdefault('dayofmonth', 'of')
+        self.locale.re_values.setdefault('yearprefix', '')
+
         self.RE_DATE3 = r'''(?P<date>
                                 (?:
                                     (?:^|\s+|\b(?:{days}|{shortdays}),\s*)
@@ -3040,7 +3044,7 @@ class Constants(object):
                                     )
                                     (?P<suffix>{daysuffix}|)\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
-                                    (?:\s+of(?=\s+(?:{months}|{shortmonths})\b))?
+                                    (?:\s+(?:{dayofmonth})(?=\s+(?:{months}|{shortmonths})\b))?
                                     |
                                     # Hyphens are only read in "25-Dec-2026" and "25-Dec-26": both of them
                                     # need the day to have matched already, which (?(day)...|$-^) checks. The
@@ -3054,7 +3058,7 @@ class Constants(object):
                                         {months}|{shortmonths}
                                     )\b
                                     |
-                                    (?:,?\s+|(?(day)(?<=[^\W\d])-|$-^))
+                                    (?:,?\s+{yearprefix}|(?(day)(?<=[^\W\d])-|$-^))
                                     (?P<year>\d\d(?:\d\d|))\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                 ){{1,3}}
