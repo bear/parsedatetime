@@ -78,3 +78,31 @@ def test_last_day_of_is_accurate_to_the_day(phrase):
     _, context = pdt.Calendar().parseDT(phrase, SOURCE)
 
     assert context.accuracy & context.ACU_DAY
+
+
+@pytest.mark.parametrize('phrase, expected', [
+    ('5pm on the end of next month', datetime(2027, 1, 31, 17)),
+    ('5pm end of next month', datetime(2027, 1, 31, 17)),
+    ('17:00 end of next month', datetime(2027, 1, 31, 17)),
+    ('5pm on the end of last month', datetime(2026, 11, 30, 17)),
+    ('5pm end of this month', datetime(2026, 12, 31, 17)),
+    ('5pm on the end of next year', datetime(2027, 12, 31, 17)),
+    ('9am end of next week', datetime(2027, 1, 1, 9)),
+])
+def test_time_before_end_of(phrase, expected):
+    result, context = pdt.Calendar().parseDT(phrase, SOURCE)
+
+    assert result == expected
+    assert context.hasDate
+    assert context.hasTime
+
+
+@pytest.mark.parametrize('phrase', [
+    '3 days to the end of next month',
+    'pay 100 dollars end of next month',
+    'order 2030 end of next month',
+])
+def test_other_number_before_end_of(phrase):
+    result, _ = pdt.Calendar().parseDT(phrase, SOURCE)
+
+    assert result == datetime(2027, 1, 31, 9)
