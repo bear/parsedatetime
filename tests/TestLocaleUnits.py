@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Test that every built-in locale defines all the units and so does not raise
 on phrases with a modifier, such as "2 days ago" and "next month"

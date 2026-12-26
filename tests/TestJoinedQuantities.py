@@ -1,3 +1,6 @@
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Test durations whose quantities are written without a space, like "1h30m"
 """

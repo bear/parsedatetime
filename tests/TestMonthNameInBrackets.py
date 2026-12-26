@@ -1,3 +1,6 @@
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Test month-name dates written right after an opening bracket.
 """

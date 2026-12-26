@@ -1,3 +1,6 @@
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Test dates with a month name written with hyphens, as in "25-Dec-2026"
 """
