@@ -40,8 +40,17 @@ timeFormats = {
 
 dp_order = ['d', 'm', 'y']
 
+# "5 de março de 2027"
+re_values = re_values.copy()
+re_values.update({
+    'dayofmonth': 'of|de',
+    'yearprefix': r'(?(mthname)(?:de\s+(?=\d{4}\b))?)',
+})
+
 # "ago" is short for "agosto" here, not the English modifier
 Modifiers = {k: v for k, v in Modifiers.items() if k != 'ago'}
+# "3 dias atrás" and "há 3 dias" both mean three days ago
+Modifiers.update({'atrás': -1, 'há': -1})
 
 units = {
     'seconds': ['segundo', 'seg', 's'],

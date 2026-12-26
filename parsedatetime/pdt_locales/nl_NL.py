@@ -70,6 +70,7 @@ re_values.update({
 Modifiers = {
     'vanaf': 1,
     'voor': -1,
+    'geleden': -1,
     'na': 1,
     'eergisteren': -1,
     'prev': -1,
