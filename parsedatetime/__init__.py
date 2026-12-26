@@ -2539,9 +2539,12 @@ class Calendar:
 
         self._check_length(datetimeString, self.max_parse_length, "parse")
 
-        datetimeString = re.sub(r"(\w)\.(\s)", r"\1\2", datetimeString)
-        datetimeString = re.sub(r'(\w)[\'"](\s|$)', r"\1 \2", datetimeString)
-        datetimeString = re.sub(r'(\s|^)[\'"](\w)', r"\1 \2", datetimeString)
+        # each of these needs a period or a quote, so skip them without one
+        if "." in datetimeString:
+            datetimeString = re.sub(r"(\w)\.(\s)", r"\1\2", datetimeString)
+        if "'" in datetimeString or '"' in datetimeString:
+            datetimeString = re.sub(r'(\w)[\'"](\s|$)', r"\1 \2", datetimeString)
+            datetimeString = re.sub(r'(\s|^)[\'"](\w)', r"\1 \2", datetimeString)
 
         if sourceTime:
             if isinstance(sourceTime, datetime.datetime):
@@ -2818,11 +2821,15 @@ class Calendar:
         # opposed to removing them altogether in order to
         # retain relative positions (identified by alpha, period, space).
         # this is required for some of the regex patterns to match
-        inputString = re.sub(r"(\w)(\.)(\s)", r"\1 \3", inputString)
+        # (each of these substitutions needs a period or a quote, so skip them
+        # without one)
+        if "." in inputString:
+            inputString = re.sub(r"(\w)(\.)(\s)", r"\1 \3", inputString)
         # "İ".lower() is two characters long, which moves everything after it
         inputString = inputString.replace("İ", "I").lower()
-        inputString = re.sub(r'(\w)(\'|")(\s|$)', r"\1 \3", inputString)
-        inputString = re.sub(r'(\s|^)(\'|")(\w)', r"\1 \3", inputString)
+        if "'" in inputString or '"' in inputString:
+            inputString = re.sub(r'(\w)(\'|")(\s|$)', r"\1 \3", inputString)
+            inputString = re.sub(r'(\s|^)(\'|")(\w)', r"\1 \3", inputString)
 
         startpos = 0  # the start position in the inputString during the loop
         hasMonth = True  # false once no month name is left in the text
