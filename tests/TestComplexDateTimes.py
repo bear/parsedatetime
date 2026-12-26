@@ -1,15 +1,15 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
 """
 Test parsing of complex date and times
 """
-import sys
-from datetime import datetime
 import unittest
+from datetime import datetime
+
 import parsedatetime as pdt
 from parsedatetime.context import pdtContext
+
 from . import utils
 
 
@@ -25,7 +25,6 @@ class test(unittest.TestCase):
          self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
     def testDate3ConfusedHourAndYear(self):
-        ctx = pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)
         # A fixed start time: the year chosen for a date without one depends
         # on whether the date has already passed, so the current time must not
         # leak into the expected results (#263).
@@ -44,7 +43,7 @@ class test(unittest.TestCase):
             pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
         self.assertExpectedResult(
             self.cal.parse('June 30th 12PM', start),
-            (datetime(2026, 6, 30, 12, 0, 0).timetuple(), 
+            (datetime(2026, 6, 30, 12, 0, 0).timetuple(),
                       pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR)))
         self.assertExpectedResult(
             self.cal.parse('June 30th 12:00', start),

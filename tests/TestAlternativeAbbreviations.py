@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
-import sys
 import datetime
 import unittest
-import parsedatetime as pdt
-from parsedatetime.pdt_locales import get_icu
-from parsedatetime.context import pdtContext
-from . import utils
 
+import parsedatetime as pdt
+from parsedatetime.context import pdtContext
+from parsedatetime.pdt_locales import get_icu
+
+from . import utils
 
 pdtLocale_en = get_icu('en_US')
 pdtLocale_en.Weekdays = [

@@ -1,16 +1,16 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
 """
 Test parsing of simple date and times
 """
-import sys
-import string
 import datetime
+import string
 import unittest
+
 import parsedatetime as pdt
 from parsedatetime.context import pdtContext
+
 from . import utils
 
 

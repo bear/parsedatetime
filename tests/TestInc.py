@@ -1,16 +1,15 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
 """
 Test Calendar.Inc() routine
 """
-import sys
 import datetime
 import unittest
 from unittest.mock import patch
+
 import parsedatetime as pdt
-from parsedatetime.context import pdtContext
+
 from . import utils
 
 

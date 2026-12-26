@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
@@ -7,12 +6,12 @@ Test parsing of simple date and times using the French locale
 
 Note: requires PyICU
 """
-import sys
 import datetime
 import unittest
-import pytest
+
 import parsedatetime as pdt
 from parsedatetime.context import pdtContext
+
 from . import utils
 
 
@@ -125,7 +124,7 @@ class TestDayOffsets(test):
     # test how Aujourd'hui/Demain/Hier are parsed
 
     def setUp(self):
-        super(TestDayOffsets, self).setUp()
+        super().setUp()
         self.ptc = pdt.Constants('fr_FR', usePyICU=False)
         self.cal = pdt.Calendar(self.ptc)
 

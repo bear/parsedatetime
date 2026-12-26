@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #
 # vim: sw=2 ts=2 sts=2
 #
@@ -10,23 +9,21 @@
 Parse human-readable date/time text.
 """
 
-from __future__ import with_statement, absolute_import, unicode_literals
 
-import re
-import time
-import logging
-import warnings
-import datetime
 import calendar
 import contextlib
-import threading
+import datetime
 import email.utils
+import logging
+import re
+import threading
+import time
+import warnings
 
-from .pdt_locales import (locales as _locales,
-                          get_icu, load_locale)
 from .context import pdtContext, pdtContextStack
+from .pdt_locales import get_icu, load_locale
+from .pdt_locales import locales as _locales
 from .warns import pdt20DeprecationWarning
-
 
 __author__ = 'Mike Taylor'
 __email__ = 'bear@bear.im'
@@ -275,7 +272,7 @@ VERSION_FLAG_STYLE = 1
 VERSION_CONTEXT_STYLE = 2
 
 
-class Calendar(object):
+class Calendar:
 
     """
     A collection of routines to input, parse and manipulate date and times.
@@ -2839,11 +2836,11 @@ def _initSymbols(ptc):
         target = getattr(ptc, target)
         if xm:
             lxm = xm.lower()
-            target.extend((xm[0], '{0}.{1}.'.format(*xm),
-                           lxm, lxm[0], '{0}.{1}.'.format(*lxm)))
+            target.extend((xm[0], '{}.{}.'.format(*xm),
+                           lxm, lxm[0], '{}.{}.'.format(*lxm)))
 
 
-class Constants(object):
+class Constants:
 
     """
     Default set of constants for parsedatetime.
@@ -3289,7 +3286,7 @@ class Constants(object):
                             )
                            \b'''.format(dateSeps)
 
-        self.RE_DATE2 = r'[{0}]'.format(dateSeps)
+        self.RE_DATE2 = r'[{}]'.format(dateSeps)
 
         assert 'dayoffsets' in self.locale.re_values
 

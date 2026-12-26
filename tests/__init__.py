@@ -10,4 +10,3 @@ The tests can be run as a C{suite} by running::
 
 Requires Python 3.0 or later
 """
-import logging

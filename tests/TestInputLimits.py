@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
@@ -7,7 +6,9 @@ Test the input length limits that bound parse()/nlp() cost on untrusted text
 """
 import time
 import unittest
+
 import parsedatetime as pdt
+
 from . import utils
 
 

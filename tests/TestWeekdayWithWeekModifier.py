@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
@@ -8,6 +7,7 @@ Test that a weekday before or after "next week" is applied to the week it names
 import datetime
 import time
 import unittest
+
 import parsedatetime as pdt
 
 

@@ -1,9 +1,6 @@
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
-from __future__ import unicode_literals
-from typing import Dict
-
 locale_keys = set([
     'MonthOffsets', 'Months', 'WeekdayOffsets', 'Weekdays',
     'dateFormats', 'dateSep', 'dayOffsets', 'dp_order',
@@ -19,8 +16,8 @@ timeSep = [':']
 meridian = ['AM', 'PM']
 usesMeridian = True
 uses24 = True
-WeekdayOffsets: Dict = {}
-MonthOffsets: Dict = {}
+WeekdayOffsets: dict = {}
+MonthOffsets: dict = {}
 
 # always lowercase any lookup values - helper code expects that
 Weekdays = [
