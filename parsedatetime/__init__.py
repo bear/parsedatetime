@@ -2855,6 +2855,14 @@ class Calendar:
                     ):
                         leftmost_match[0] = m.start("hours") + startpos
                         leftmost_match[1] = m.end("meridian") + startpos
+                        # the pattern stops after the "p" of "p.m."
+                        dotted = re.match(
+                            r"\.m\b\.?",
+                            orig_inputstring[leftmost_match[1] :],
+                            re.IGNORECASE,
+                        )
+                        if dotted is not None:
+                            leftmost_match[1] += dotted.end()
                         leftmost_match[2] = inputString[
                             leftmost_match[0] : leftmost_match[1]
                         ]
