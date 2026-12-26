@@ -1,4 +1,27 @@
-22 Dec 2026 - bear
+26 Dec 2026 - bear
+    Start 2.9 development (version 2.9.dev0)
+    BEHAVIOR CHANGE: "last 5 hours", "last two days", "last 1.5 days" and
+    "past 5 minutes" go back in time, where they went forward. "it will last
+    5 hours" goes back too, as "it will last 2 days" already did. "meetings
+    last an hour" and "last 5 minutes before noon" are unchanged (#453,
+    thanks to @loocnguyn).
+    "last 5000 years" and "next 9999999 days" keep the source time, where
+    they raised OverflowError (#455, thanks to @loocnguyn).
+    nlp() keeps all of "p.m." in the match, so "meet at 5 p.m. tomorrow" is
+    one match (#454, thanks to @loocnguyn).
+    French "de 10 a 12" and Portuguese "2 w" and "2 y" no longer raise
+    KeyError (#456, thanks to @loocnguyn).
+    The day is kept in "8:00 am Sun, 12 Feb 2051" and "5:59p Sun, 10 Jun
+    2001", where a 12-hour time before a date with a year gave the 1st
+    (#434, #457, thanks to @ardazeybek-dev).
+    Numeric date ranges share the year between the two ends: "12/28/27 - 1/5"
+    ends in January 2028 instead of before it began (#458, thanks to
+    @guobingke).
+    Short month and weekday names with trailing periods are read, as in
+    "Mon., 3 Jan. 2014", "3 Jan., 2014" and "Jan. 3 - Jan. 5, 2027", and so
+    are locale names that include periods (#221, #459, thanks to @cig13zs).
+
+26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
     BREAKING: Python 3.9 (end of life) is no longer supported; parsedatetime
     2.8 requires Python 3.10 or later.
@@ -253,6 +276,10 @@
     to @leofratu).
     parseDT() accepts a datetime.time as the source time, as its docstring says
     (#441, thanks to @leofratu).
+    Parsing is about 1.5 times slower than 2.7 for typical text, and the
+    first use of a Calendar takes about 13 ms against 2.6 ms, because 2.8
+    reads many more forms. #364's compound number words were the largest
+    part and #460 recovered most of that (#364, #460, #461).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for

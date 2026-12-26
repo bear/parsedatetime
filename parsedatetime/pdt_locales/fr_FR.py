@@ -161,7 +161,7 @@ re_values = {
     "rangeseparator": r"-",
     "daysuffix": r"ième|ieme|ème|eme|ère|ere|nde",
     "meridian": r"",
-    "qunits": r"h|m|s|j|sem|a",
+    "qunits": r"h|m|s|j|sem",
     "now": [
         r"maintenant",
         r"tout de suite",

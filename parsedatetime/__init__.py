@@ -26,7 +26,7 @@ from .warns import pdt20DeprecationWarning
 
 __author__ = "Mike Taylor"
 __email__ = "bear@bear.im"
-__version__ = "2.8.dev0"
+__version__ = "2.9.dev0"
 __url__ = "https://github.com/bear/parsedatetime"
 __download_url__ = "https://pypi.python.org/pypi/parsedatetime"
 __description__ = "Parse human-readable date/time text."
@@ -40,6 +40,47 @@ pdtLocales = dict([(x, load_locale(x)) for x in _locales])
 # Universal Feedparser
 # Copyright (c) 2002-2006, Mark Pilgrim, All rights reserved.
 # Originally a def inside of _parse_date_w3dtf()
+def _re_alternation(words):
+    """Return a regex that matches any of C{words}, preferring the longest.
+
+    Words sharing a prefix are merged, so a long list such as "twenty one",
+    "twenty-one", "twenty two", ... compiles to a short pattern that is much
+    cheaper to search than one alternative per word.  At every point the
+    longer word is tried before the shorter one, as in a list sorted longest
+    first.
+    """
+    trie = {}
+    for word in words:
+        node = trie
+        for char in word:
+            node = node.setdefault(char, {})
+        node[""] = True  # a word ends here
+
+    def emit(node):
+        # letters that continue in exactly the same way share one character
+        # class, so "twenty one" and "twenty-one" need no second tail
+        tails = {}
+        for char, child in sorted(node.items()):
+            if char != "":
+                tails.setdefault(emit(child), []).append(char)
+        branches = [
+            (
+                re.escape(chars[0])
+                if len(chars) == 1
+                else "[" + "".join(re.escape(c) for c in chars) + "]"
+            )
+            + tail
+            for tail, chars in tails.items()
+        ]
+        if not branches:
+            return ""
+        body = branches[0] if len(branches) == 1 else "(?:" + "|".join(branches) + ")"
+        # a word that ends here and also continues: try the continuation first
+        return "(?:" + body + ")?" if "" in node else body
+
+    return emit(trie)
+
+
 def _extract_date(m):
     year = int(m.group("year"))
     if year < 100:
@@ -669,6 +710,39 @@ class Calendar:
             idx = 1 - idx
         return self.ptc.meridian[idx]
 
+    def _numericRangeDates(self, start, end, sourceTime):
+        """Supply the missing year in a range like "12/28 - 1/5/2028"."""
+        order = self.ptc.dp_order
+        if order[-1] != "y" or not all(
+            self.ptc.CRE_DATE.fullmatch(date) for date in (start, end)
+        ):
+            return start, end
+
+        left = self.ptc.CRE_DATE2.split(start)
+        right = self.ptc.CRE_DATE2.split(end)
+        if len(left) == 2 and len(right) == 3:
+            full, short, fields = end, start, left
+        elif len(left) == 3 and len(right) == 2:
+            full, short, fields = start, end, right
+        else:
+            return start, end
+
+        # Read the full date first so two-digit years use the usual epoch
+        # and a missing year is known before we validate February 29.
+        date, ctx = self.parse(full, sourceTime, VERSION_CONTEXT_STYLE)
+        if not ctx.dateWritten:
+            return start, end
+        month = int(fields[order.index("m")])
+        sep = self.ptc.CRE_DATE2.search(short).group()
+        if short == start:
+            year = date[0] - (month > date[1])
+            return f"{start}{sep}{year:04d}", end
+
+        year = date[0] + (month < date[1])
+        if year > datetime.MAXYEAR:
+            return start, end
+        return start, f"{end}{sep}{year:04d}"
+
     def _nextDay(self, sourceTime):
         """
         The same clock time one day later, unless that day is past the end of
@@ -755,8 +829,9 @@ class Calendar:
 
         elif rangeFlag == 4:
             m = re.search(self.ptc.rangeSep, parseStr)
-            startStr = parseStr[: m.start()]
-            endStr = parseStr[m.start() + 1 :]
+            startStr, endStr = self._numericRangeDates(
+                parseStr[: m.start()].strip(), parseStr[m.end() :].strip(), sourceTime
+            )
             retFlag = 1
 
         elif rangeFlag in (5, 8):
@@ -1004,6 +1079,20 @@ class Calendar:
                     times.append(m)
         return any(m.start() <= number.start() < m.end() for m in times)
 
+    def _leadingDurations(self, text, joiner):
+        """
+        Split the durations that C{text} starts with, such as "2 hours and 30
+        minutes", from the rest. Returns the (quantity, unit) pairs and the rest.
+        """
+        durations = []
+        while duration := self.ptc.CRE_UNITS.match(text):
+            quantity = text[: duration.start("units")].strip()
+            durations.append((quantity, duration.group("units")))
+            text = text[duration.end() :].lstrip()
+            if text.startswith(joiner):
+                text = text[len(joiner) :].lstrip()
+        return durations, text
+
     def _startsWithDate(self, text):
         """
         Test if C{text} starts with a date such as "May 1, 2026" or "5/1/2026".
@@ -1047,14 +1136,9 @@ class Calendar:
         # the source clock time.
         if modifier in ("vor", "há"):
             joiner = "und " if modifier == "vor" else "e "
-            while duration := self.ptc.CRE_UNITS.match(chunk2):
-                quantity = chunk2[: duration.start("units")]
-                sourceTime = self._buildTime(
-                    sourceTime, quantity, modifier, duration.group("units")
-                )
-                chunk2 = chunk2[duration.end() :].lstrip()
-                if chunk2.startswith(joiner):
-                    chunk2 = chunk2[len(joiner) :].lstrip()
+            durations, chunk2 = self._leadingDurations(chunk2, joiner)
+            for quantity, units in durations:
+                sourceTime = self._buildTime(sourceTime, quantity, modifier, units)
             return "%s %s" % (chunk1, chunk2), sourceTime
 
         if sourceTime is not None:
@@ -1070,6 +1154,22 @@ class Calendar:
             startHour = self.ptc.StartHour
             startMinute = 0
             startSecond = 0
+
+        durations = []
+        if modifier in ("last", "previous", "prev", "prior"):
+            durations, rest = self._leadingDurations(chunk2, "and ")
+            # "meetings last an hour" is not about the past, and "last 5
+            # minutes before noon" is counted from noon
+            if durations and (
+                durations[0][0] in ("", "a", "an") or self.ptc.CRE_MODIFIER.match(rest)
+            ):
+                durations = []
+            if len(durations) == 1:
+                # "last two days" is read as "last 2 days"
+                quantity, units = durations[0]
+                number = self._quantityToReal(quantity)
+                if number.is_integer():
+                    chunk2 = f"{int(number)} {units} {rest}".rstrip()
 
         # capture the units after the modifier and the remaining
         # string after the unit
@@ -1403,6 +1503,12 @@ class Calendar:
                 sourceTime = self.inc(start, year=offset * offsetByUnit).timetuple()
             ctx.updateAccuracy(ctx.ACU_YEAR)
 
+        elif durations:
+            # "last 5 hours", "last 1.5 days", "last 2 weeks at 5pm"
+            for quantity, units in durations:
+                sourceTime = self._buildTime(sourceTime, quantity, modifier, units)
+            chunk2 = rest
+
         else:
             # check if the remaining text is parsable and if so,
             # use it as the base time for the modifier source time
@@ -1420,9 +1526,7 @@ class Calendar:
                     t = self._endOfPeriod(unit, t, subctx, sourceTime)
                 elif subctx.hasDate:  # working with dates
                     u = unit.lower()
-                    if u in self.ptc.Months or any(
-                        u in names.split("|") for names in self.ptc.shortMonths
-                    ):
+                    if u in self.ptc.MonthOffsets:
                         # "before", "after", "from" and "prior" are relative to
                         # the date already set, so they must not move the year.
                         if modifier not in ("before", "after", "from", "prior"):
@@ -1839,7 +1943,12 @@ class Calendar:
             debug and logging.debug(
                 f"found (modifier) [{parseStr}][{chunk1}][{chunk2}]"
             )
-            s, sourceTime = self._evalModifier(parseStr, chunk1, chunk2, sourceTime)
+            try:
+                s, sourceTime = self._evalModifier(parseStr, chunk1, chunk2, sourceTime)
+            except OverflowError:
+                # "last 5000 years" is before year 1: leave the time as it is,
+                # as _buildTime() does, and go on with the text around it
+                s = "%s %s" % (chunk1, self.ptc.CRE_UNITS.sub("", chunk2, count=1))
 
         return s, sourceTime, bool(parseStr)
 
@@ -2856,6 +2965,14 @@ class Calendar:
                     ):
                         leftmost_match[0] = m.start("hours") + startpos
                         leftmost_match[1] = m.end("meridian") + startpos
+                        # the pattern stops after the "p" of "p.m."
+                        dotted = re.match(
+                            r"\.m\b\.?",
+                            orig_inputstring[leftmost_match[1] :],
+                            re.IGNORECASE,
+                        )
+                        if dotted is not None:
+                            leftmost_match[1] += dotted.end()
                         leftmost_match[2] = inputString[
                             leftmost_match[0] : leftmost_match[1]
                         ]
@@ -3186,6 +3303,9 @@ class Constants:
 
         if self.locale is not None:
 
+            def _stripTrailingPeriod(item):
+                return item.rstrip(".")
+
             def _getLocaleDataAdjusted(localeData):
                 """
                 If localeData is defined as ["mon|mnd", 'tu|tues'...] then this
@@ -3193,10 +3313,11 @@ class Constants:
                 """
                 adjusted = []
                 for d in localeData:
-                    if "|" in d:
-                        adjusted += d.split("|")
-                    else:
-                        adjusted.append(d)
+                    parts = d.split("|") if "|" in d else [d]
+                    for part in parts:
+                        part = _stripTrailingPeriod(part)
+                        if part and part not in adjusted:
+                            adjusted.append(part)
                 return adjusted
 
             def re_join(g):
@@ -3213,10 +3334,9 @@ class Constants:
             self.locale.re_values["days"] = re_join(wds)
             self.locale.re_values["shortdays"] = re_join(swds)
             self.locale.re_values["dayoffsets"] = re_join(self.locale.dayOffsets)
-            # longest first, so "twenty five" is not read as "twenty"
-            self.locale.re_values["numbers"] = re_join(
-                sorted(self.locale.numbers, key=len, reverse=True)
-            )
+            # shared prefixes are merged and the longer word is tried first,
+            # so "twenty five" is not read as "twenty"
+            self.locale.re_values["numbers"] = _re_alternation(self.locale.numbers)
             self.locale.re_values["ordinals"] = re_join(self.locale.ordinals).replace(
                 r"\ ", r"\s"
             )
@@ -3247,11 +3367,11 @@ class Constants:
             def _buildOffsets(offsetDict, localeData, indexStart):
                 o = indexStart
                 for key in localeData:
-                    if "|" in key:
-                        for k in key.split("|"):
+                    parts = key.split("|") if "|" in key else [key]
+                    for k in parts:
+                        k = _stripTrailingPeriod(k)
+                        if k:
                             offsetDict[k] = o
-                    else:
-                        offsetDict[key] = o
                     o += 1
 
             _buildOffsets(self.locale.WeekdayOffsets, self.locale.Weekdays, 0)
@@ -3299,7 +3419,7 @@ class Constants:
 
         self.RE_DATE3 = r"""(?P<date>
                                 (?:
-                                    (?:^|\s+|(?<=[(\[])|\b(?:{days}|{shortdays}),\s*)
+                                    (?:^|\s+|(?<=[(\[])|\b(?:{days}|{shortdays})\.?,\s*)
                                     (?P<day>
                                         [1-9]|[012]\d|3[01]
                                         |(?:{ordinals})(?=\s+of\s+(?:{months}|{shortmonths})\b)
@@ -3319,6 +3439,7 @@ class Constants:
                                     (?P<mthname>
                                         {months}|{shortmonths}
                                     )\b
+                                    (?:\.(?=,?\s+{yearprefix}\d))?
                                     # "July the 4th", but not "in July the 2nd week"
                                     (?:\s+the(?=\s+(?:[1-9]|[12]\d|3[01])(?:{daysuffix})\b
                                                 (?!\s+(?:{units})\b)))?
@@ -3564,7 +3685,9 @@ class Constants:
             )
 
         self.RE_RDATE = r"(\d+([%s]\d+)+)" % dateSeps
-        rangeMonth = r"\b(?:{months}|{shortmonths})\b".format(**self.locale.re_values)
+        rangeMonth = r"\b(?:{months}|{shortmonths})\b\.?".format(
+            **self.locale.re_values
+        )
         rangeDay = r"\b(?:0?[1-9]|[12]\d|3[01])(?:{daysuffix})?\b".format(
             **self.locale.re_values
         )

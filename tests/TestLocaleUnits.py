@@ -44,6 +44,32 @@ def test_every_locale_defines_all_units(locale):
 
 
 @pytest.mark.parametrize("locale", pdt_locales.locales)
+def test_every_short_unit_is_a_unit(locale):
+    ptc = pdt.Constants(locale, usePyICU=False)
+    units = {name for names in ptc.locale.units.values() for name in names}
+
+    assert set(ptc.locale.re_values["qunits"].split("|")) <= units
+
+
+@pytest.mark.parametrize(
+    "locale, text",
+    [
+        ("fr_FR", "ouvert de 10 a 12"),
+        ("fr_FR", "J'en ai 3 a vendre"),
+        ("pt_BR", "2 w"),
+        ("pt_BR", "2 y"),
+    ],
+)
+def test_number_before_a_single_letter(locale, text):
+    calendar = pdt.Calendar(pdt.Constants(locale, usePyICU=False))
+
+    result, context = calendar.parseDT(text, SOURCE)
+    assert result == SOURCE
+    assert not context.hasDateOrTime
+    assert calendar.nlp(text, SOURCE) is None
+
+
+@pytest.mark.parametrize("locale", pdt_locales.locales)
 @pytest.mark.parametrize("phrase", PHRASES)
 def test_modifier_phrases_do_not_raise(locale, phrase):
     calendar = pdt.Calendar(pdt.Constants(locale, usePyICU=False))

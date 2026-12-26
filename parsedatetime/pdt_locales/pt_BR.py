@@ -77,6 +77,7 @@ re_values = re_values.copy()
 re_values.update(
     {
         "dayofmonth": "of|de",
+        "qunits": "h|m|s|d",
         "yearprefix": r"(?(mthname)(?:de\s+(?=\d{4}\b))?)",
     }
 )
