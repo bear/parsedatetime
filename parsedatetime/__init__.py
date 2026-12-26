@@ -1839,7 +1839,12 @@ class Calendar:
             debug and logging.debug(
                 f"found (modifier) [{parseStr}][{chunk1}][{chunk2}]"
             )
-            s, sourceTime = self._evalModifier(parseStr, chunk1, chunk2, sourceTime)
+            try:
+                s, sourceTime = self._evalModifier(parseStr, chunk1, chunk2, sourceTime)
+            except OverflowError:
+                # "last 5000 years" is before year 1: leave the time as it is,
+                # as _buildTime() does, and go on with the text around it
+                s = "%s %s" % (chunk1, self.ptc.CRE_UNITS.sub("", chunk2, count=1))
 
         return s, sourceTime, bool(parseStr)
 
