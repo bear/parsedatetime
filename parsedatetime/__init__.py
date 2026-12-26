@@ -3012,7 +3012,7 @@ class Constants(object):
         # when the day is absent from the string
         self.RE_DATE3 = r'''(?P<date>
                                 (?:
-                                    (?:^|\s+|\b(?:{days}|{shortdays}),\s*)
+                                    (?:^|\s+|(?<=[(\[])|\b(?:{days}|{shortdays}),\s*)
                                     (?P<day>
                                         [1-9]|[012]\d|3[01]
                                         |(?:{ordinals})(?=\s+of\s+(?:{months}|{shortmonths})\b)
@@ -3027,7 +3027,7 @@ class Constants(object):
                                     # The first hyphen must follow a digit and be followed by a month name, a
                                     # hyphen and a year, so "dec 25-jan 5" and "3-may be late" are unchanged;
                                     # the second must follow a letter.
-                                    (?:^|\s+|(?(day)(?<=\d)-(?=(?:{months}|{shortmonths})
+                                    (?:^|\s+|(?<=[(\[])|(?(day)(?<=\d)-(?=(?:{months}|{shortmonths})
                                             -\d\d(?:\d\d|)\b(?!\s*{notdatesep}(?:{timecomponents})))|$-^))
                                     (?P<mthname>
                                         {months}|{shortmonths}
