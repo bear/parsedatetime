@@ -212,6 +212,43 @@
     from the source time, where they counted forward or were not read, and
     "in 2 Tagen", "1 Woche" and "nach 3 Tagen" are now read too (#280, #426,
     thanks to @leofratu).
+    Tests that read the real clock now use a fixed source time, so the suite
+    gives the same result on any date and in any time zone (#385, #430, thanks
+    to @seagrady22).
+    "2 days before Friday, May 1, 2026" and other offsets before a weekday that
+    is part of a written date apply to that date, where the offset was lost
+    (#431, thanks to @juno-kyojin).
+    nlp() no longer reads numbers as times in locales without am/pm: French
+    "J'ai 5 chats et 12 chiens" and German "Wir treffen uns 5 am Bahnhof" give
+    no false matches. English times such as "5:45am" no longer match in those
+    locales (#432, thanks to @cosmoh8sgrass).
+    "July the 4th" and "March the 3rd, 2030" are read as dates, where "July the
+    4th" gave 1 July and a year after it was read as a time (#434, thanks to
+    @ardazeybek-dev).
+    "nächster Montag" and "letzter Freitag" (German, Dutch, French and Russian
+    "next" and "last" before a weekday) pick the right week. "3 dagen geleden"
+    and "há 3 dias" count back, "5 de enero de 2027" is one date in Spanish and
+    Portuguese, and "an hour and a half ago" works for any unit. Modifiers that
+    write a number use the locale's decimal mark (#435, thanks to @FullerPing).
+    Dates with a month name right after "(" or "[", such as "(December 5)", are
+    read as dates. A bracketed "(may)" is read as the month, as "may" is
+    without brackets (#436, thanks to @tm-droid).
+    BEHAVIOR CHANGE: parseDT() raises ValueError for a UTC offset with minutes
+    above 59, such as "+00:60", where it was read as +01:00 (#437, thanks to
+    @leofratu).
+    Date ranges across New Year infer the missing year: "dec 28 - jan 5, 2028"
+    is December 2027 to January 2028, where the start came after the end (#438,
+    thanks to @leofratu).
+    BEHAVIOR CHANGE: parseDT() converts a time followed by UTC, GMT or Z, such
+    as "18:00 UTC" or "18:00Z", to the requested zone, and returns a
+    timezone-aware datetime for that text even when no tzinfo is passed, where
+    it returned a naive one. "18:00Z" was read as midnight. Times with am/pm
+    and text after the zone name are not converted yet (#281, #439, #442,
+    thanks to @leofratu).
+    German "gestern um 17" and "morgen um 5" keep the hour (#279, #440, thanks
+    to @leofratu).
+    parseDT() accepts a datetime.time as the source time, as its docstring says
+    (#441, thanks to @leofratu).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for
