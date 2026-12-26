@@ -240,11 +240,15 @@
     is December 2027 to January 2028, where the start came after the end (#438,
     thanks to @leofratu).
     BEHAVIOR CHANGE: parseDT() converts a time followed by UTC, GMT or Z, such
-    as "18:00 UTC" or "18:00Z", to the requested zone, and returns a
-    timezone-aware datetime for that text even when no tzinfo is passed, where
-    it returned a naive one. "18:00Z" was read as midnight. Times with am/pm
-    and text after the zone name are not converted yet (#281, #439, #442,
-    thanks to @leofratu).
+    as "18:00 UTC", "6pm UTC", "18:00Z" or "2022-03-03T18:00 UTC", to the
+    requested zone, and returns a timezone-aware datetime for that text even
+    when no tzinfo is passed, where it returned a naive one. Words after the
+    zone name, such as "18:00 UTC tomorrow", are kept. "18:00Z" was read as
+    midnight (#281, #439, #442, #446, thanks to @leofratu).
+    BEHAVIOR CHANGE: evalRanges() returns the source time as both endpoints when
+    the text holds no range, where it returned the machine's current time. A
+    sourceTime that parse() would reject now raises the same error here (#443,
+    #449, thanks to @TuanChill).
     German "gestern um 17" and "morgen um 5" keep the hour (#279, #440, thanks
     to @leofratu).
     parseDT() accepts a datetime.time as the source time, as its docstring says
