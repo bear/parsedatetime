@@ -2059,7 +2059,9 @@ class Calendar:
         parseStr = None
         chunk1 = chunk2 = ""
 
-        m = self.ptc.CRE_DATE3.search(s)
+        # CRE_DATE3 only matches around a month name, so skip it (and its
+        # slow whitespace handling) when there is none
+        m = self.ptc.CRE_DATE3.search(s) if self.ptc.CRE_MONTHNAME.search(s) else None
         # NO LONGER NEEDED, THE REGEXP HANDLED MTHNAME NOW
         # for match in self.ptc.CRE_DATE3.finditer(s):
         # to prevent "HH:MM(:SS) time strings" expressions from
@@ -2817,6 +2819,7 @@ class Calendar:
         inputString = re.sub(r'(\s|^)(\'|")(\w)', r"\1 \3", inputString)
 
         startpos = 0  # the start position in the inputString during the loop
+        hasMonth = True  # false once no month name is left in the text
 
         # list of lists in format:
         # [startpos, endpos, matchedstring, flags, type]
@@ -2884,7 +2887,10 @@ class Calendar:
                             leftmost_match[0] = leftmost_match[0] - 1
                             leftmost_match[2] = "-" + leftmost_match[2]
 
-            m = self.ptc.CRE_DATE3.search(inputString[startpos:])
+            # CRE_DATE3 only matches around a month name: once the rest of the
+            # text has none, it cannot match again
+            hasMonth = hasMonth and self.ptc.CRE_MONTHNAME.search(inputString, startpos)
+            m = self.ptc.CRE_DATE3.search(inputString[startpos:]) if hasMonth else None
             # NO LONGER NEEDED, THE REGEXP HANDLED MTHNAME NOW
             # for match in self.ptc.CRE_DATE3.finditer(inputString[startpos:]):
             # to prevent "HH:MM(:SS) time strings" expressions from
@@ -3417,6 +3423,11 @@ class Constants:
         self.locale.re_values.setdefault("dayofmonth", "of")
         self.locale.re_values.setdefault("yearprefix", "")
 
+        # the month name CRE_DATE3 needs, used to skip it when there is none
+        self.RE_MONTHNAME = r"(?:{months}|{shortmonths})\b".format(
+            **self.locale.re_values
+        )
+
         self.RE_DATE3 = r"""(?P<date>
                                 (?:
                                     (?:^|\s+|(?<=[(\[])|\b(?:{days}|{shortdays})\.?,\s*)
@@ -3757,6 +3768,7 @@ class Constants:
             "CRE_DATE": self.RE_DATE,
             "CRE_DATE2": self.RE_DATE2,
             "CRE_DATE3": self.RE_DATE3,
+            "CRE_MONTHNAME": self.RE_MONTHNAME,
             "CRE_DAYOFMONTH": self.RE_DAYOFMONTH,
             "CRE_DATE4": self.RE_DATE4,
             "CRE_MONTH": self.RE_MONTH,

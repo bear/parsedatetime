@@ -54,7 +54,6 @@ class test(unittest.TestCase):
             % (method.__name__, fast, small, slow, large, ratio),
         )
 
-    @unittest.expectedFailure
     def testNlpWhitespaceRun(self):
         self.assertScalesLinearly(self.cal.nlp, lambda n: "a" + " " * n + "b", 250)
 
@@ -62,7 +61,6 @@ class test(unittest.TestCase):
     def testNlpWhitespaceRunBeforeMonth(self):
         self.assertScalesLinearly(self.cal.nlp, lambda n: "a" + " " * n + "b june", 250)
 
-    @unittest.expectedFailure
     def testParseWhitespaceRun(self):
         self.assertScalesLinearly(self.cal.parse, lambda n: "a" + " " * n + "b", 200)
 
