@@ -46,3 +46,28 @@ def test_default_source_time_without_tzinfo_is_local():
     before = datetime.now().replace(microsecond=0) - timedelta(seconds=1)
     result, _ = Calendar().parseDT("now")
     assert before <= result <= datetime.now()
+
+
+@pytest.mark.parametrize("text", [
+    "2022-03-03 18:00 UTC",
+    "2022-03-03 18:00 gmt",
+    "2022-03-03 18:00Z",
+    "2022-03-03 18:00:00 Z",
+])
+def test_written_utc_time(text):
+    result, _ = Calendar().parseDT(text)
+    assert result == datetime(2022, 3, 3, 18, tzinfo=timezone.utc)
+
+
+def test_relative_date_with_utc_time_converts_to_requested_zone():
+    zone = timezone(timedelta(hours=9))
+    result, flag = Calendar().parseDT("next tuesday 18:00 UTC", datetime(2022, 3, 23), zone, version=1)
+    assert result == datetime(2022, 3, 30, 3, tzinfo=zone)
+    assert result.tzinfo == zone
+    assert flag == 3
+
+
+@pytest.mark.parametrize("text", ["2022-03-03 UTC", "18:00 EST", "18:00 UTC+2", "in 2 hours UTC", "25:80 UTC"])
+def test_no_implicit_zone_without_a_clock_and_utc_suffix(text):
+    result, _ = Calendar().parseDT(text)
+    assert result.tzinfo is None

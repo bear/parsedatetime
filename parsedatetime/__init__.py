@@ -2088,12 +2088,27 @@ class Calendar(object):
 
         return s, sourceTime, bool(parseStr)
 
+    def _utcClockText(self, text):
+        """Strip a UTC suffix only when it follows a clock time."""
+        suffix = re.search(r'(?:\s(?:utc|gmt)|z)$', text, re.IGNORECASE)
+        if not suffix:
+            return None
+        clock = text[:suffix.start()].rstrip()
+        for match in self.ptc.CRE_TIMEHMS.finditer(clock.lower()):
+            if match.end() != len(clock) or not match.group('tsep') or match.group().startswith('-'):
+                continue
+            hour, minute, second = _extract_time(match)
+            if (hour < 24 and minute < 60 and second < 60) or (hour, minute, second) == (24, 0, 0):
+                return clock
+        return None
+
     def parseDT(self, datetimeString, sourceTime=None,
                 tzinfo=None, version=None):
         """
         C{datetimeString} is as C{.parse}, C{sourceTime} has the same semantic
         meaning as C{.parse}, but now also accepts datetime objects.  C{tzinfo}
-        accepts a tzinfo object.  It is advisable to use pytz.
+        accepts a tzinfo object. A clock time such as 18:00 followed by UTC,
+        GMT or Z is converted from UTC to C{tzinfo} if supplied.
 
 
         @type  datetimeString: string
@@ -2119,8 +2134,16 @@ class Calendar(object):
         sourceTime = getattr(sourceTime, 'timetuple', (lambda: sourceTime))()
         # parse() falls back to the local time of the machine, which is wrong
         # once the result is labelled with tzinfo.
-        if not sourceTime and tzinfo is not None:
-            sourceTime = datetime.datetime.now(tzinfo).timetuple()
+        text = datetimeString.strip()
+        offset = _w3dtf_offset(_w3dtf_match(text))
+        if offset is None:
+            clock = self._utcClockText(text)
+            if clock is not None:
+                datetimeString = clock
+                offset = 0
+        sourceZone = datetime.timezone.utc if offset == 0 else tzinfo
+        if not sourceTime and sourceZone is not None:
+            sourceTime = datetime.datetime.now(sourceZone).timetuple()
         # You REALLY SHOULD be using pytz.  Using localize if available,
         # hacking if not.  Note, None is a valid tzinfo object in the case of
         # the ugly hack.
@@ -2129,10 +2152,6 @@ class Calendar(object):
             'localize',
             (lambda dt: dt.replace(tzinfo=tzinfo)),  # ugly hack is ugly :(
         )
-
-        # A whole ISO 8601 date and time with a zone designator, such as
-        # "2020-12-13T15:45:25+01:00", carries its own offset.
-        offset = _w3dtf_offset(_w3dtf_match(datetimeString.strip()))
 
         # Punt
         time_struct, ret_code = self.parse(
