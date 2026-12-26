@@ -1869,7 +1869,9 @@ class Calendar:
         """
         Write a duration such as "an hour and a half" as "1.5 hour".
         """
-        if not self.ptc.RE_ANDAHALF:
+        # CRE_HALFDURATION ends with the "and a half" text, so look for that
+        # first
+        if not self.ptc.RE_ANDAHALF or not self.ptc.CRE_ANDAHALF.search(s):
             return s
 
         def asDecimal(m):
@@ -3773,6 +3775,7 @@ class Constants:
             "CRE_UNITS": self.RE_UNITS,
             "CRE_UNITS_ONLY": self.RE_UNITS_ONLY,
             "CRE_HALFDURATION": self.RE_HALFDURATION,
+            "CRE_ANDAHALF": self.locale.re_values.get("andahalf") or "",
             "CRE_QUNITS": self.RE_QUNITS,
             "CRE_QTY_JOINED": self.RE_QTY_JOINED,
             "CRE_MODIFIER": self.RE_MODIFIER,
