@@ -1,4 +1,7 @@
 26 Dec 2026 - bear
+    Start 2.9 development (version 2.9.dev0)
+
+26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
     BREAKING: Python 3.9 (end of life) is no longer supported; parsedatetime
     2.8 requires Python 3.10 or later.
