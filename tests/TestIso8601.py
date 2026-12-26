@@ -57,6 +57,7 @@ def test_flag_style_result_is_a_date_and_time():
     ('2020-12-13T15:45:25+01:00', offset(1)),
     ('2020-12-13T15:45:25-0500', offset(-5)),
     ('2020-12-13T15:45:25+05:30', offset(5, 30)),
+    ('2020-12-13T15:45:25-00:59', offset(0, -59)),
     ('2020-12-13T15:45:25+01', offset(1)),
     ('2020-12-13T15:45:25.123Z', timezone.utc),
 ])
@@ -64,6 +65,12 @@ def test_parseDT_uses_the_offset_in_the_string(text, expected_offset):
     result, _ = calendar().parseDT(text, REFERENCE)
     assert result == WRITTEN.replace(tzinfo=expected_offset)
     assert result.utcoffset() == expected_offset.utcoffset(None)
+
+
+@pytest.mark.parametrize('zone', ['+00:60', '-0160', '+02:99'])
+def test_parseDT_rejects_invalid_offset_minutes(zone):
+    with pytest.raises(ValueError, match='offset minutes'):
+        calendar().parseDT('2020-12-13T15:45:25' + zone, REFERENCE)
 
 
 def test_parseDT_converts_to_the_given_tzinfo():

@@ -156,11 +156,9 @@ def __closure_parse_date_w3dtf():
         if tzd.upper() == 'Z':
             return 0
         hours = int(m.group('tzdhours'))
-        minutes = m.group('tzdminutes')
-        if minutes:
-            minutes = int(minutes)
-        else:
-            minutes = 0
+        minutes = int(m.group('tzdminutes') or 0)
+        if minutes >= 60:
+            raise ValueError(f'UTC offset minutes must be in 00..59: {tzd}')
         offset = (hours * 60 + minutes) * 60
         if tzd[0] == '+':
             return -offset
