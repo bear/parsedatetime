@@ -19,6 +19,7 @@ def ranges(text):
     "text",
     [
         "jan 5 - 8, 2028",
+        "01/05 - 01/08/2028",
         "jan 5-8 2028",
         "january 5th - 8th, 2028",
     ],
@@ -43,6 +44,8 @@ def test_time_after_the_range():
     "text",
     [
         "dec 28 - jan 5, 2028",
+        "12/28 - 1/5/2028",
+        "12/28/27 - 1/5",
         "dec 28, 2027 - jan 5",
         "28 december - 5 january 2028",
     ],
@@ -59,5 +62,19 @@ def test_infer_year_before_validating_leap_day():
     assert ranges("feb 29 - jan 2, 2029") == (
         datetime(2028, 2, 29, 14, 30, 15),
         datetime(2029, 1, 2, 14, 30, 15),
+        1,
+    )
+
+
+def test_numeric_range_leap_day_with_day_first_dates():
+    cal = pdt.Calendar(pdt.Constants("en_AU", usePyICU=False))
+    start, end, flag = cal.evalRanges("29/02 - 02/01/2029", SOURCE.timetuple())
+    assert (start[:3], end[:3], flag) == ((2028, 2, 29), (2029, 1, 2), 1)
+
+
+def test_numeric_range_keeps_two_explicit_years():
+    assert ranges("12/28/2024 - 1/5/2028") == (
+        datetime(2024, 12, 28, 14, 30, 15),
+        datetime(2028, 1, 5, 14, 30, 15),
         1,
     )

@@ -710,6 +710,39 @@ class Calendar:
             idx = 1 - idx
         return self.ptc.meridian[idx]
 
+    def _numericRangeDates(self, start, end, sourceTime):
+        """Supply the missing year in a range like "12/28 - 1/5/2028"."""
+        order = self.ptc.dp_order
+        if order[-1] != "y" or not all(
+            self.ptc.CRE_DATE.fullmatch(date) for date in (start, end)
+        ):
+            return start, end
+
+        left = self.ptc.CRE_DATE2.split(start)
+        right = self.ptc.CRE_DATE2.split(end)
+        if len(left) == 2 and len(right) == 3:
+            full, short, fields = end, start, left
+        elif len(left) == 3 and len(right) == 2:
+            full, short, fields = start, end, right
+        else:
+            return start, end
+
+        # Read the full date first so two-digit years use the usual epoch
+        # and a missing year is known before we validate February 29.
+        date, ctx = self.parse(full, sourceTime, VERSION_CONTEXT_STYLE)
+        if not ctx.dateWritten:
+            return start, end
+        month = int(fields[order.index("m")])
+        sep = self.ptc.CRE_DATE2.search(short).group()
+        if short == start:
+            year = date[0] - (month > date[1])
+            return f"{start}{sep}{year:04d}", end
+
+        year = date[0] + (month < date[1])
+        if year > datetime.MAXYEAR:
+            return start, end
+        return start, f"{end}{sep}{year:04d}"
+
     def _nextDay(self, sourceTime):
         """
         The same clock time one day later, unless that day is past the end of
@@ -796,8 +829,9 @@ class Calendar:
 
         elif rangeFlag == 4:
             m = re.search(self.ptc.rangeSep, parseStr)
-            startStr = parseStr[: m.start()]
-            endStr = parseStr[m.start() + 1 :]
+            startStr, endStr = self._numericRangeDates(
+                parseStr[: m.start()].strip(), parseStr[m.end() :].strip(), sourceTime
+            )
             retFlag = 1
 
         elif rangeFlag in (5, 8):
