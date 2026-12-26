@@ -1,0 +1,3 @@
+# Formatting-only commits. Use: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# ruff format of parsedatetime/ and tests/
+8f74d0704db99e7505a36879c60545f1741a4b17
