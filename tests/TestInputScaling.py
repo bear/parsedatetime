@@ -8,7 +8,8 @@ Each case times the same kind of text at two sizes, one four times the other.
 Linear growth gives a ratio near 4 and quadratic growth gives one near 16, so a
 ratio above RATIO_LIMIT means the cost is worse than linear. Comparing two
 timings from the same run is much less sensitive to a slow or busy machine than
-an absolute limit, and each size is timed twice, keeping the faster run.
+an absolute limit. The faster of several runs is kept: the small size is cheap
+and its timing decides the ratio, so it gets more runs than the large one.
 
 These inputs are quadratic today, so each test is marked as an expected
 failure. When the cost is fixed the test reports an unexpected success: remove
@@ -23,7 +24,11 @@ import parsedatetime as pdt
 from . import utils
 
 RATIO_LIMIT = 8
-ROUNDS = 2
+SMALL_ROUNDS = 5
+LARGE_ROUNDS = 2
+# only keeps the ratio finite: a larger floor hides quadratic growth on a fast
+# machine, where the small size takes just a few milliseconds
+MIN_SECONDS = 0.0005
 
 
 class test(unittest.TestCase):
@@ -31,9 +36,9 @@ class test(unittest.TestCase):
         self.cal = pdt.Calendar()
         self.start = utils.FIXED_NOW.timetuple()
 
-    def _best(self, method, text):
+    def _best(self, method, text, rounds):
         best = None
-        for _ in range(ROUNDS):
+        for _ in range(rounds):
             began = time.perf_counter()
             method(text, self.start)
             took = time.perf_counter() - began
@@ -43,10 +48,9 @@ class test(unittest.TestCase):
     def assertScalesLinearly(self, method, make, small):
         large = small * 4
         method(make(10), self.start)  # warm up: compile the patterns first
-        fast = self._best(method, make(small))
-        slow = self._best(method, make(large))
-        # a floor keeps timer noise on very fast runs from inflating the ratio
-        ratio = slow / max(fast, 0.005)
+        fast = self._best(method, make(small), SMALL_ROUNDS)
+        slow = self._best(method, make(large), LARGE_ROUNDS)
+        ratio = slow / max(fast, MIN_SECONDS)
         self.assertLess(
             ratio,
             RATIO_LIMIT,
