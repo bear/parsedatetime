@@ -94,7 +94,7 @@ def _extract_time(m):
     if not hours:
         return 0, 0, 0
     hours = int(hours)
-    minutes = int(m.group('minutes'))
+    minutes = int(m.group('minutes') or 0)
     seconds = m.group('seconds')
     if seconds:
         seconds = seconds.replace(',', '.').split('.', 1)[0]
@@ -644,6 +644,9 @@ class Calendar:
         Evaluate the C{datetimeString} text and determine if
         it represents a date or time range.
 
+        If no range is found, the start and the end are the C{sourceTime}, or
+        the current local time if none is given, and the flag is 0.
+
         @type  datetimeString: string
         @param datetimeString: datetime text to evaluate
         @type  sourceTime:     struct_time
@@ -756,8 +759,8 @@ class Calendar:
             retFlag = 1
 
         else:
-            # if range is not found
-            startDT = endDT = time.localtime()
+            # if range is not found, return the source time as parse() does
+            startDT = endDT = self.parse('', sourceTime)[0]
 
         if retFlag:
             startDT, sctx = self.parse(startStr, sourceTime,
@@ -2127,17 +2130,32 @@ class Calendar:
         return s, sourceTime, bool(parseStr)
 
     def _utcClockText(self, text):
-        """Strip a UTC suffix only when it follows a clock time."""
-        suffix = re.search(r'(?:\s(?:utc|gmt)|z)$', text, re.IGNORECASE)
+        """Remove the zone after a clock, keeping any following date words."""
+        suffix = re.search(r'(?:\s(?:utc|gmt)|(?<=[\d\s])z)(?=$|[\s,.;])', text, re.IGNORECASE)
         if not suffix:
             return None
         clock = text[:suffix.start()].rstrip()
-        for match in self.ptc.CRE_TIMEHMS.finditer(clock.lower()):
-            if match.end() != len(clock) or not match.group('tsep') or match.group().startswith('-'):
-                continue
-            hour, minute, second = _extract_time(match)
-            if (hour < 24 and minute < 60 and second < 60) or (hour, minute, second) == (24, 0, 0):
-                return clock
+        iso = _w3dtf_match(clock)
+        if iso:
+            # Only rewrite a whole ISO timestamp, never a prefix of prose.
+            if suffix.end() != len(text) or iso.group('tzd'):
+                return None
+            clock = _w3dtf_as_text(clock)
+        patterns = [self.ptc.CRE_TIMEHMS]
+        if self.ptc.locale.usesMeridian:
+            patterns.append(self.ptc.CRE_TIMEHMS2)
+        for pattern in patterns:
+            for match in pattern.finditer(clock.lower()):
+                if match.end() != len(clock) or match.group().startswith('-'):
+                    continue
+                meridian = match.groupdict().get('meridian')
+                if not meridian and not match.group('tsep'):
+                    continue
+                hour, minute, second = _extract_time(match)
+                if meridian and not 1 <= hour <= 12:
+                    continue
+                if (hour < 24 and minute < 60 and second < 60) or (hour, minute, second) == (24, 0, 0):
+                    return clock + text[suffix.end():]
         return None
 
     def parseDT(self, datetimeString, sourceTime=None,
@@ -2146,7 +2164,8 @@ class Calendar:
         C{datetimeString} is as C{.parse}, C{sourceTime} has the same semantic
         meaning as C{.parse}, but now also accepts datetime objects.  C{tzinfo}
         accepts a tzinfo object. A clock time such as 18:00 followed by UTC,
-        GMT or Z is converted from UTC to C{tzinfo} if supplied.
+        GMT or Z is converted from UTC to C{tzinfo} if supplied. Otherwise
+        the result is a timezone-aware datetime in UTC.
 
 
         @type  datetimeString: string

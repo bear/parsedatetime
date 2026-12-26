@@ -17,7 +17,7 @@ def ranges(text):
 
 @pytest.mark.parametrize('text', ['3 - 5 apples', '2 - 4 people', '9:30 - 10 parts', '3a - 5 apples'])
 def test_word_starting_with_a_or_p_is_not_a_meridian(text):
-    assert ranges(text)[2] == 0
+    assert ranges(text) == (SOURCE, SOURCE, 0)
 
 
 def test_days_followed_by_a_time():
