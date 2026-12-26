@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Parsing must not write anything to stdout or stderr (a leftover debug print
 did in 2.7)

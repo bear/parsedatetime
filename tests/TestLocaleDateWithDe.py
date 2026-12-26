@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Spanish and Portuguese dates written with "de", as in "5 de enero de 2027"
 """

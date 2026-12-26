@@ -1,3 +1,6 @@
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 """Regression coverage for date metadata when parsing exact dates."""
 
 import datetime

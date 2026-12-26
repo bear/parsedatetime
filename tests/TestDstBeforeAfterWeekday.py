@@ -1,3 +1,6 @@
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 import time
 from datetime import datetime
 

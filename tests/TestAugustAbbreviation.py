@@ -1,3 +1,6 @@
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Test that "ago", short for "agosto", is read as August in Spanish and Portuguese
 """
