@@ -4,54 +4,82 @@
 from .base import *  # noqa
 
 # don't use an unicode string
-localeID = 'es'
-dateSep = ['/']
+localeID = "es"
+dateSep = ["/"]
 usesMeridian = False
 uses24 = True
-decimal_mark = ','
+decimal_mark = ","
 
 Weekdays = [
-    'lunes', 'martes', 'miércoles',
-    'jueves', 'viernes', 'sábado', 'domingo',
+    "lunes",
+    "martes",
+    "miércoles",
+    "jueves",
+    "viernes",
+    "sábado",
+    "domingo",
 ]
 shortWeekdays = [
-    'lun', 'mar', 'mié',
-    'jue', 'vie', 'sáb', 'dom',
+    "lun",
+    "mar",
+    "mié",
+    "jue",
+    "vie",
+    "sáb",
+    "dom",
 ]
 Months = [
-    'enero', 'febrero', 'marzo',
-    'abril', 'mayo', 'junio',
-    'julio', 'agosto', 'septiembre',
-    'octubre', 'noviembre', 'diciembre',
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
 ]
 shortMonths = [
-    'ene', 'feb', 'mar',
-    'abr', 'may', 'jun',
-    'jul', 'ago', 'sep',
-    'oct', 'nov', 'dic',
+    "ene",
+    "feb",
+    "mar",
+    "abr",
+    "may",
+    "jun",
+    "jul",
+    "ago",
+    "sep",
+    "oct",
+    "nov",
+    "dic",
 ]
 dateFormats = {
-    'full': "EEEE d' de 'MMMM' de 'yyyy",
-    'long': "d' de 'MMMM' de 'yyyy",
-    'medium': "dd-MMM-yy",
-    'short': "d/MM/yy",
+    "full": "EEEE d' de 'MMMM' de 'yyyy",
+    "long": "d' de 'MMMM' de 'yyyy",
+    "medium": "dd-MMM-yy",
+    "short": "d/MM/yy",
 }
 
 timeFormats = {
-    'full': "HH'H'mm' 'ss z",
-    'long': "HH:mm:ss z",
-    'medium': "HH:mm:ss",
-    'short': "HH:mm",
+    "full": "HH'H'mm' 'ss z",
+    "long": "HH:mm:ss z",
+    "medium": "HH:mm:ss",
+    "short": "HH:mm",
 }
 
-dp_order = ['d', 'm', 'y']
+dp_order = ["d", "m", "y"]
 
 # "ago" is short for "agosto" here, not the English modifier
-Modifiers = {k: v for k, v in Modifiers.items() if k != 'ago'}
+Modifiers = {k: v for k, v in Modifiers.items() if k != "ago"}
 
 # "5 de enero de 2027"
 re_values = re_values.copy()
-re_values.update({
-    'dayofmonth': 'of|de',
-    'yearprefix': r'(?(mthname)(?:(?:de|del)\s+(?=\d{4}\b))?)',
-})
+re_values.update(
+    {
+        "dayofmonth": "of|de",
+        "yearprefix": r"(?(mthname)(?:(?:de|del)\s+(?=\d{4}\b))?)",
+    }
+)

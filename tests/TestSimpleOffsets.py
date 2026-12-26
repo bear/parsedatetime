@@ -4,6 +4,7 @@
 """
 Test parsing of 'simple' offsets
 """
+
 import calendar
 import datetime
 import unittest
@@ -31,15 +32,23 @@ _tr = _truncateResult
 
 
 class test(unittest.TestCase):
-
     @utils.assertEqualWithComparator
     def assertExpectedResult(self, result, check, **kwargs):
         return utils.compareResultByTimeTuplesAndFlags(result, check, **kwargs)
 
     def setUp(self):
         self.cal = pdt.Calendar()
-        (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
+        (
+            self.yr,
+            self.mth,
+            self.dy,
+            self.hr,
+            self.mn,
+            self.sec,
+            self.wd,
+            self.yd,
+            self.isdst,
+        ) = utils.FIXED_NOW.timetuple()
 
     def testNow(self):
         s = utils.FIXED_NOW
@@ -48,8 +57,8 @@ class test(unittest.TestCase):
         target = s.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('now', start),
-            (target, pdtContext(pdtContext.ACU_NOW)))
+            self.cal.parse("now", start), (target, pdtContext(pdtContext.ACU_NOW))
+        )
 
     def testRightNow(self):
         s = utils.FIXED_NOW
@@ -58,8 +67,8 @@ class test(unittest.TestCase):
         target = s.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('right now', start),
-            (target, pdtContext(pdtContext.ACU_NOW)))
+            self.cal.parse("right now", start), (target, pdtContext(pdtContext.ACU_NOW))
+        )
 
     def testOffsetFromDayOfWeek(self):
         self.cal.ptc.StartTimeFromSourceTime = True
@@ -73,11 +82,13 @@ class test(unittest.TestCase):
         targetPlusOffset = tPlusOffset.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('Thursday', start), (target, pdtContext(pdtContext.ACU_DAY)))
+            self.cal.parse("Thursday", start), (target, pdtContext(pdtContext.ACU_DAY))
+        )
 
         self.assertExpectedResult(
-            self.cal.parse('one hour from Thursday', start),
-            (targetPlusOffset, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)))
+            self.cal.parse("one hour from Thursday", start),
+            (targetPlusOffset, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)),
+        )
 
     def testOffsetBeforeDayOfWeek(self):
         self.cal.ptc.StartTimeFromSourceTime = True
@@ -91,12 +102,13 @@ class test(unittest.TestCase):
         targetPlusOffset = tPlusOffset.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('Thursday', start),
-            (target, pdtContext(pdtContext.ACU_DAY)))
+            self.cal.parse("Thursday", start), (target, pdtContext(pdtContext.ACU_DAY))
+        )
 
         self.assertExpectedResult(
-            self.cal.parse('one hour before Thursday', start),
-            (targetPlusOffset, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)))
+            self.cal.parse("one hour before Thursday", start),
+            (targetPlusOffset, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)),
+        )
 
     def testMinutesFromNow(self):
         s = utils.FIXED_NOW
@@ -106,48 +118,57 @@ class test(unittest.TestCase):
         target = t.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('5 minutes from now', start),
-            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
+            self.cal.parse("5 minutes from now", start),
+            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('5 min from now', start),
-            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
+            self.cal.parse("5 min from now", start),
+            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('5m from now', start),
-            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
+            self.cal.parse("5m from now", start),
+            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('in 5 minutes', start),
-            (target, pdtContext(pdtContext.ACU_MIN)))
+            self.cal.parse("in 5 minutes", start),
+            (target, pdtContext(pdtContext.ACU_MIN)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('in 5 min', start),
-            (target, pdtContext(pdtContext.ACU_MIN)))
+            self.cal.parse("in 5 min", start), (target, pdtContext(pdtContext.ACU_MIN))
+        )
         self.assertExpectedResult(
-            self.cal.parse('5 minutes', start),
-            (target, pdtContext(pdtContext.ACU_MIN)))
+            self.cal.parse("5 minutes", start), (target, pdtContext(pdtContext.ACU_MIN))
+        )
         self.assertExpectedResult(
-            self.cal.parse('5 min', start),
-            (target, pdtContext(pdtContext.ACU_MIN)))
+            self.cal.parse("5 min", start), (target, pdtContext(pdtContext.ACU_MIN))
+        )
         self.assertExpectedResult(
-            self.cal.parse('5m', start),
-            (target, pdtContext(pdtContext.ACU_MIN)))
+            self.cal.parse("5m", start), (target, pdtContext(pdtContext.ACU_MIN))
+        )
 
         self.assertExpectedResult(
-            self.cal.parse('five minutes from now', start),
-            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
+            self.cal.parse("five minutes from now", start),
+            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('five min from now', start),
-            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
+            self.cal.parse("five min from now", start),
+            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('in five minutes', start),
-            (target, pdtContext(pdtContext.ACU_MIN)))
+            self.cal.parse("in five minutes", start),
+            (target, pdtContext(pdtContext.ACU_MIN)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('in five min', start),
-            (target, pdtContext(pdtContext.ACU_MIN)))
+            self.cal.parse("in five min", start),
+            (target, pdtContext(pdtContext.ACU_MIN)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('five minutes', start),
-            (target, pdtContext(pdtContext.ACU_MIN)))
+            self.cal.parse("five minutes", start),
+            (target, pdtContext(pdtContext.ACU_MIN)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('five min', start),
-            (target, pdtContext(pdtContext.ACU_MIN)))
+            self.cal.parse("five min", start), (target, pdtContext(pdtContext.ACU_MIN))
+        )
 
     def testMinutesBeforeNow(self):
         s = utils.FIXED_NOW
@@ -157,23 +178,29 @@ class test(unittest.TestCase):
         target = t.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('5 minutes before now', start),
-            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
+            self.cal.parse("5 minutes before now", start),
+            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('5 min before now', start),
-            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
+            self.cal.parse("5 min before now", start),
+            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('5m before now', start),
-            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
+            self.cal.parse("5m before now", start),
+            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('5 minutes ago', start),
-            (target, pdtContext(pdtContext.ACU_MIN)))
+            self.cal.parse("5 minutes ago", start),
+            (target, pdtContext(pdtContext.ACU_MIN)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('five minutes before now', start),
-            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
+            self.cal.parse("five minutes before now", start),
+            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('five min before now', start),
-            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
+            self.cal.parse("five min before now", start),
+            (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)),
+        )
 
     def testWeekFromNow(self):
         s = utils.FIXED_NOW
@@ -183,39 +210,48 @@ class test(unittest.TestCase):
         target = t.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('in 1 week', start),
-            (target, pdtContext(pdtContext.ACU_WEEK)))
+            self.cal.parse("in 1 week", start),
+            (target, pdtContext(pdtContext.ACU_WEEK)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('1 week from now', start),
-            (target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW)))
+            self.cal.parse("1 week from now", start),
+            (target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('in one week', start),
-            (target, pdtContext(pdtContext.ACU_WEEK)))
+            self.cal.parse("in one week", start),
+            (target, pdtContext(pdtContext.ACU_WEEK)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('one week from now', start),
-            (target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW)))
+            self.cal.parse("one week from now", start),
+            (target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('in a week', start),
-            (target, pdtContext(pdtContext.ACU_WEEK)))
+            self.cal.parse("in a week", start),
+            (target, pdtContext(pdtContext.ACU_WEEK)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('a week from now', start),
-            (target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW)))
+            self.cal.parse("a week from now", start),
+            (target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('in 7 days', start),
-            (target, pdtContext(pdtContext.ACU_DAY)))
+            self.cal.parse("in 7 days", start), (target, pdtContext(pdtContext.ACU_DAY))
+        )
         self.assertExpectedResult(
-            self.cal.parse('7 days from now', start),
-            (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_NOW)))
+            self.cal.parse("7 days from now", start),
+            (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_NOW)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('in seven days', start),
-            (target, pdtContext(pdtContext.ACU_DAY)))
+            self.cal.parse("in seven days", start),
+            (target, pdtContext(pdtContext.ACU_DAY)),
+        )
         self.assertExpectedResult(
-            self.cal.parse('seven days from now', start),
-            (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_NOW)))
-        self.assertEqual(_tr(self.cal.parse('next week', start),
-                             trunc_hours=True),
-                         _tr((target, pdtContext(pdtContext.ACU_WEEK)),
-                             trunc_hours=True))
+            self.cal.parse("seven days from now", start),
+            (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_NOW)),
+        )
+        self.assertEqual(
+            _tr(self.cal.parse("next week", start), trunc_hours=True),
+            _tr((target, pdtContext(pdtContext.ACU_WEEK)), trunc_hours=True),
+        )
 
     def testNextWeekDay(self):
         start = utils.FIXED_NOW
@@ -223,15 +259,21 @@ class test(unittest.TestCase):
         start = start.timetuple()
         target = target.timetuple()
 
-        self.assertExpectedResult(self.cal.parse('next friday', start),
-                                  (target, pdtContext(pdtContext.ACU_DAY)),
-                                  dateOnly=True)
-        self.assertExpectedResult(self.cal.parse('next friday?', start),
-                                  (target, pdtContext(pdtContext.ACU_DAY)),
-                                  dateOnly=True)
+        self.assertExpectedResult(
+            self.cal.parse("next friday", start),
+            (target, pdtContext(pdtContext.ACU_DAY)),
+            dateOnly=True,
+        )
+        self.assertExpectedResult(
+            self.cal.parse("next friday?", start),
+            (target, pdtContext(pdtContext.ACU_DAY)),
+            dateOnly=True,
+        )
         self.cal.ptc.StartTimeFromSourceTime = True
-        self.assertExpectedResult(self.cal.parse('next friday', start),
-                                  (target, pdtContext(pdtContext.ACU_DAY)))
+        self.assertExpectedResult(
+            self.cal.parse("next friday", start),
+            (target, pdtContext(pdtContext.ACU_DAY)),
+        )
 
     def testNextWeekDayWithTime(self):
         start = utils.FIXED_NOW
@@ -239,16 +281,22 @@ class test(unittest.TestCase):
         target = target.replace(hour=13, minute=0, second=0)
         target = target.timetuple()
 
-        self.assertExpectedResult(self.cal.parse('next friday at 1pm', start),
-                                  (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)))
-        self.assertExpectedResult(self.cal.parse('1pm next friday', start),
-                                  (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)))
+        self.assertExpectedResult(
+            self.cal.parse("next friday at 1pm", start),
+            (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)),
+        )
+        self.assertExpectedResult(
+            self.cal.parse("1pm next friday", start),
+            (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)),
+        )
 
         target = start + datetime.timedelta(days=4 - start.weekday())
         target = target.replace(hour=13, minute=0, second=0)
         target = target.timetuple()
-        self.assertExpectedResult(self.cal.parse('1pm this friday', start),
-                                  (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)))
+        self.assertExpectedResult(
+            self.cal.parse("1pm this friday", start),
+            (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)),
+        )
 
     def testWeekBeforeNow(self):
         s = utils.FIXED_NOW
@@ -257,24 +305,38 @@ class test(unittest.TestCase):
         start = s.timetuple()
         target = t.timetuple()
 
-        self.assertEqual(_tr(self.cal.parse('1 week before now', start)),
-                         _tr((target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW))))
-        self.assertEqual(_tr(self.cal.parse('one week before now', start)),
-                         _tr((target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW))))
-        self.assertEqual(_tr(self.cal.parse('a week before now', start)),
-                         _tr((target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW))))
-        self.assertEqual(_tr(self.cal.parse('7 days before now', start)),
-                         _tr((target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_NOW))))
-        self.assertEqual(_tr(self.cal.parse('seven days before now', start)),
-                         _tr((target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_NOW))))
-        self.assertEqual(_tr(self.cal.parse('1 week ago', start)),
-                         _tr((target, pdtContext(pdtContext.ACU_WEEK))))
-        self.assertEqual(_tr(self.cal.parse('a week ago', start)),
-                         _tr((target, pdtContext(pdtContext.ACU_WEEK))))
-        self.assertEqual(_tr(self.cal.parse('last week', start),
-                             trunc_hours=True),
-                         _tr((target, pdtContext(pdtContext.ACU_WEEK)),
-                             trunc_hours=True))
+        self.assertEqual(
+            _tr(self.cal.parse("1 week before now", start)),
+            _tr((target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW))),
+        )
+        self.assertEqual(
+            _tr(self.cal.parse("one week before now", start)),
+            _tr((target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW))),
+        )
+        self.assertEqual(
+            _tr(self.cal.parse("a week before now", start)),
+            _tr((target, pdtContext(pdtContext.ACU_WEEK | pdtContext.ACU_NOW))),
+        )
+        self.assertEqual(
+            _tr(self.cal.parse("7 days before now", start)),
+            _tr((target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_NOW))),
+        )
+        self.assertEqual(
+            _tr(self.cal.parse("seven days before now", start)),
+            _tr((target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_NOW))),
+        )
+        self.assertEqual(
+            _tr(self.cal.parse("1 week ago", start)),
+            _tr((target, pdtContext(pdtContext.ACU_WEEK))),
+        )
+        self.assertEqual(
+            _tr(self.cal.parse("a week ago", start)),
+            _tr((target, pdtContext(pdtContext.ACU_WEEK))),
+        )
+        self.assertEqual(
+            _tr(self.cal.parse("last week", start), trunc_hours=True),
+            _tr((target, pdtContext(pdtContext.ACU_WEEK)), trunc_hours=True),
+        )
 
     def _checkNextMonth(self, s):
         t = self.cal.inc(s, year=1)
@@ -282,10 +344,12 @@ class test(unittest.TestCase):
         start = s.timetuple()
         target = t.timetuple()
 
-        phrase = 'next %s %s' % (calendar.month_name[t.month], t.day)
+        phrase = "next %s %s" % (calendar.month_name[t.month], t.day)
 
-        self.assertEqual(_tr(self.cal.parse(phrase, start)),
-                         _tr((target, pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY))))
+        self.assertEqual(
+            _tr(self.cal.parse(phrase, start)),
+            _tr((target, pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY))),
+        )
 
     def testNextMonth(self):
         # A fixed date, so the result does not depend on the day the tests run
@@ -300,33 +364,35 @@ class test(unittest.TestCase):
 
     def testSpecials(self):
         s = utils.FIXED_NOW
-        t = datetime.datetime(
-            self.yr, self.mth, self.dy, 9, 0, 0) + datetime.timedelta(days=1)
+        t = datetime.datetime(self.yr, self.mth, self.dy, 9, 0, 0) + datetime.timedelta(
+            days=1
+        )
 
         start = s.timetuple()
         target = t.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('tomorrow', start),
-            (target, pdtContext(pdtContext.ACU_DAY)))
+            self.cal.parse("tomorrow", start), (target, pdtContext(pdtContext.ACU_DAY))
+        )
         self.assertExpectedResult(
-            self.cal.parse('next day', start),
-            (target, pdtContext(pdtContext.ACU_DAY)))
+            self.cal.parse("next day", start), (target, pdtContext(pdtContext.ACU_DAY))
+        )
 
-        t = datetime.datetime(
-            self.yr, self.mth, self.dy, 9, 0, 0) + datetime.timedelta(days=-1)
+        t = datetime.datetime(self.yr, self.mth, self.dy, 9, 0, 0) + datetime.timedelta(
+            days=-1
+        )
         target = t.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('yesterday', start),
-            (target, pdtContext(pdtContext.ACU_DAY)))
+            self.cal.parse("yesterday", start), (target, pdtContext(pdtContext.ACU_DAY))
+        )
 
         t = datetime.datetime(self.yr, self.mth, self.dy, 9, 0, 0)
         target = t.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('today', start),
-            (target, pdtContext(pdtContext.ACU_DAY)))
+            self.cal.parse("today", start), (target, pdtContext(pdtContext.ACU_DAY))
+        )
 
 
 if __name__ == "__main__":

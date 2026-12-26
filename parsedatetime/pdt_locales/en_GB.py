@@ -4,4 +4,4 @@
 from .en_AU import *  # noqa
 
 # don't use an unicode string
-localeID = 'en_GB'
+localeID = "en_GB"

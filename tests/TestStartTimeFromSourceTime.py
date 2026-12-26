@@ -5,6 +5,7 @@
 Test parsing of strings that are phrases with the
 ptc.StartTimeFromSourceTime flag set to True
 """
+
 import datetime
 import unittest
 
@@ -15,7 +16,6 @@ from . import utils
 
 
 class test(unittest.TestCase):
-
     @utils.assertEqualWithComparator
     def assertExpectedResult(self, result, check, **kwargs):
         return utils.compareResultByTimeTuplesAndFlags(result, check, **kwargs)
@@ -23,8 +23,17 @@ class test(unittest.TestCase):
     def setUp(self):
         self.cal = pdt.Calendar()
         self.cal.ptc.StartTimeFromSourceTime = True
-        (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
+        (
+            self.yr,
+            self.mth,
+            self.dy,
+            self.hr,
+            self.mn,
+            self.sec,
+            self.wd,
+            self.yd,
+            self.isdst,
+        ) = utils.FIXED_NOW.timetuple()
 
     def testEndOfPhrases(self):
         s = utils.FIXED_NOW
@@ -40,18 +49,18 @@ class test(unittest.TestCase):
         if mth > 12:
             mth = 1
             yr += 1
-        t = datetime.datetime(
-            yr, mth, 1, 13, 14, 15) + datetime.timedelta(days=-1)
+        t = datetime.datetime(yr, mth, 1, 13, 14, 15) + datetime.timedelta(days=-1)
 
         start = s.timetuple()
         target = t.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('eom', start),
-            (target, pdtContext(pdtContext.ACU_DAY)))
+            self.cal.parse("eom", start), (target, pdtContext(pdtContext.ACU_DAY))
+        )
         self.assertExpectedResult(
-            self.cal.parse('meeting eom', start),
-            (target, pdtContext(pdtContext.ACU_DAY)))
+            self.cal.parse("meeting eom", start),
+            (target, pdtContext(pdtContext.ACU_DAY)),
+        )
 
         s = utils.FIXED_NOW
 
@@ -64,8 +73,9 @@ class test(unittest.TestCase):
         target = t.timetuple()
 
         self.assertExpectedResult(
-            self.cal.parse('eoy', start),
-            (target, pdtContext(pdtContext.ACU_MONTH)))
+            self.cal.parse("eoy", start), (target, pdtContext(pdtContext.ACU_MONTH))
+        )
         self.assertExpectedResult(
-            self.cal.parse('meeting eoy', start),
-            (target, pdtContext(pdtContext.ACU_MONTH)))
+            self.cal.parse("meeting eoy", start),
+            (target, pdtContext(pdtContext.ACU_MONTH)),
+        )
