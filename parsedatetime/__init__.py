@@ -738,18 +738,22 @@ class Calendar(object):
             startStr = parseStr[:m.start()].strip()
             endStr = parseStr[m.start() + 1:].strip()
 
-            date = self.ptc.CRE_DATE3.search(endStr)
-            endYear = date.group('year')
+            endDate = self.ptc.CRE_DATE3.search(endStr)
+            endYear = endDate.group('year')
 
             # In "25 - 31 December", both days use the month on the right.
             if rangeFlag == 8:
-                startStr = f"{date.group('mthname')} {startStr}"
+                startStr = f"{endDate.group('mthname')} {startStr}"
 
-            # "Aug 21 - Sep 4, 2007" shares the explicit year on the right.
-            if endYear is not None:
-                date = self.ptc.CRE_DATE3.search(startStr)
-                if date.group('year') is None:
-                    startStr = startStr + ', ' + endYear
+            # Resolve a missing year before parse() validates either day.
+            startDate = self.ptc.CRE_DATE3.search(startStr)
+            startYear = startDate.group('year')
+            months = self.ptc.MonthOffsets
+            crossesYear = months[startDate.group('mthname')] > months[endDate.group('mthname')]
+            if endYear is not None and startYear is None:
+                startStr += f', {int(endYear) - crossesYear:04d}'
+            elif startYear is not None and endYear is None:
+                endStr += f', {int(startYear) + crossesYear:04d}'
 
             retFlag = 1
 
