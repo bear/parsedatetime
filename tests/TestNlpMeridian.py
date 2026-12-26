@@ -109,3 +109,24 @@ def test_meridian_locales_still_match_am_pm(locale):
         20,
         "at 5pm tomorrow",
     )
+
+
+@pytest.mark.parametrize(
+    "text, matched, expected",
+    [
+        ("Meet at 5 p.m.", "at 5 p.m.", datetime(2026, 4, 30, 17)),
+        ("Meet at 5 p.m. tomorrow", "at 5 p.m. tomorrow", datetime(2026, 5, 1, 17)),
+        (
+            "Meet at 5:30 P.M. on Friday.",
+            "at 5:30 P.M. on Friday",
+            datetime(2026, 5, 1, 17, 30),
+        ),
+        ("Open at 9 a.m., call us", "at 9 a.m.", datetime(2026, 4, 30, 9)),
+        ("Closed (11p.m.) today", "11p.m.", datetime(2026, 4, 30, 23)),
+        ("5 p.m tomorrow", "5 p.m tomorrow", datetime(2026, 5, 1, 17)),
+    ],
+)
+def test_dotted_meridian_is_part_of_the_match(text, matched, expected):
+    match = run_nlp("en_US", text)[0]
+    assert match[4] == matched == text[match[2] : match[3]]
+    assert match[0] == expected
