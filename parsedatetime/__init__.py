@@ -2048,12 +2048,13 @@ class Calendar:
 
                 # we need to check that anything following the parsed
                 # date is a time expression because it is often picked
-                # up as a valid year if the hour is 2 digits
+                # up as a valid year if the hour is 2 digits. A time before
+                # the date does not matter here.
                 fTime = False
                 # Without a meridian marker the pattern can match the day
                 # itself, cutting a date like "jeudi 17 février 2011" short.
                 mm = (
-                    self.ptc.CRE_TIMEHMS2.search(s)
+                    self.ptc.CRE_TIMEHMS2.search(s, mStart)
                     if self.ptc.locale.usesMeridian
                     else None
                 )
@@ -2064,7 +2065,7 @@ class Calendar:
                     fTime = True
                 else:
                     # "February 24th 12:00"
-                    mm = self.ptc.CRE_TIMEHMS.search(s)
+                    mm = self.ptc.CRE_TIMEHMS.search(s, mStart)
                     if mm is not None and mYear is None:
                         fTime = True
                 if fTime:
