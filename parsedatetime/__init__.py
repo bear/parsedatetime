@@ -40,6 +40,47 @@ pdtLocales = dict([(x, load_locale(x)) for x in _locales])
 # Universal Feedparser
 # Copyright (c) 2002-2006, Mark Pilgrim, All rights reserved.
 # Originally a def inside of _parse_date_w3dtf()
+def _re_alternation(words):
+    """Return a regex that matches any of C{words}, preferring the longest.
+
+    Words sharing a prefix are merged, so a long list such as "twenty one",
+    "twenty-one", "twenty two", ... compiles to a short pattern that is much
+    cheaper to search than one alternative per word.  At every point the
+    longer word is tried before the shorter one, as in a list sorted longest
+    first.
+    """
+    trie = {}
+    for word in words:
+        node = trie
+        for char in word:
+            node = node.setdefault(char, {})
+        node[""] = True  # a word ends here
+
+    def emit(node):
+        # letters that continue in exactly the same way share one character
+        # class, so "twenty one" and "twenty-one" need no second tail
+        tails = {}
+        for char, child in sorted(node.items()):
+            if char != "":
+                tails.setdefault(emit(child), []).append(char)
+        branches = [
+            (
+                re.escape(chars[0])
+                if len(chars) == 1
+                else "[" + "".join(re.escape(c) for c in chars) + "]"
+            )
+            + tail
+            for tail, chars in tails.items()
+        ]
+        if not branches:
+            return ""
+        body = branches[0] if len(branches) == 1 else "(?:" + "|".join(branches) + ")"
+        # a word that ends here and also continues: try the continuation first
+        return "(?:" + body + ")?" if "" in node else body
+
+    return emit(trie)
+
+
 def _extract_date(m):
     year = int(m.group("year"))
     if year < 100:
@@ -3212,10 +3253,9 @@ class Constants:
             self.locale.re_values["days"] = re_join(wds)
             self.locale.re_values["shortdays"] = re_join(swds)
             self.locale.re_values["dayoffsets"] = re_join(self.locale.dayOffsets)
-            # longest first, so "twenty five" is not read as "twenty"
-            self.locale.re_values["numbers"] = re_join(
-                sorted(self.locale.numbers, key=len, reverse=True)
-            )
+            # shared prefixes are merged and the longer word is tried first,
+            # so "twenty five" is not read as "twenty"
+            self.locale.re_values["numbers"] = _re_alternation(self.locale.numbers)
             self.locale.re_values["ordinals"] = re_join(self.locale.ordinals).replace(
                 r"\ ", r"\s"
             )
