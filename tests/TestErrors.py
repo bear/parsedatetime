@@ -94,6 +94,28 @@ class test(unittest.TestCase):
         self.assertExpectedResult(
             self.cal.parse("3700000 d", start), (start, pdtContext())
         )
+        for text in (
+            "last 5000 years",
+            "next 12345 years",
+            "last 54321 months",
+            "next 654321 weeks",
+            "next 3700000 days",
+        ):
+            with self.subTest(text=text):
+                self.assertExpectedResult(
+                    self.cal.parse(text, start), (start, pdtContext())
+                )
+
+        # the rest of the text is still read
+        self.assertExpectedResult(
+            self.cal.parse("5pm last 5000 years", start),
+            (s.replace(hour=17, minute=0).timetuple(), pdtContext(pdtContext.ACU_HOUR)),
+        )
+        matches = self.cal.nlp(
+            "It grew over the last 5000 years. Meet me tomorrow at 5pm", start
+        )
+        self.assertEqual(matches[-1][0], datetime.datetime(2024, 6, 13, 17))
+        self.assertEqual(matches[-1][4], "tomorrow at 5pm")
 
     def testInvalidDateText(self):
         start = datetime.datetime(2013, 6, 15, 12, 30).timetuple()
