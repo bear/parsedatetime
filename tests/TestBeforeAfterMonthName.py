@@ -23,6 +23,23 @@ class TestBeforeAfterMonthName(unittest.TestCase):
                 result, _ = self.cal.parseDT(source, self.ref)
                 self.assertEqual(result, expected)
 
+    def test_offset_from_date_with_weekday(self):
+        cases = {
+            '2 days before Friday, January 1, 2027': datetime.datetime(2026, 12, 30, 10),
+            '2 days after Fri Jan 1 2027': datetime.datetime(2027, 1, 3, 10),
+            '2 weeks from Friday, 1 January 2027': datetime.datetime(2027, 1, 15, 10),
+            '2 days before Friday, 1/1/2027': datetime.datetime(2026, 12, 30, 10),
+            '2 days before Friday, 2027-01-01': datetime.datetime(2026, 12, 30, 10),
+            '2 days before Friday, January 1': datetime.datetime(2026, 12, 30, 10),
+            '2 days before Friday, January 1, 2027 at 5pm': datetime.datetime(2026, 12, 30, 17),
+            '2 days after Friday 5pm': datetime.datetime(2026, 12, 27, 17),
+            'Friday, January 1, 2027': datetime.datetime(2027, 1, 1, 10),
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                result, _ = self.cal.parseDT(source, self.ref)
+                self.assertEqual(result, expected)
+
     def test_offset_from_yearless_month_name_date(self):
         cases = {
             '2 days before Jan 1': datetime.datetime(2026, 12, 30, 10),
