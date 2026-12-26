@@ -11,6 +11,10 @@ usesMeridian = False
 uses24 = True
 decimal_mark = ','
 
+# A final "um 5" means 05:00. Leave durations such as "um 5 Stunden" alone.
+clockHour = r'\bum\s+(?P<hour>[01]?\d|2[0-3])(?:\s+uhr)?(?=[.!?]?$)'
+clockHourFormat = '%s:00'
+
 Weekdays = [
     'montag', 'dienstag', 'mittwoch',
     'donnerstag', 'freitag', 'samstag', 'sonntag',
