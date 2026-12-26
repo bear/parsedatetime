@@ -1920,13 +1920,19 @@ class Calendar:
         parseStr = None
         chunk1 = chunk2 = ""
 
-        # "the day after tomorrow" is "the 1 day after tomorrow"
-        s = self.ptc.CRE_UNITS.sub(
-            lambda m: (
-                "1 " + m.group() if m.group("qty") == m.group("units") else m.group()
-            ),
-            s,
-        )
+        # "the day after tomorrow" is "the 1 day after tomorrow". Only the
+        # "no number" case of CRE_UNITS changes anything, and it needs the
+        # words "before" or "after", so skip the search without them
+        lowered = s.lower()
+        if "before" in lowered or "after" in lowered:
+            s = self.ptc.CRE_UNITS.sub(
+                lambda m: (
+                    "1 " + m.group()
+                    if m.group("qty") == m.group("units")
+                    else m.group()
+                ),
+                s,
+            )
 
         # Modifier like next/prev/from/after/prior..
         m = self.ptc.CRE_MODIFIER.search(s)
