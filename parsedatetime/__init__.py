@@ -647,6 +647,9 @@ class Calendar(object):
         Evaluate the C{datetimeString} text and determine if
         it represents a date or time range.
 
+        If no range is found, the start and the end are the C{sourceTime}, or
+        the current local time if none is given, and the flag is 0.
+
         @type  datetimeString: string
         @param datetimeString: datetime text to evaluate
         @type  sourceTime:     struct_time
@@ -759,8 +762,8 @@ class Calendar(object):
             retFlag = 1
 
         else:
-            # if range is not found
-            startDT = endDT = time.localtime()
+            # if range is not found, return the source time as parse() does
+            startDT = endDT = self.parse('', sourceTime)[0]
 
         if retFlag:
             startDT, sctx = self.parse(startStr, sourceTime,
