@@ -26,7 +26,7 @@ from .warns import pdt20DeprecationWarning
 
 __author__ = "Mike Taylor"
 __email__ = "bear@bear.im"
-__version__ = "2.8.dev0"
+__version__ = "2.8"
 __url__ = "https://github.com/bear/parsedatetime"
 __download_url__ = "https://pypi.python.org/pypi/parsedatetime"
 __description__ = "Parse human-readable date/time text."
