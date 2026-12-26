@@ -41,6 +41,18 @@ class test(unittest.TestCase):
                 result, _ = self.cal.parseDT(phrase, start)
                 self.assertEqual(result, expected)
 
+    def testHourAfterUm(self):
+        start = datetime.datetime(2026, 12, 23, 10, 15)
+        for phrase, expected in [
+                ('gestern um 5', datetime.datetime(2026, 12, 22, 5)),
+                ('gestern um 17', datetime.datetime(2026, 12, 22, 17)),
+                ('um 0 Uhr', datetime.datetime(2026, 12, 23, 0)),
+                ('um 17:30', datetime.datetime(2026, 12, 23, 17, 30)),
+                ('um 5 Stunden', datetime.datetime(2026, 12, 23, 15, 15))]:
+            with self.subTest(phrase=phrase):
+                result, _ = self.cal.parseDT(phrase, start)
+                self.assertEqual(result, expected)
+
     def testTimes(self):
         start = datetime.datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec).timetuple()

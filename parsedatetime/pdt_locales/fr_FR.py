@@ -13,6 +13,7 @@ uses24 = True
 # "10h" is a time of day, unless the words around it make it a length of
 # time, as in "dans 3h", "il y a 2h", "1j 2h" or "3h plus tard"
 clockHour = r'(?<![\w.,])(?P<hour>[01]?\d|2[0-3])\s?h\b'
+clockHourFormat = '%sh00'
 # "et", a comma or "puis" carries a duration on to the next hour
 _next = r'\s*(?:(?:,|\bet\b|\bpuis\b)\s*)+'
 hourDurationBefore = (

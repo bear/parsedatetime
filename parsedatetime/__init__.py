@@ -1587,7 +1587,7 @@ class Calendar(object):
 
     def _clockHoursAsTimes(self, s):
         """
-        Write a time of day given as an hour alone ("10h") as "10h00", for
+        Add minutes to a time given as an hour alone ("10h", "um 10") for
         locales that define C{clockHour}. Lengths of time are left as they are.
         """
         pattern = getattr(self.ptc.locale, 'clockHour', None)
@@ -1595,10 +1595,11 @@ class Calendar(object):
             return s
 
         def asTime(m):
-            if re.search(self.ptc.locale.hourDurationBefore, s[:m.start()]) or \
-                    re.match(self.ptc.locale.hourDurationAfter, s[m.end():]):
+            before = getattr(self.ptc.locale, 'hourDurationBefore', None)
+            after = getattr(self.ptc.locale, 'hourDurationAfter', None)
+            if (before and re.search(before, s[:m.start()])) or (after and re.match(after, s[m.end():])):
                 return m.group()
-            return '%sh00' % m.group('hour')
+            return self.ptc.locale.clockHourFormat % m.group('hour')
 
         return re.sub(pattern, asTime, s)
 
