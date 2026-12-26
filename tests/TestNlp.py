@@ -4,6 +4,7 @@
 """
 Test parsing of strings that are phrases
 """
+
 import datetime
 import unittest
 
@@ -14,7 +15,6 @@ from . import utils
 
 
 class test(unittest.TestCase):
-
     # a special compare function for nlp returned data
 
     @utils.assertEqualWithComparator
@@ -25,8 +25,9 @@ class test(unittest.TestCase):
         if target is None and value is None:
             return True
 
-        if (target is None and value is not None) or \
-                (target is not None and value is None):
+        if (target is None and value is not None) or (
+            target is not None and value is None
+        ):
             return False
 
         if len(target) != len(value):
@@ -36,11 +37,13 @@ class test(unittest.TestCase):
             target_date = target[i][0]
             value_date = value[i][0]
 
-            if target_date.year != value_date.year or \
-                    target_date.month != value_date.month or \
-                    target_date.day != value_date.day or \
-                    target_date.hour != value_date.hour or \
-                    target_date.minute != value_date.minute:
+            if (
+                target_date.year != value_date.year
+                or target_date.month != value_date.month
+                or target_date.day != value_date.day
+                or target_date.hour != value_date.hour
+                or target_date.minute != value_date.minute
+            ):
                 return False
             if target[i][1] != value[i][1]:
                 return False
@@ -55,8 +58,17 @@ class test(unittest.TestCase):
 
     def setUp(self):
         self.cal = pdt.Calendar()
-        (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
+        (
+            self.yr,
+            self.mth,
+            self.dy,
+            self.hr,
+            self.mn,
+            self.sec,
+            self.wd,
+            self.yd,
+            self.isdst,
+        ) = utils.FIXED_NOW.timetuple()
 
     def testLongPhrase(self):
         # note: these tests do not need to be as dynamic as the others because
@@ -66,28 +78,52 @@ class test(unittest.TestCase):
         #       correct portions of text and their positions are extracted and
         #       processed.
         start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
-        target = ((datetime.datetime(2013, 8, 5, 20, 0),
-                  pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR),
-                  17, 37, 'At 8PM on August 5th'),
-                  (datetime.datetime(2013, 8, 9, 21, 0),
-                  pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR),
-                  72, 90, 'next Friday at 9PM'),
-                  (datetime.datetime(2013, 8, 1, 21, 30, 0),
-                  pdtContext(pdtContext.ACU_MIN),
-                  120, 132, 'in 5 minutes'),
-                  (datetime.datetime(2013, 8, 8, 9, 0),
-                  pdtContext(pdtContext.ACU_WEEK),
-                  173, 182, 'next week'))
+        target = (
+            (
+                datetime.datetime(2013, 8, 5, 20, 0),
+                pdtContext(
+                    pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR
+                ),
+                17,
+                37,
+                "At 8PM on August 5th",
+            ),
+            (
+                datetime.datetime(2013, 8, 9, 21, 0),
+                pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR),
+                72,
+                90,
+                "next Friday at 9PM",
+            ),
+            (
+                datetime.datetime(2013, 8, 1, 21, 30, 0),
+                pdtContext(pdtContext.ACU_MIN),
+                120,
+                132,
+                "in 5 minutes",
+            ),
+            (
+                datetime.datetime(2013, 8, 8, 9, 0),
+                pdtContext(pdtContext.ACU_WEEK),
+                173,
+                182,
+                "next week",
+            ),
+        )
 
         # positive testing
-        self.assertExpectedResult(self.cal.nlp(
-            "I'm so excited!! At 8PM on August 5th i'm going to fly to "
-            "Florida. Then next Friday at 9PM i'm going to Dog n Bone! "
-            "And in 5 minutes I'm going to eat some food! Talk to you "
-            "next week.", start), target)
+        self.assertExpectedResult(
+            self.cal.nlp(
+                "I'm so excited!! At 8PM on August 5th i'm going to fly to "
+                "Florida. Then next Friday at 9PM i'm going to Dog n Bone! "
+                "And in 5 minutes I'm going to eat some food! Talk to you "
+                "next week.",
+                start,
+            ),
+            target,
+        )
 
-        target = datetime.datetime(
-            self.yr, self.mth, self.dy, 17, 0, 0).timetuple()
+        target = datetime.datetime(self.yr, self.mth, self.dy, 17, 0, 0).timetuple()
 
     def testQuotes(self):
         # quotes should not interfere with datetime language recognition
@@ -96,7 +132,9 @@ class test(unittest.TestCase):
             "I'm so excited!! At '8PM on August 5th' i'm going to fly to "
             "Florida. Then 'next Friday at 9PM' i'm going to Dog n Bone! "
             "And in '5 minutes' I'm going to eat some food! Talk to you "
-            '"next week"', start)
+            '"next week"',
+            start,
+        )
 
         self.assertEqual(target[0][4], "At '8PM on August 5th")
         self.assertEqual(target[1][4], "next Friday at 9PM")
@@ -123,10 +161,11 @@ class test(unittest.TestCase):
     def testTrailingCurrentModifier(self):
         start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
         for text in (
-                "Remind me in 5 minutes this could be broken",
-                "Remind me in 5 minutes this",
-                "Remind me in 5 minutes end of this",
-                "Remind me in 5 minutes this could happen tomorrow"):
+            "Remind me in 5 minutes this could be broken",
+            "Remind me in 5 minutes this",
+            "Remind me in 5 minutes end of this",
+            "Remind me in 5 minutes this could happen tomorrow",
+        ):
             with self.subTest(text=text):
                 result = self.cal.nlp(text, start)
                 self.assertEqual(result[0][0], datetime.datetime(2013, 8, 1, 21, 30))
@@ -136,9 +175,11 @@ class test(unittest.TestCase):
 
     def testTrailingCurrentModifierLocales(self):
         start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
-        for locale, text in (("fr_FR", "5 minutes ce texte"),
-                             ("de_DE", "5 minuten dieser Text"),
-                             ("nl_NL", "5 minuten deze tekst")):
+        for locale, text in (
+            ("fr_FR", "5 minutes ce texte"),
+            ("de_DE", "5 minuten dieser Text"),
+            ("nl_NL", "5 minuten deze tekst"),
+        ):
             with self.subTest(locale=locale):
                 cal = pdt.Calendar(pdt.Constants(localeID=locale, usePyICU=False))
                 result = cal.nlp(text, start)
@@ -147,8 +188,13 @@ class test(unittest.TestCase):
 
     def testCurrentAndTrailingRelativeModifiers(self):
         start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
-        for text in ("this morning", "this week", "5 minutes ago",
-                     "5 minutes before noon", "end of this month"):
+        for text in (
+            "this morning",
+            "this week",
+            "5 minutes ago",
+            "5 minutes before noon",
+            "end of this month",
+        ):
             with self.subTest(text=text):
                 result = self.cal.nlp(text, start)
                 expected, context = self.cal.parseDT(text, sourceTime=start)
@@ -157,9 +203,14 @@ class test(unittest.TestCase):
     def testFalsePositives(self):
         # negative testing - no matches should return None
         start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
-        self.assertExpectedResult(self.cal.nlp(
-            "Next, I'm so excited!! So many things that are going to "
-            "happen every week!!", start), None)
+        self.assertExpectedResult(
+            self.cal.nlp(
+                "Next, I'm so excited!! So many things that are going to "
+                "happen every week!!",
+                start,
+            ),
+            None,
+        )
         self.assertExpectedResult(self.cal.nlp("$300", start), None)
         self.assertExpectedResult(self.cal.nlp("300ml", start), None)
         self.assertExpectedResult(self.cal.nlp("nice ass", start), None)

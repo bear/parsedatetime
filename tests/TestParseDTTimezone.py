@@ -13,11 +13,14 @@ ZONES = [timezone(timedelta(hours=14)), timezone(timedelta(hours=-12))]
 
 
 @pytest.mark.parametrize("tz", ZONES)
-@pytest.mark.parametrize("text, delta", [
-    ("now", timedelta(0)),
-    ("in 2 hours", timedelta(hours=2)),
-    ("3 days ago", timedelta(days=-3)),
-])
+@pytest.mark.parametrize(
+    "text, delta",
+    [
+        ("now", timedelta(0)),
+        ("in 2 hours", timedelta(hours=2)),
+        ("3 days ago", timedelta(days=-3)),
+    ],
+)
 def test_default_source_time_is_now_in_tzinfo(tz, text, delta):
     # the parsed time has one-second resolution; allow a second of slack so a
     # second boundary between the two clock reads cannot fail the test
@@ -61,12 +64,15 @@ def test_default_source_time_without_tzinfo_is_local():
     assert before <= result <= datetime.now()
 
 
-@pytest.mark.parametrize("text", [
-    "2022-03-03 18:00 UTC",
-    "2022-03-03 18:00 gmt",
-    "2022-03-03 18:00Z",
-    "2022-03-03 18:00:00 Z",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "2022-03-03 18:00 UTC",
+        "2022-03-03 18:00 gmt",
+        "2022-03-03 18:00Z",
+        "2022-03-03 18:00:00 Z",
+    ],
+)
 def test_written_utc_time(text):
     result, _ = Calendar().parseDT(text)
     assert result == datetime(2022, 3, 3, 18, tzinfo=timezone.utc)
@@ -74,24 +80,37 @@ def test_written_utc_time(text):
 
 def test_relative_date_with_utc_time_converts_to_requested_zone():
     zone = timezone(timedelta(hours=9))
-    result, flag = Calendar().parseDT("next tuesday 18:00 UTC", datetime(2022, 3, 23), zone, version=1)
+    result, flag = Calendar().parseDT(
+        "next tuesday 18:00 UTC", datetime(2022, 3, 23), zone, version=1
+    )
     assert result == datetime(2022, 3, 30, 3, tzinfo=zone)
     assert result.tzinfo == zone
     assert flag == 3
 
 
-@pytest.mark.parametrize("text", ["2022-03-03 UTC", "18:00 EST", "18:00 UTC+2", "in 2 hours UTC", "25:80 UTC"])
+@pytest.mark.parametrize(
+    "text",
+    ["2022-03-03 UTC", "18:00 EST", "18:00 UTC+2", "in 2 hours UTC", "25:80 UTC"],
+)
 def test_no_implicit_zone_without_a_clock_and_utc_suffix(text):
     result, _ = Calendar().parseDT(text)
     assert result.tzinfo is None
 
 
-@pytest.mark.parametrize("text, day", [
-    ("6pm UTC", 4), ("6:00 PM GMT", 4), ("March 3 2022 6:00 pm Z", 4),
-    ("2022-03-03T18:00 UTC", 4), ("2022-03-03T18:00:00 GMT", 4),
-    ("18:00 UTC, please", 4), ("meet at 18:00 UTC tomorrow", 5),
-    ("18:00 UTC on friday", 5), ("6pm GMT tomorrow", 5),
-])
+@pytest.mark.parametrize(
+    "text, day",
+    [
+        ("6pm UTC", 4),
+        ("6:00 PM GMT", 4),
+        ("March 3 2022 6:00 pm Z", 4),
+        ("2022-03-03T18:00 UTC", 4),
+        ("2022-03-03T18:00:00 GMT", 4),
+        ("18:00 UTC, please", 4),
+        ("meet at 18:00 UTC tomorrow", 5),
+        ("18:00 UTC on friday", 5),
+        ("6pm GMT tomorrow", 5),
+    ],
+)
 def test_utc_clock_in_context(text, day):
     zone = timezone(timedelta(hours=9))
     result, _ = Calendar().parseDT(text, datetime(2022, 3, 3, 9, 15), zone)
