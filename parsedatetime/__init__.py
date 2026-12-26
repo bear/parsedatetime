@@ -3323,7 +3323,9 @@ class Constants:
                                     (?:\s+the(?=\s+(?:[1-9]|[12]\d|3[01])(?:{daysuffix})\b
                                                 (?!\s+(?:{units})\b)))?
                                     |
-                                    (?:,?\s+{yearprefix}|(?(day)(?<=[^\W\d])-|$-^))
+                                    # A comma only comes before the year if the month does too, so that
+                                    # the 12 in "Closed, 12 Feb 2051" is the day.
+                                    (?:(?(mthname),?|)\s+{yearprefix}|(?(day)(?<=[^\W\d])-|$-^))
                                     (?P<year>\d\d(?:\d\d|))\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                 ){{1,3}}
