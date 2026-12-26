@@ -2101,7 +2101,8 @@ class Calendar(object):
         @type  sourceTime:     struct_time, datetime, date, time
         @param sourceTime:     time value to use as the base, default is the
                                current time in C{tzinfo}, or the local time if
-                               no C{tzinfo} is given
+                               no C{tzinfo} is given. A time without a date
+                               uses today's date in the same zone.
         @type  tzinfo:         tzinfo
         @param tzinfo:         Timezone to apply to generated datetime objs.
         @type  version:        integer
@@ -2113,9 +2114,9 @@ class Calendar(object):
 
         see .parse for return code details.
         """
-        # if sourceTime has a timetuple method, use thet, else, just pass the
-        # entire thing to parse and prey the user knows what the hell they are
-        # doing.
+        if isinstance(sourceTime, datetime.time):
+            today = datetime.datetime.now(tzinfo).date()
+            sourceTime = datetime.datetime.combine(today, sourceTime)
         sourceTime = getattr(sourceTime, 'timetuple', (lambda: sourceTime))()
         # parse() falls back to the local time of the machine, which is wrong
         # once the result is labelled with tzinfo.
