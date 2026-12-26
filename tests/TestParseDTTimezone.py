@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 
 import pytest
 
@@ -38,6 +38,16 @@ def test_explicit_source_time_is_not_converted(tz):
     source = datetime(2020, 6, 15, 12, 30)
     result, _ = Calendar().parseDT("in 2 hours", sourceTime=source, tzinfo=tz)
     assert result == datetime(2020, 6, 15, 14, 30, tzinfo=tz)
+
+
+@pytest.mark.parametrize("tz", [None, *ZONES])
+def test_time_only_source_uses_today_in_requested_zone(tz):
+    before = datetime.now(tz).date()
+    result, _ = Calendar().parseDT("in 2 hours", sourceTime=time(23, 15), tzinfo=tz)
+    after = datetime.now(tz).date()
+    assert result.date() - timedelta(days=1) in (before, after)
+    assert result.time() == time(1, 15)
+    assert result.tzinfo == tz
 
 
 def test_default_source_time_without_tzinfo_is_local():
