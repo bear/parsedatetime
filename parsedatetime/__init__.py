@@ -1045,6 +1045,20 @@ class Calendar:
                     times.append(m)
         return any(m.start() <= number.start() < m.end() for m in times)
 
+    def _leadingDurations(self, text, joiner):
+        """
+        Split the durations that C{text} starts with, such as "2 hours and 30
+        minutes", from the rest. Returns the (quantity, unit) pairs and the rest.
+        """
+        durations = []
+        while duration := self.ptc.CRE_UNITS.match(text):
+            quantity = text[: duration.start("units")].strip()
+            durations.append((quantity, duration.group("units")))
+            text = text[duration.end() :].lstrip()
+            if text.startswith(joiner):
+                text = text[len(joiner) :].lstrip()
+        return durations, text
+
     def _startsWithDate(self, text):
         """
         Test if C{text} starts with a date such as "May 1, 2026" or "5/1/2026".
@@ -1088,14 +1102,9 @@ class Calendar:
         # the source clock time.
         if modifier in ("vor", "há"):
             joiner = "und " if modifier == "vor" else "e "
-            while duration := self.ptc.CRE_UNITS.match(chunk2):
-                quantity = chunk2[: duration.start("units")]
-                sourceTime = self._buildTime(
-                    sourceTime, quantity, modifier, duration.group("units")
-                )
-                chunk2 = chunk2[duration.end() :].lstrip()
-                if chunk2.startswith(joiner):
-                    chunk2 = chunk2[len(joiner) :].lstrip()
+            durations, chunk2 = self._leadingDurations(chunk2, joiner)
+            for quantity, units in durations:
+                sourceTime = self._buildTime(sourceTime, quantity, modifier, units)
             return "%s %s" % (chunk1, chunk2), sourceTime
 
         if sourceTime is not None:
@@ -1111,6 +1120,22 @@ class Calendar:
             startHour = self.ptc.StartHour
             startMinute = 0
             startSecond = 0
+
+        durations = []
+        if modifier in ("last", "previous", "prev", "prior"):
+            durations, rest = self._leadingDurations(chunk2, "and ")
+            # "meetings last an hour" is not about the past, and "last 5
+            # minutes before noon" is counted from noon
+            if durations and (
+                durations[0][0] in ("", "a", "an") or self.ptc.CRE_MODIFIER.match(rest)
+            ):
+                durations = []
+            if len(durations) == 1:
+                # "last two days" is read as "last 2 days"
+                quantity, units = durations[0]
+                number = self._quantityToReal(quantity)
+                if number.is_integer():
+                    chunk2 = f"{int(number)} {units} {rest}".rstrip()
 
         # capture the units after the modifier and the remaining
         # string after the unit
@@ -1443,6 +1468,12 @@ class Calendar:
                 )
                 sourceTime = self.inc(start, year=offset * offsetByUnit).timetuple()
             ctx.updateAccuracy(ctx.ACU_YEAR)
+
+        elif durations:
+            # "last 5 hours", "last 1.5 days", "last 2 weeks at 5pm"
+            for quantity, units in durations:
+                sourceTime = self._buildTime(sourceTime, quantity, modifier, units)
+            chunk2 = rest
 
         else:
             # check if the remaining text is parsable and if so,
