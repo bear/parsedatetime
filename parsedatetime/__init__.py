@@ -780,20 +780,23 @@ class Calendar:
             s = s.replace(self.ptc.rangeSep, " %s " % self.ptc.rangeSep)
             s = s.replace("  ", " ")
 
-        for cre, rflag in [
-            (self.ptc.CRE_TIMERNG1, 1),
-            (self.ptc.CRE_TIMERNG2, 2),
-            (self.ptc.CRE_TIMERNG4, 7),
-            (self.ptc.CRE_TIMERNG3, 3),
-            (self.ptc.CRE_DATERNG1, 4),
-            (self.ptc.CRE_DATERNG2, 5),
-            (self.ptc.CRE_DATERNG4, 8),
-            (self.ptc.CRE_DATERNG3, 6),
-        ]:
-            m = cre.search(s)
-            if m is not None:
-                rangeFlag = rflag
-                break
+        # every range pattern needs the range separator, so look for it first
+        m = None
+        if self.ptc.CRE_RANGESEP.search(s):
+            for cre, rflag in [
+                (self.ptc.CRE_TIMERNG1, 1),
+                (self.ptc.CRE_TIMERNG2, 2),
+                (self.ptc.CRE_TIMERNG4, 7),
+                (self.ptc.CRE_TIMERNG3, 3),
+                (self.ptc.CRE_DATERNG1, 4),
+                (self.ptc.CRE_DATERNG2, 5),
+                (self.ptc.CRE_DATERNG4, 8),
+                (self.ptc.CRE_DATERNG3, 6),
+            ]:
+                m = cre.search(s)
+                if m is not None:
+                    rangeFlag = rflag
+                    break
 
         debug and logging.debug(f"evalRanges: rangeFlag = {rangeFlag} [{s}]")
 
@@ -3797,6 +3800,7 @@ class Constants:
             "CRE_TIMERNG1": self.TIMERNG1,
             "CRE_TIMERNG2": self.TIMERNG2,
             "CRE_TIMERNG3": self.TIMERNG3,
+            "CRE_RANGESEP": self.locale.re_values["rangeseparator"],
             "CRE_TIMERNG4": self.TIMERNG4,
             "CRE_DATERNG1": self.DATERNG1,
             "CRE_DATERNG2": self.DATERNG2,
