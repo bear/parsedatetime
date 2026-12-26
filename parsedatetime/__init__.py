@@ -1526,9 +1526,7 @@ class Calendar:
                     t = self._endOfPeriod(unit, t, subctx, sourceTime)
                 elif subctx.hasDate:  # working with dates
                     u = unit.lower()
-                    if u in self.ptc.Months or any(
-                        u in names.split("|") for names in self.ptc.shortMonths
-                    ):
+                    if u in self.ptc.MonthOffsets:
                         # "before", "after", "from" and "prior" are relative to
                         # the date already set, so they must not move the year.
                         if modifier not in ("before", "after", "from", "prior"):
@@ -3305,6 +3303,9 @@ class Constants:
 
         if self.locale is not None:
 
+            def _stripTrailingPeriod(item):
+                return item.rstrip(".")
+
             def _getLocaleDataAdjusted(localeData):
                 """
                 If localeData is defined as ["mon|mnd", 'tu|tues'...] then this
@@ -3312,10 +3313,11 @@ class Constants:
                 """
                 adjusted = []
                 for d in localeData:
-                    if "|" in d:
-                        adjusted += d.split("|")
-                    else:
-                        adjusted.append(d)
+                    parts = d.split("|") if "|" in d else [d]
+                    for part in parts:
+                        part = _stripTrailingPeriod(part)
+                        if part and part not in adjusted:
+                            adjusted.append(part)
                 return adjusted
 
             def re_join(g):
@@ -3365,11 +3367,11 @@ class Constants:
             def _buildOffsets(offsetDict, localeData, indexStart):
                 o = indexStart
                 for key in localeData:
-                    if "|" in key:
-                        for k in key.split("|"):
+                    parts = key.split("|") if "|" in key else [key]
+                    for k in parts:
+                        k = _stripTrailingPeriod(k)
+                        if k:
                             offsetDict[k] = o
-                    else:
-                        offsetDict[key] = o
                     o += 1
 
             _buildOffsets(self.locale.WeekdayOffsets, self.locale.Weekdays, 0)
@@ -3417,7 +3419,7 @@ class Constants:
 
         self.RE_DATE3 = r"""(?P<date>
                                 (?:
-                                    (?:^|\s+|(?<=[(\[])|\b(?:{days}|{shortdays}),\s*)
+                                    (?:^|\s+|(?<=[(\[])|\b(?:{days}|{shortdays})\.?,\s*)
                                     (?P<day>
                                         [1-9]|[012]\d|3[01]
                                         |(?:{ordinals})(?=\s+of\s+(?:{months}|{shortmonths})\b)
@@ -3437,6 +3439,7 @@ class Constants:
                                     (?P<mthname>
                                         {months}|{shortmonths}
                                     )\b
+                                    (?:\.(?=,?\s+{yearprefix}\d))?
                                     # "July the 4th", but not "in July the 2nd week"
                                     (?:\s+the(?=\s+(?:[1-9]|[12]\d|3[01])(?:{daysuffix})\b
                                                 (?!\s+(?:{units})\b)))?
@@ -3680,7 +3683,9 @@ class Constants:
             )
 
         self.RE_RDATE = r"(\d+([%s]\d+)+)" % dateSeps
-        rangeMonth = r"\b(?:{months}|{shortmonths})\b".format(**self.locale.re_values)
+        rangeMonth = r"\b(?:{months}|{shortmonths})\b\.?".format(
+            **self.locale.re_values
+        )
         rangeDay = r"\b(?:0?[1-9]|[12]\d|3[01])(?:{daysuffix})?\b".format(
             **self.locale.re_values
         )
