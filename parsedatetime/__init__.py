@@ -13,6 +13,7 @@ import calendar
 import contextlib
 import datetime
 import email.utils
+import functools
 import logging
 import re
 import threading
@@ -40,7 +41,7 @@ pdtLocales = dict([(x, load_locale(x)) for x in _locales])
 # Universal Feedparser
 # Copyright (c) 2002-2006, Mark Pilgrim, All rights reserved.
 # Originally a def inside of _parse_date_w3dtf()
-def _re_alternation(words):
+def _re_trie(words):
     """Return a regex that matches any of C{words}, preferring the longest.
 
     Words sharing a prefix are merged, so a long list such as "twenty one",
@@ -79,6 +80,72 @@ def _re_alternation(words):
         return "(?:" + body + ")?" if "" in node else body
 
     return emit(trie)
+
+
+def _shared_tails(words):
+    """Find the words that are followed by the same set of continuations.
+
+    "twenty one", "twenty-one", "thirty one" ... are a word ("twenty") plus a
+    separator and a smaller word.  Return C{(heads, tails)} for the group of
+    words that share the largest tail set, or C{None} if no tail set is shared
+    by at least two words and has at least four tails.
+    """
+    tails = {}
+    for word in words:
+        match = re.match(r"([^ -]+)([ -].+)", word)
+        if match and match.group(1) in words:
+            tails.setdefault(match.group(1), set()).add(match.group(2))
+    groups = {}
+    for head, tail in tails.items():
+        groups.setdefault(frozenset(tail), []).append(head)
+    groups = {t: h for t, h in groups.items() if len(t) >= 4 and len(h) >= 2}
+    if not groups:
+        return None
+    best = max(groups.items(), key=lambda item: len(item[0]) * len(item[1]))
+    return sorted(best[1]), sorted(best[0])
+
+
+@functools.lru_cache(maxsize=64)
+def _re_alternation_of(words):
+    shared = _shared_tails(words)
+    if shared is None:
+        return _re_trie(words)
+    heads, tails = shared
+    covered = set(heads) | {head + tail for head in heads for tail in tails}
+    rest = [word for word in words if word not in covered]
+    # a word of the rest that starts with a head would be tried after the
+    # head here but before it in the plain pattern: keep the plain pattern
+    if any(word.startswith(head) for word in rest for head in heads):
+        return _re_trie(words)
+    # one branch for each first letter, as in the plain pattern, so a search can
+    # skip a branch on its first letter; within a letter the heads (with their
+    # continuations) come before the other words, which is the longest first
+    # order the plain pattern has
+    tail = _re_trie(tails)
+    branches = []
+    for first in sorted({word[0] for word in (*heads, *rest)}):
+        parts = []
+        head_ends = [head[1:] for head in heads if head[0] == first]
+        if head_ends:
+            parts.append("%s(?:%s)?" % (_re_trie(head_ends), tail))
+        rest_ends = [word[1:] for word in rest if word[0] == first]
+        if rest_ends:
+            parts.append(_re_trie(rest_ends))
+        body = parts[0] if len(parts) == 1 else "(?:" + "|".join(parts) + ")"
+        branches.append(re.escape(first) + body)
+    return "(?:" + "|".join(branches) + ")"
+
+
+def _re_alternation(words):
+    """Return a regex that matches any of C{words}, preferring the longest.
+
+    It matches what L{_re_trie} does, but a group of words that share all of
+    their continuations, such as "twenty" to "ninety" each followed by "one" to
+    "nine", writes those continuations once for each first letter instead of
+    once for each word.  The result is cached: the same word list gives the
+    same pattern every time a L{Constants} is made.
+    """
+    return _re_alternation_of(tuple(sorted(set(words))))
 
 
 def _extract_date(m):
