@@ -59,16 +59,8 @@ class test(unittest.TestCase):
         )
 
     @unittest.expectedFailure
-    def testNlpWhitespaceRun(self):
-        self.assertScalesLinearly(self.cal.nlp, lambda n: "a" + " " * n + "b", 250)
-
-    @unittest.expectedFailure
     def testNlpWhitespaceRunBeforeMonth(self):
         self.assertScalesLinearly(self.cal.nlp, lambda n: "a" + " " * n + "b june", 250)
-
-    @unittest.expectedFailure
-    def testParseWhitespaceRun(self):
-        self.assertScalesLinearly(self.cal.parse, lambda n: "a" + " " * n + "b", 200)
 
     @unittest.expectedFailure
     def testParseRepeatedModifier(self):
@@ -95,3 +87,18 @@ class test(unittest.TestCase):
         self.assertScalesLinearly(
             self.cal.parse, lambda n: "1.1.1.1.1.1.1.1.1.1 " * (n // 20), 200
         )
+
+    def testWhitespaceRunAtTheLimitIsFast(self):
+        # CRE_DATE3 is skipped without a month name (#466). Before that, a
+        # whitespace run at the limit took 14 s in nlp() and 0.5 s in parse();
+        # now it takes about 0.2 s and 0.01 s. What is left grows faster than
+        # linearly, but too little for a ratio to tell reliably.
+        for meth, limit, seconds in (
+            (self.cal.nlp, self.cal.max_nlp_length, 2),
+            (self.cal.parse, self.cal.max_parse_length, 0.2),
+        ):
+            text = "a" + " " * (limit - 2) + "b"
+            began = time.perf_counter()
+            meth(text, self.start)
+            took = time.perf_counter() - began
+            self.assertLess(took, seconds, "%s took %.3fs" % (meth.__name__, took))
