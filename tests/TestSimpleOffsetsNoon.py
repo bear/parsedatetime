@@ -3,7 +3,6 @@
 Test parsing of 'simple' offsets
 """
 import sys
-import time
 import datetime
 import unittest
 import parsedatetime as pdt
@@ -20,7 +19,7 @@ class test(unittest.TestCase):
     def setUp(self):
         self.cal = pdt.Calendar()
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
     def testOffsetAfterNoon(self):
         s = datetime.datetime(self.yr, self.mth, self.dy, 10, 0, 0)
@@ -53,7 +52,7 @@ class test(unittest.TestCase):
             (target, pdtContext(pdtContext.ACU_HALFDAY | pdtContext.ACU_HOUR)))
 
     def testOffsetBeforeNoon(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = (datetime.datetime(self.yr, self.mth, self.dy, 12, 0, 0) +
              datetime.timedelta(hours=-5))
 
@@ -82,7 +81,7 @@ class test(unittest.TestCase):
     def testOffsetBeforeModifiedNoon(self):
         # A contrived test of two modifiers applied to noon - offset by
         # -5 from the following day (-5 + 24)
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = (datetime.datetime(self.yr, self.mth, self.dy, 12, 0, 0) +
              datetime.timedelta(hours=-5 + 24))
 

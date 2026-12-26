@@ -3,7 +3,6 @@
 Test parsing of complex date and times
 """
 import sys
-import time
 from datetime import datetime
 import unittest
 import parsedatetime as pdt
@@ -20,7 +19,7 @@ class test(unittest.TestCase):
     def setUp(self):
         self.cal = pdt.Calendar()
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
     def testDate3ConfusedHourAndYear(self):
         ctx = pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)
@@ -29,15 +28,15 @@ class test(unittest.TestCase):
         # leak into the expected results (#263).
         start = datetime(2026, 1, 15, 9, 0, 0).timetuple()
         self.assertExpectedResult(
-            self.cal.parse('Aug 05, 2014 4:15 AM'),
+            self.cal.parse('Aug 05, 2014 4:15 AM', start),
             (datetime(2014, 8, 5, 4, 15, 0).timetuple(),
             pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
         self.assertExpectedResult(
-            self.cal.parse('Aug 05, 2003 3:15 AM'),
+            self.cal.parse('Aug 05, 2003 3:15 AM', start),
             (datetime(2003, 8, 5, 3, 15, 0).timetuple(),
             pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
         self.assertExpectedResult(
-            self.cal.parse('Aug 05, 2003 03:15 AM'),
+            self.cal.parse('Aug 05, 2003 03:15 AM', start),
             (datetime(2003, 8, 5, 3, 15, 0).timetuple(),
             pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
         self.assertExpectedResult(

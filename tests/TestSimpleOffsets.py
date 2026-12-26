@@ -3,7 +3,6 @@
 Test parsing of 'simple' offsets
 """
 import sys
-import time
 import datetime
 import calendar
 import unittest
@@ -37,10 +36,10 @@ class test(unittest.TestCase):
     def setUp(self):
         self.cal = pdt.Calendar()
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
     def testNow(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
 
         start = s.timetuple()
         target = s.timetuple()
@@ -50,7 +49,7 @@ class test(unittest.TestCase):
             (target, pdtContext(pdtContext.ACU_NOW)))
 
     def testRightNow(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
 
         start = s.timetuple()
         target = s.timetuple()
@@ -97,7 +96,7 @@ class test(unittest.TestCase):
             (targetPlusOffset, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)))
 
     def testMinutesFromNow(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(minutes=5)
 
         start = s.timetuple()
@@ -148,7 +147,7 @@ class test(unittest.TestCase):
             (target, pdtContext(pdtContext.ACU_MIN)))
 
     def testMinutesBeforeNow(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(minutes=-5)
 
         start = s.timetuple()
@@ -174,7 +173,7 @@ class test(unittest.TestCase):
             (target, pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW)))
 
     def testWeekFromNow(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(weeks=1)
 
         start = s.timetuple()
@@ -216,7 +215,7 @@ class test(unittest.TestCase):
                              trunc_hours=True))
 
     def testNextWeekDay(self):
-        start = datetime.datetime.now()
+        start = utils.FIXED_NOW
         target = start + datetime.timedelta(days=4 + 7 - start.weekday())
         start = start.timetuple()
         target = target.timetuple()
@@ -232,7 +231,7 @@ class test(unittest.TestCase):
                                   (target, pdtContext(pdtContext.ACU_DAY)))
 
     def testNextWeekDayWithTime(self):
-        start = datetime.datetime.now()
+        start = utils.FIXED_NOW
         target = start + datetime.timedelta(days=4 + 7 - start.weekday())
         target = target.replace(hour=13, minute=0, second=0)
         target = target.timetuple()
@@ -249,7 +248,7 @@ class test(unittest.TestCase):
                                   (target, pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR)))
 
     def testWeekBeforeNow(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = s + datetime.timedelta(weeks=-1)
 
         start = s.timetuple()
@@ -297,7 +296,7 @@ class test(unittest.TestCase):
         self._checkNextMonth(datetime.datetime(2028, 2, 29, 10, 15, 0))
 
     def testSpecials(self):
-        s = datetime.datetime.now()
+        s = utils.FIXED_NOW
         t = datetime.datetime(
             self.yr, self.mth, self.dy, 9, 0, 0) + datetime.timedelta(days=1)
 

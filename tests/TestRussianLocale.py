@@ -3,7 +3,6 @@
 Test parsing of simple date and times using the Russian locale
 """
 import sys
-import time
 import datetime
 import unittest
 import parsedatetime as pdt
@@ -23,7 +22,7 @@ class test(unittest.TestCase):
         self.cal = pdt.Calendar(self.ptc)
 
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
         if self.ptc.localeID != locale:
             raise unittest.SkipTest(
@@ -83,19 +82,21 @@ class test(unittest.TestCase):
 
     def testDatesLang(self):
         if sys.version_info >= (3, 0):
+            start = utils.FIXED_NOW.timetuple()
             target = datetime.datetime(2006, 8, 25, 23, 5).timetuple()
             self.assertExpectedResult(
-                self.cal.parse('25 августа 2006 23:05'), (target, pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
+                self.cal.parse('25 августа 2006 23:05', start), (target, pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
             target = datetime.datetime(
                 2006, 8, 25, self.hr, self.mn, self.sec).timetuple()
             self.assertExpectedResult(
-                self.cal.parse('25 августа 2006'), (target, pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY)))
+                self.cal.parse('25 августа 2006', start), (target, pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY)))
 
     def testConjugate(self):
         if sys.version_info >= (3, 0):
+            start = utils.FIXED_NOW.timetuple()
             target = datetime.datetime(2006, 9, 25, 23, 5).timetuple()
             self.assertExpectedResult(
-                self.cal.parse('25 сентября 2006 23:05'), (target, pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
+                self.cal.parse('25 сентября 2006 23:05', start), (target, pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
             # self.assertExpectedResult(
             #     self.cal.parse('25 сентябрь 2006 23:05'), (target, pdtContext(pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR | pdtContext.ACU_MIN)))
 
@@ -103,24 +104,25 @@ class test(unittest.TestCase):
         def get_datetime(tuple_time):
             return datetime.datetime(*tuple_time[:6]).date()
     
-        now = datetime.datetime.today().date()
+        start = utils.FIXED_NOW.timetuple()
+        now = utils.FIXED_NOW.date()
     
         self.assertEqual(
-            get_datetime(self.cal.parse("вчера")[0]),
+            get_datetime(self.cal.parse("вчера", start)[0]),
             now - datetime.timedelta(days=1)
         )
         self.assertEqual(
-            get_datetime(self.cal.parse("завтра")[0]),
+            get_datetime(self.cal.parse("завтра", start)[0]),
             now + datetime.timedelta(days=1)
         )
     
         self.assertEqual(
-            get_datetime(self.cal.parse("позавчера")[0]),
+            get_datetime(self.cal.parse("позавчера", start)[0]),
             now - datetime.timedelta(days=2)
         )
     
         self.assertEqual(
-            get_datetime(self.cal.parse("послезавтра")[0]),
+            get_datetime(self.cal.parse("послезавтра", start)[0]),
             now + datetime.timedelta(days=2)
         )
 

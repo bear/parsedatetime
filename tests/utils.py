@@ -2,6 +2,11 @@
 """
 Internal helper functions for unit tests of parsedatetime
 """
+import datetime
+
+# A fixed source time for tests that do not test the real clock, so results
+# do not depend on the host time zone or the date the suite runs (#385).
+FIXED_NOW = datetime.datetime(2024, 6, 12, 10, 30, 0)
 
 
 def assertEqualWithComparator(comparator):

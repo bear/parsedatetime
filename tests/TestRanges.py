@@ -3,7 +3,6 @@
 Test parsing of simple date and times
 """
 import sys
-import time
 import datetime
 import unittest
 import parsedatetime as pdt
@@ -21,7 +20,7 @@ class test(unittest.TestCase):
     def setUp(self):
         self.cal = pdt.Calendar()
         (self.yr, self.mth, self.dy, self.hr,
-         self.mn, self.sec, self.wd, self.yd, self.isdst) = time.localtime()
+         self.mn, self.sec, self.wd, self.yd, self.isdst) = utils.FIXED_NOW.timetuple()
 
     def testTimes(self):
         start = datetime.datetime(
