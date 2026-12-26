@@ -81,3 +81,27 @@ def test_relative_date_with_utc_time_converts_to_requested_zone():
 def test_no_implicit_zone_without_a_clock_and_utc_suffix(text):
     result, _ = Calendar().parseDT(text)
     assert result.tzinfo is None
+
+
+@pytest.mark.parametrize("text, day", [
+    ("6pm UTC", 4), ("6:00 PM GMT", 4), ("March 3 2022 6:00 pm Z", 4),
+    ("2022-03-03T18:00 UTC", 4), ("2022-03-03T18:00:00 GMT", 4),
+    ("18:00 UTC, please", 4), ("meet at 18:00 UTC tomorrow", 5),
+    ("18:00 UTC on friday", 5), ("6pm GMT tomorrow", 5),
+])
+def test_utc_clock_in_context(text, day):
+    zone = timezone(timedelta(hours=9))
+    result, _ = Calendar().parseDT(text, datetime(2022, 3, 3, 9, 15), zone)
+    assert result == datetime(2022, 3, day, 3, tzinfo=zone)
+
+
+def test_utc_clock_uses_utc_date(monkeypatch):
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2022, 3, 3, 1, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr("parsedatetime.datetime.datetime", FixedClock)
+    zone = timezone(timedelta(hours=-12))
+    result, _ = Calendar().parseDT("18:00 UTC", tzinfo=zone)
+    assert result == datetime(2022, 3, 3, 6, tzinfo=zone)
