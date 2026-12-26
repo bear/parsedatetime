@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
@@ -7,12 +6,12 @@ Test parsing of simple date and times using the French locale
 
 Note: requires PyICU
 """
-import sys
 import datetime
 import unittest
+
 import parsedatetime as pdt
 from parsedatetime.context import pdtContext
-from parsedatetime.pdt_locales import get_icu
+
 from . import utils
 
 

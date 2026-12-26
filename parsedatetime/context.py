@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
@@ -12,7 +11,7 @@ Context related classes
 from threading import local
 
 
-class pdtContextStack(object):
+class pdtContextStack:
     """
     A thread-safe stack to store context(s)
 
@@ -47,7 +46,7 @@ class pdtContextStack(object):
         return not self.__stack
 
 
-class pdtContext(object):
+class pdtContext:
     """
     Context contains accuracy flag detected by L{Calendar.parse()}
 

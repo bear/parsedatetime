@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
@@ -6,12 +5,12 @@
 Test that modifier words do not make parse() time grow exponentially, and
 that reusing nested parse results does not change results
 """
-import time
-import datetime
 import threading
-import warnings
+import time
 import unittest
+import warnings
 from unittest import mock
+
 import parsedatetime as pdt
 
 

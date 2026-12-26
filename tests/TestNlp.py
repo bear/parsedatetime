@@ -1,15 +1,15 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
 """
 Test parsing of strings that are phrases
 """
-import sys
 import datetime
 import unittest
+
 import parsedatetime as pdt
 from parsedatetime.context import pdtContext
+
 from . import utils
 
 
@@ -67,16 +67,16 @@ class test(unittest.TestCase):
         #       processed.
         start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
         target = ((datetime.datetime(2013, 8, 5, 20, 0),
-                  pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR), 
+                  pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR),
                   17, 37, 'At 8PM on August 5th'),
                   (datetime.datetime(2013, 8, 9, 21, 0),
-                  pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR), 
+                  pdtContext(pdtContext.ACU_DAY | pdtContext.ACU_HOUR),
                   72, 90, 'next Friday at 9PM'),
                   (datetime.datetime(2013, 8, 1, 21, 30, 0),
-                  pdtContext(pdtContext.ACU_MIN), 
+                  pdtContext(pdtContext.ACU_MIN),
                   120, 132, 'in 5 minutes'),
                   (datetime.datetime(2013, 8, 8, 9, 0),
-                  pdtContext(pdtContext.ACU_WEEK), 
+                  pdtContext(pdtContext.ACU_WEEK),
                   173, 182, 'next week'))
 
         # positive testing

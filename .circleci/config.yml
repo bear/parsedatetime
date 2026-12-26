@@ -29,7 +29,7 @@ commands:
             - .venv
             - ~/.cache/uv
   lint:
-    description: Run flake8
+    description: Run ruff and mypy
     steps:
       - run: uv run --locked just lint
   test:

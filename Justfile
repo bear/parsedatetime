@@ -23,9 +23,9 @@ clean:
     find . -name '*.pyo' -delete
     find . -name '*~' -delete
 
-# check style (flake8) and types (mypy)
+# check style (ruff) and types (mypy)
 lint: clean
-    {{uv}} flake8 parsedatetime
+    {{uv}} ruff check parsedatetime tests
     {{uv}} mypy parsedatetime
 
 # run the tests

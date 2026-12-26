@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2004-2026 Mike Taylor
 # SPDX-License-Identifier: Apache-2.0
 
@@ -6,11 +5,12 @@
 Test parsing of strings that are phrases with the
 ptc.StartTimeFromSourceTime flag set to True
 """
-import sys
 import datetime
 import unittest
+
 import parsedatetime as pdt
 from parsedatetime.context import pdtContext
+
 from . import utils
 
 
