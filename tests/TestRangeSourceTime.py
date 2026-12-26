@@ -20,3 +20,14 @@ def test_time_range_with_other_text(text):
 def test_date_range_with_other_text():
     assert ranges('holiday dec 25 - dec 28') == (
         datetime(2026, 12, 25, 14, 30, 15), datetime(2026, 12, 28, 14, 30, 15), 1)
+
+
+@pytest.mark.parametrize('text', ['', 'hello world', 'tomorrow', '3pm', 'jan 5', '5 - apples'])
+def test_no_range_keeps_source_time(text):
+    assert ranges(text) == (SOURCE, SOURCE, 0)
+
+
+def test_no_range_without_source_uses_local_time(monkeypatch):
+    now = SOURCE.timetuple()
+    monkeypatch.setattr(pdt.time, 'localtime', lambda: now)
+    assert pdt.Calendar().evalRanges('hello world') == (now, now, 0)

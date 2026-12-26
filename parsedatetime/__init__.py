@@ -660,7 +660,8 @@ class Calendar(object):
     def evalRanges(self, datetimeString, sourceTime=None):
         """
         Evaluate the C{datetimeString} text and determine if
-        it represents a date or time range.
+        it represents a date or time range. If no range is found, both
+        endpoints default to C{sourceTime}, or to local time if omitted.
 
         @type  datetimeString: string
         @param datetimeString: datetime text to evaluate
@@ -774,8 +775,7 @@ class Calendar(object):
             retFlag = 1
 
         else:
-            # if range is not found
-            startDT = endDT = time.localtime()
+            startDT = endDT = sourceTime if sourceTime is not None else time.localtime()
 
         if retFlag:
             startDT, sctx = self.parse(startStr, sourceTime,

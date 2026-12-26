@@ -132,7 +132,7 @@ class test(unittest.TestCase):
         start = datetime.datetime(2026, 12, 23, 9).timetuple()
         for text in ('125 - 31 Dec', '25 - 32 Dec', '25 - 31 Decemberish'):
             with self.subTest(text=text):
-                self.assertEqual(self.cal.evalRanges(text, start)[2], 0)
+                self.assertEqual(self.cal.evalRanges(text, start), (start, start, 0))
 
     def testDayFirstRangeUsesLocaleMonthNames(self):
         cal = pdt.Calendar(pdt.Constants(localeID='de_DE'))
