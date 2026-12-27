@@ -622,13 +622,13 @@ class Calendar:
         accuracy = []
 
         s = dateString
-        m = self.ptc.CRE_DATE2.search(s)
+        m = self.ptc._cre_date2.search(s)
         if m is not None:
             index = m.start()
             v1 = int(s[:index])
             s = s[index + 1 :]
 
-        m = self.ptc.CRE_DATE2.search(s)
+        m = self.ptc._cre_date2.search(s)
         if m is not None:
             index = m.start()
             v2 = int(s[:index])
@@ -715,7 +715,7 @@ class Calendar:
         debug and logging.debug(f"parseDateText currentMth {mth} currentDy {dy}")
 
         s = dateString.lower()
-        m = self.ptc.CRE_DATE3.search(s)
+        m = self.ptc._cre_date3.search(s)
         if m is None:
             raise ValueError("dateString must contain a recognized month name")
         mth = m.group("mthname")
@@ -765,9 +765,9 @@ class Calendar:
         one of the end time, as in "6 - 8am", unless that puts the start after
         the end, as in "10 - 2pm".
         """
-        end = self.ptc.CRE_TIMEHMS2.search(endStr)
+        end = self.ptc._cre_timehms2.search(endStr)
         idx = 0 if end.group("meridian").lower() in self.ptc.am else 1
-        start = self.ptc.CRE_TIMEHMS2.search(startStr.strip() + self.ptc.meridian[idx])
+        start = self.ptc._cre_timehms2.search(startStr.strip() + self.ptc.meridian[idx])
 
         startTime, endTime = (
             (int(m.group("hours")) % 12, int(m.group("minutes") or 0))
@@ -781,12 +781,12 @@ class Calendar:
         """Supply the missing year in a range like "12/28 - 1/5/2028"."""
         order = self.ptc.dp_order
         if order[-1] != "y" or not all(
-            self.ptc.CRE_DATE.fullmatch(date) for date in (start, end)
+            self.ptc._cre_date.fullmatch(date) for date in (start, end)
         ):
             return start, end
 
-        left = self.ptc.CRE_DATE2.split(start)
-        right = self.ptc.CRE_DATE2.split(end)
+        left = self.ptc._cre_date2.split(start)
+        right = self.ptc._cre_date2.split(end)
         if len(left) == 2 and len(right) == 3:
             full, short, fields = end, start, left
         elif len(left) == 3 and len(right) == 2:
@@ -800,7 +800,7 @@ class Calendar:
         if not ctx.dateWritten:
             return start, end
         month = int(fields[order.index("m")])
-        sep = self.ptc.CRE_DATE2.search(short).group()
+        sep = self.ptc._cre_date2.search(short).group()
         if short == start:
             year = date[0] - (month > date[1])
             return f"{start}{sep}{year:04d}", end
@@ -849,16 +849,16 @@ class Calendar:
 
         # every range pattern needs the range separator, so look for it first
         m = None
-        if self.ptc.CRE_RANGESEP.search(s):
+        if self.ptc._cre_rangesep.search(s):
             for cre, rflag in [
-                (self.ptc.CRE_TIMERNG1, 1),
-                (self.ptc.CRE_TIMERNG2, 2),
-                (self.ptc.CRE_TIMERNG4, 7),
-                (self.ptc.CRE_TIMERNG3, 3),
-                (self.ptc.CRE_DATERNG1, 4),
-                (self.ptc.CRE_DATERNG2, 5),
-                (self.ptc.CRE_DATERNG4, 8),
-                (self.ptc.CRE_DATERNG3, 6),
+                (self.ptc._cre_timerng1, 1),
+                (self.ptc._cre_timerng2, 2),
+                (self.ptc._cre_timerng4, 7),
+                (self.ptc._cre_timerng3, 3),
+                (self.ptc._cre_daterng1, 4),
+                (self.ptc._cre_daterng2, 5),
+                (self.ptc._cre_daterng4, 8),
+                (self.ptc._cre_daterng3, 6),
             ]:
                 m = cre.search(s)
                 if m is not None:
@@ -909,7 +909,7 @@ class Calendar:
             startStr = parseStr[: m.start()].strip()
             endStr = parseStr[m.start() + 1 :].strip()
 
-            endDate = self.ptc.CRE_DATE3.search(endStr)
+            endDate = self.ptc._cre_date3.search(endStr)
             endYear = endDate.group("year")
 
             # In "25 - 31 December", both days use the month on the right.
@@ -917,7 +917,7 @@ class Calendar:
                 startStr = f"{endDate.group('mthname')} {startStr}"
 
             # Resolve a missing year before parse() validates either day.
-            startDate = self.ptc.CRE_DATE3.search(startStr)
+            startDate = self.ptc._cre_date3.search(startStr)
             startYear = startDate.group("year")
             months = self.ptc.MonthOffsets
             crossesYear = (
@@ -936,7 +936,7 @@ class Calendar:
             startStr = parseStr[: m.start()]
 
             # capturing the month from the start date
-            startDate = self.ptc.CRE_DATE3.search(startStr)
+            startDate = self.ptc._cre_date3.search(startStr)
 
             # appending the month name to the end date
             endStr = "%s %s" % (
@@ -945,7 +945,7 @@ class Calendar:
             )
 
             # "jan 5 - 8, 2027": the year belongs to both days
-            endYear = self.ptc.CRE_DATE3.search(endStr).group("year")
+            endYear = self.ptc._cre_date3.search(endStr).group("year")
             if endYear is not None and startDate.group("year") is None:
                 startStr = startStr.strip() + ", " + endYear
 
@@ -1056,7 +1056,7 @@ class Calendar:
 
     def _evalCompoundDuration(self, s, modifier, sourceTime):
         # Separate quantities written without a space: "1h30m" -> "1h 30m"
-        s = self.ptc.CRE_QTY_JOINED.sub(
+        s = self.ptc._cre_qty_joined.sub(
             lambda m: re.sub(r"(?<=[^\W\d_])(?=\d)", " ", m.group()), s
         )
 
@@ -1066,7 +1066,7 @@ class Calendar:
         )
 
         # Find the uninterrupted run of quantities and units before the modifier.
-        patterns = (("units", self.ptc.CRE_UNITS), ("qunits", self.ptc.CRE_QUNITS))
+        patterns = (("units", self.ptc._cre_units), ("qunits", self.ptc._cre_qunits))
         matches = [
             (match, unit) for unit, pattern in patterns for match in pattern.finditer(s)
         ]
@@ -1140,10 +1140,10 @@ class Calendar:
         """
         Test if the C{number} match is part of a time such as "5pm" or "17:00".
         """
-        times = [m for m in self.ptc.CRE_TIMEHMS.finditer(text) if m.group("tsep")]
+        times = [m for m in self.ptc._cre_timehms.finditer(text) if m.group("tsep")]
         if self.ptc.locale.usesMeridian:
             # not the "2 a" of "2 a day"
-            for m in self.ptc.CRE_TIMEHMS2.finditer(text):
+            for m in self.ptc._cre_timehms2.finditer(text):
                 attached = text[m.start("meridian") - 1].isdigit()
                 if attached or len(m.group("meridian")) > 1:
                     times.append(m)
@@ -1155,7 +1155,7 @@ class Calendar:
         minutes", from the rest. Returns the (quantity, unit) pairs and the rest.
         """
         durations = []
-        while duration := self.ptc.CRE_UNITS.match(text):
+        while duration := self.ptc._cre_units.match(text):
             quantity = text[: duration.start("units")].strip()
             durations.append((quantity, duration.group("units")))
             text = text[duration.end() :].lstrip()
@@ -1168,10 +1168,10 @@ class Calendar:
         Test if C{text} starts with a date such as "May 1, 2026" or "5/1/2026".
         """
         text = text.strip()
-        m = self.ptc.CRE_DATE3.search(text)
+        m = self.ptc._cre_date3.search(text)
         if m is not None and m.group("mthname"):
             return m.start("date") == 0
-        m = self.ptc.CRE_DATE.search(text)
+        m = self.ptc._cre_date.search(text)
         return m is not None and m.start("date") == 0
 
     def _evalModifier(self, modifier, chunk1, chunk2, sourceTime):
@@ -1231,7 +1231,7 @@ class Calendar:
             # "meetings last an hour" is not about the past, and "last 5
             # minutes before noon" is counted from noon
             if durations and (
-                durations[0][0] in ("", "a", "an") or self.ptc.CRE_MODIFIER.match(rest)
+                durations[0][0] in ("", "a", "an") or self.ptc._cre_modifier.match(rest)
             ):
                 durations = []
             if len(durations) == 1:
@@ -1243,7 +1243,7 @@ class Calendar:
 
         # capture the units after the modifier and the remaining
         # string after the unit
-        m = self.ptc.CRE_REMAINING.search(chunk2)
+        m = self.ptc._cre_remaining.search(chunk2)
         if m is not None:
             index = m.start() + 1
             unit = chunk2[: m.start()]
@@ -1261,7 +1261,7 @@ class Calendar:
             "prior",
             "previous",
         )
-        if chunk1 and relative and self.ptc.CRE_WEEKDAY.match(unit):
+        if chunk1 and relative and self.ptc._cre_weekday.match(unit):
             if self._startsWithDate(chunk2):
                 unit, _, chunk2 = chunk2.lstrip().partition(" ")
 
@@ -1295,9 +1295,9 @@ class Calendar:
                 target = self.inc(start, month=offset)
                 # "7th next month", "5th of this month": the day before
                 # the modifier
-                m = self.ptc.CRE_DAYOFMONTH.search(chunk1)
+                m = self.ptc._cre_dayofmonth.search(chunk1)
                 keepDay = modifier != "end of"
-                if m and keepDay and not self.ptc.CRE_DATE3.search(chunk1):
+                if m and keepDay and not self.ptc._cre_date3.search(chunk1):
                     ordinal = m.group("ordinal")
                     if ordinal:
                         day = self.ptc.ordinals[" ".join(ordinal.split())]
@@ -1328,13 +1328,13 @@ class Calendar:
                 target = start + offset * datetime.timedelta(weeks=1)
                 # "Monday next week": the named day within the target week,
                 # which starts on Monday
-                m = self.ptc.CRE_WEEKDAY.search(chunk1)
+                m = self.ptc._cre_weekday.search(chunk1)
                 if m is not None:
                     chunk1 = (chunk1[: m.start()] + chunk1[m.end() :]).strip()
                 else:
                     # "next week on Monday": only directly after the unit
                     prefix = re.match(r"\s*(?:on\s+)?", chunk2)
-                    m = self.ptc.CRE_WEEKDAY.match(chunk2, prefix.end())
+                    m = self.ptc._cre_weekday.match(chunk2, prefix.end())
                     if m is not None:
                         chunk2 = chunk2[m.end() :]
                 if m is not None:
@@ -1398,8 +1398,8 @@ class Calendar:
             ).timetuple()
             ctx.updateAccuracy(ctx.ACU_MONTH)
 
-        elif self.ptc.CRE_WEEKDAY.match(unit):
-            m = self.ptc.CRE_WEEKDAY.match(unit)
+        elif self.ptc._cre_weekday.match(unit):
+            m = self.ptc._cre_weekday.match(unit)
             debug and logging.debug("CRE_WEEKDAY matched")
             wkdy = m.group()
 
@@ -1485,8 +1485,8 @@ class Calendar:
                 sourceTime = target.timetuple()
             ctx.updateAccuracy(ctx.ACU_DAY)
 
-        elif chunk1 == "" and chunk2 == "" and self.ptc.CRE_TIME.match(unit):
-            m = self.ptc.CRE_TIME.match(unit)
+        elif chunk1 == "" and chunk2 == "" and self.ptc._cre_time.match(unit):
+            m = self.ptc._cre_time.match(unit)
             debug and logging.debug("CRE_TIME matched")
             (yr, mth, dy, hr, mn, sec, wd, yd, isdst), subctx = self.parse(
                 unit, sourceTime, VERSION_CONTEXT_STYLE
@@ -1608,7 +1608,7 @@ class Calendar:
                 elif (
                     modifier in ("last", "next")
                     and subctx.hasTime
-                    and self.ptc.CRE_TIME.match(unit)
+                    and self.ptc._cre_time.match(unit)
                 ):
                     # Keep the day offset of "last night" or "next morning" when other text surrounds it.
                     start = datetime.datetime(yr, mth, dy, *t[3:6])
@@ -1628,7 +1628,7 @@ class Calendar:
             elif chunk1:
                 # Apply the modifier to the final quantity. In "5pm end of next
                 # month" the 5 is a time, not a quantity.
-                numbers = list(self.ptc.CRE_NUMBER.finditer(chunk1))
+                numbers = list(self.ptc._cre_number.finditer(chunk1))
                 if (
                     numbers
                     and modifier == "end of"
@@ -1729,7 +1729,7 @@ class Calendar:
         # Given string is a time string with units like "5 hrs 30 min"
         modifier = ""  # TODO
 
-        m = self.ptc.CRE_UNITS.search(s)
+        m = self.ptc._cre_units.search(s)
         if m is not None:
             units = m.group("units")
             quantity = s[: m.start("units")]
@@ -1747,7 +1747,7 @@ class Calendar:
         # Given string is a time string with single char units like "5 h 30 m"
         modifier = ""  # TODO
 
-        m = self.ptc.CRE_QUNITS.search(s)
+        m = self.ptc._cre_qunits.search(s)
         if m is not None:
             units = m.group("qunits")
             quantity = s[: m.start("qunits")]
@@ -1860,7 +1860,7 @@ class Calendar:
         # Given string is in the format HH:MM(:SS)(am/pm)
         yr, mth, dy, hr, mn, sec, wd, yd, isdst = sourceTime
 
-        m = self.ptc.CRE_TIMEHMS2.search(s)
+        m = self.ptc._cre_timehms2.search(s)
         if m is not None:
             dt = s[: m.start("meridian")].strip()
             if len(dt) <= 2:
@@ -1900,7 +1900,7 @@ class Calendar:
         # Given string is in the format HH:MM(:SS)
         yr, mth, dy, hr, mn, sec, wd, yd, isdst = sourceTime
 
-        m = self.ptc.CRE_TIMEHMS.search(s)
+        m = self.ptc._cre_timehms.search(s)
         if m is not None:
             hr, mn, sec = _extract_time(m)
         # parse() moves "24:00" to the next day if a date is written
@@ -1941,7 +1941,7 @@ class Calendar:
         """
         # CRE_HALFDURATION ends with the "and a half" text, so look for that
         # first
-        if not self.ptc.RE_ANDAHALF or not self.ptc.CRE_ANDAHALF.search(s):
+        if not self.ptc.RE_ANDAHALF or not self.ptc._cre_andahalf.search(s):
             return s
 
         def asDecimal(m):
@@ -1950,7 +1950,7 @@ class Calendar:
                 "units"
             )
 
-        return self.ptc.CRE_HALFDURATION.sub(asDecimal, s)
+        return self.ptc._cre_halfduration.sub(asDecimal, s)
 
     def _UnitsTrapped(self, s, m, key):
         # check if a day suffix got trapped by a unit match
@@ -1961,7 +1961,7 @@ class Calendar:
         #     |     and also m2.start('suffix')
         #     +---- m.start('qty')
         #           and also m2.start('day')
-        m2 = self.ptc.CRE_DAY2.search(s)
+        m2 = self.ptc._cre_day2.search(s)
         if m2 is not None:
             t = "%s%s" % (m2.group("day"), m.group(key))
             if (
@@ -1997,7 +1997,7 @@ class Calendar:
         # words "before" or "after", so skip the search without them
         lowered = s.lower()
         if "before" in lowered or "after" in lowered:
-            s = self.ptc.CRE_UNITS.sub(
+            s = self.ptc._cre_units.sub(
                 lambda m: (
                     "1 " + m.group()
                     if m.group("qty") == m.group("units")
@@ -2007,7 +2007,7 @@ class Calendar:
             )
 
         # Modifier like next/prev/from/after/prior..
-        m = self.ptc.CRE_MODIFIER.search(s)
+        m = self.ptc._cre_modifier.search(s)
         if m is not None:
             if m.group() != s:
                 # capture remaining string
@@ -2026,7 +2026,7 @@ class Calendar:
             except OverflowError:
                 # "last 5000 years" is before year 1: leave the time as it is,
                 # as _buildTime() does, and go on with the text around it
-                s = "%s %s" % (chunk1, self.ptc.CRE_UNITS.sub("", chunk2, count=1))
+                s = "%s %s" % (chunk1, self.ptc._cre_units.sub("", chunk2, count=1))
 
         return s, sourceTime, bool(parseStr)
 
@@ -2048,7 +2048,7 @@ class Calendar:
         chunk1 = chunk2 = ""
 
         # Quantity + Units
-        m = self.ptc.CRE_UNITS.search(s)
+        m = self.ptc._cre_units.search(s)
         if m is not None:
             debug and logging.debug("CRE_UNITS matched")
             if self._UnitsTrapped(s, m, "units"):
@@ -2093,7 +2093,7 @@ class Calendar:
         chunk1 = chunk2 = ""
 
         # Quantity + Units
-        m = self.ptc.CRE_QUNITS.search(s)
+        m = self.ptc._cre_qunits.search(s)
         if m is not None:
             debug and logging.debug("CRE_QUNITS matched")
             if self._UnitsTrapped(s, m, "qunits"):
@@ -2139,15 +2139,15 @@ class Calendar:
 
         # CRE_DATE3 only matches around a month name, so skip it (and its
         # slow whitespace handling) when there is none
-        m = self.ptc.CRE_DATE3.search(s) if self.ptc.CRE_MONTHNAME.search(s) else None
+        m = self.ptc._cre_date3.search(s) if self.ptc._cre_monthname.search(s) else None
         # NO LONGER NEEDED, THE REGEXP HANDLED MTHNAME NOW
-        # for match in self.ptc.CRE_DATE3.finditer(s):
+        # for match in self.ptc._cre_date3.finditer(s):
         # to prevent "HH:MM(:SS) time strings" expressions from
         # triggering this regex, we checks if the month field
         # exists in the searched expression, if it doesn't exist,
         # the date field is not valid
         #     if match.group('mthname'):
-        #         m = self.ptc.CRE_DATE3.search(s, match.start())
+        #         m = self.ptc._cre_date3.search(s, match.start())
         #         valid_date = True
         #         break
 
@@ -2166,7 +2166,7 @@ class Calendar:
                 # Without a meridian marker the pattern can match the day
                 # itself, cutting a date like "jeudi 17 février 2011" short.
                 mm = (
-                    self.ptc.CRE_TIMEHMS2.search(s, mStart)
+                    self.ptc._cre_timehms2.search(s, mStart)
                     if self.ptc.locale.usesMeridian
                     else None
                 )
@@ -2177,7 +2177,7 @@ class Calendar:
                     fTime = True
                 else:
                     # "February 24th 12:00"
-                    mm = self.ptc.CRE_TIMEHMS.search(s, mStart)
+                    mm = self.ptc._cre_timehms.search(s, mStart)
                     if mm is not None and mYear is None:
                         fTime = True
                 if fTime:
@@ -2221,7 +2221,7 @@ class Calendar:
         chunk1 = chunk2 = ""
 
         # Standard date format
-        m = self.ptc.CRE_DATE.search(s)
+        m = self.ptc._cre_date.search(s)
         if m is not None:
             if m.group("date") != s:
                 # capture remaining string
@@ -2247,14 +2247,14 @@ class Calendar:
         if matched:
             return remaining, day, True
 
-        modifier = self.ptc.CRE_MODIFIER.search(text)
+        modifier = self.ptc._cre_modifier.search(text)
         if modifier is None:
             return self._partialParseWeekday(text, sourceTime)
 
         # Consume "next Friday" or "last week" as a unit, leaving time
         # modifiers such as "next hour" for the normal parsing loop.
-        target = self.ptc.CRE_REMAINING.split(text[modifier.end() :].lstrip(), 1)[0]
-        if target in self.ptc.units["weeks"] or self.ptc.CRE_WEEKDAY.match(target):
+        target = self.ptc._cre_remaining.split(text[modifier.end() :].lstrip(), 1)[0]
+        if target in self.ptc.units["weeks"] or self.ptc._cre_weekday.match(target):
             return self._partialParseModifier(text, sourceTime)
         return text, sourceTime, False
 
@@ -2276,7 +2276,7 @@ class Calendar:
         chunk1 = chunk2 = ""
 
         # Natural language day strings
-        m = self.ptc.CRE_DAY.search(s)
+        m = self.ptc._cre_day.search(s)
         if m is not None:
             if m.group() != s:
                 # capture remaining string
@@ -2317,7 +2317,7 @@ class Calendar:
         logging.debug(f"eval {s} with context - {ctx.hasDate}, {ctx.hasTime}")
 
         # Weekday
-        m = self.ptc.CRE_WEEKDAY.search(s)
+        m = self.ptc._cre_weekday.search(s)
         if m is not None:
             gv = m.group()
             if s not in self.ptc.dayOffsets:
@@ -2357,7 +2357,7 @@ class Calendar:
         chunk1 = chunk2 = ""
 
         # Natural language time strings
-        m = self.ptc.CRE_TIME.search(s)
+        m = self.ptc._cre_time.search(s)
         if m is not None or s in self.ptc.re_values["now"]:
             if m and m.group() != s:
                 # capture remaining string
@@ -2396,7 +2396,7 @@ class Calendar:
 
         # HH:MM(:SS) am/pm time strings
         if self.ptc.locale.usesMeridian:
-            m = self.ptc.CRE_TIMEHMS2.search(s)
+            m = self.ptc._cre_timehms2.search(s)
             if m is not None:
                 if m.group("minutes") is not None:
                     if m.group("seconds") is not None:
@@ -2442,7 +2442,7 @@ class Calendar:
         chunk1 = chunk2 = ""
 
         # HH:MM(:SS) time strings
-        m = self.ptc.CRE_TIMEHMS.search(s)
+        m = self.ptc._cre_timehms.search(s)
         if m is not None:
             if m.group("seconds") is not None:
                 parseStr = "%s:%s:%s" % (
@@ -2481,9 +2481,9 @@ class Calendar:
             if suffix.end() != len(text) or iso.group("tzd"):
                 return None
             clock = _w3dtf_as_text(clock)
-        patterns = [self.ptc.CRE_TIMEHMS]
+        patterns = [self.ptc._cre_timehms]
         if self.ptc.locale.usesMeridian:
-            patterns.append(self.ptc.CRE_TIMEHMS2)
+            patterns.append(self.ptc._cre_timehms2)
         for pattern in patterns:
             for match in pattern.finditer(clock.lower()):
                 if match.end() != len(clock) or match.group().startswith("-"):
@@ -2809,7 +2809,7 @@ class Calendar:
         if re.match(r"['\u2019]s\b", text[unit[1] :], re.IGNORECASE):
             return
         start = matches[-2][1] if len(matches) > 1 else 0
-        m = self.ptc.CRE_DAYOFMONTH.search(text[start : modifier[0]].rstrip())
+        m = self.ptc._cre_dayofmonth.search(text[start : modifier[0]].rstrip())
         if m is not None:
             modifier[0] = start + m.start()
 
@@ -2915,7 +2915,7 @@ class Calendar:
             leftmost_match = [0, 0, None, 0, None]
 
             # Modifier like next\prev..
-            m = self.ptc.CRE_MODIFIER.search(inputString[startpos:])
+            m = self.ptc._cre_modifier.search(inputString[startpos:])
             if m is not None:
                 if leftmost_match[1] == 0 or leftmost_match[0] > m.start() + startpos:
                     leftmost_match[0] = m.start() + startpos
@@ -2925,7 +2925,7 @@ class Calendar:
                     leftmost_match[4] = "modifier"
 
             # Quantity + Units
-            m = self.ptc.CRE_UNITS.search(inputString[startpos:])
+            m = self.ptc._cre_units.search(inputString[startpos:])
             if m is not None:
                 debug and logging.debug("CRE_UNITS matched")
                 if self._UnitsTrapped(inputString[startpos:], m, "units"):
@@ -2949,7 +2949,7 @@ class Calendar:
                             leftmost_match[2] = "-" + leftmost_match[2]
 
             # Quantity + Units
-            m = self.ptc.CRE_QUNITS.search(inputString[startpos:])
+            m = self.ptc._cre_qunits.search(inputString[startpos:])
             if m is not None:
                 debug and logging.debug("CRE_QUNITS matched")
                 if self._UnitsTrapped(inputString[startpos:], m, "qunits"):
@@ -2974,16 +2974,18 @@ class Calendar:
 
             # CRE_DATE3 only matches around a month name: once the rest of the
             # text has none, it cannot match again
-            hasMonth = hasMonth and self.ptc.CRE_MONTHNAME.search(inputString, startpos)
-            m = self.ptc.CRE_DATE3.search(inputString[startpos:]) if hasMonth else None
+            hasMonth = hasMonth and self.ptc._cre_monthname.search(
+                inputString, startpos
+            )
+            m = self.ptc._cre_date3.search(inputString[startpos:]) if hasMonth else None
             # NO LONGER NEEDED, THE REGEXP HANDLED MTHNAME NOW
-            # for match in self.ptc.CRE_DATE3.finditer(inputString[startpos:]):
+            # for match in self.ptc._cre_date3.finditer(inputString[startpos:]):
             # to prevent "HH:MM(:SS) time strings" expressions from
             # triggering this regex, we checks if the month field exists
             # in the searched expression, if it doesn't exist, the date
             # field is not valid
             #     if match.group('mthname'):
-            #         m = self.ptc.CRE_DATE3.search(inputString[startpos:],
+            #         m = self.ptc._cre_date3.search(inputString[startpos:],
             #                                       match.start())
             #         break
 
@@ -3000,7 +3002,7 @@ class Calendar:
                     leftmost_match[4] = "dateStr"
 
             # Standard date format
-            m = self.ptc.CRE_DATE.search(inputString[startpos:])
+            m = self.ptc._cre_date.search(inputString[startpos:])
             if m is not None:
                 if (
                     leftmost_match[1] == 0
@@ -3013,7 +3015,7 @@ class Calendar:
                     leftmost_match[4] = "dateStd"
 
             # Natural language day strings
-            m = self.ptc.CRE_DAY.search(inputString[startpos:])
+            m = self.ptc._cre_day.search(inputString[startpos:])
             if m is not None:
                 if leftmost_match[1] == 0 or leftmost_match[0] > m.start() + startpos:
                     leftmost_match[0] = m.start() + startpos
@@ -3023,7 +3025,7 @@ class Calendar:
                     leftmost_match[4] = "dayStr"
 
             # Weekday
-            m = self.ptc.CRE_WEEKDAY.search(inputString[startpos:])
+            m = self.ptc._cre_weekday.search(inputString[startpos:])
             if m is not None:
                 if inputString[startpos:] not in self.ptc.dayOffsets:
                     if (
@@ -3037,7 +3039,7 @@ class Calendar:
                         leftmost_match[4] = "weekdy"
 
             # Natural language time strings
-            m = self.ptc.CRE_TIME.search(inputString[startpos:])
+            m = self.ptc._cre_time.search(inputString[startpos:])
             if m is not None:
                 if leftmost_match[1] == 0 or leftmost_match[0] > m.start() + startpos:
                     leftmost_match[0] = m.start() + startpos
@@ -3048,7 +3050,7 @@ class Calendar:
 
             # HH:MM(:SS) am/pm time strings
             if self.ptc.locale.usesMeridian:
-                m = self.ptc.CRE_TIMEHMS2.search(inputString[startpos:])
+                m = self.ptc._cre_timehms2.search(inputString[startpos:])
                 if m is not None:
                     if (
                         leftmost_match[1] == 0
@@ -3071,7 +3073,7 @@ class Calendar:
                         leftmost_match[4] = "meridian"
 
             # HH:MM(:SS) time strings
-            m = self.ptc.CRE_TIMEHMS.search(inputString[startpos:])
+            m = self.ptc._cre_timehms.search(inputString[startpos:])
             if m is not None:
                 if (
                     leftmost_match[1] == 0
@@ -3090,7 +3092,7 @@ class Calendar:
 
             # Units only; must be preceded by a modifier
             if len(matches) > 0 and matches[-1][3] == 0:
-                m = self.ptc.CRE_UNITS_ONLY.search(inputString[startpos:])
+                m = self.ptc._cre_units_only.search(inputString[startpos:])
                 # Ensure that any match is immediately preceded by the
                 # modifier. "Next is the word 'month'" should not parse as a
                 # date while "next month" should
@@ -3118,7 +3120,7 @@ class Calendar:
                 startpos = len(inputString)
             else:
                 if leftmost_match[3] > 0:
-                    m = self.ptc.CRE_NLP_PREFIX.search(
+                    m = self.ptc._cre_nlp_prefix.search(
                         inputString[: leftmost_match[0]] + " " + str(leftmost_match[3])
                     )
                     if m is not None:
@@ -3848,8 +3850,8 @@ class Constants:
             self.RE_RTIMEHMS, self.RE_RTIMEHMS2, **self.locale.re_values
         )
 
-        self.re_option = re.IGNORECASE + re.VERBOSE
-        self.cre_source = {
+        self._re_option = re.IGNORECASE + re.VERBOSE
+        self._cre_source = {
             "CRE_SPECIAL": self.RE_SPECIAL,
             "CRE_NUMBER": self.RE_NUMBER,
             "CRE_UNITS": self.RE_UNITS,
@@ -3888,17 +3890,51 @@ class Constants:
             "CRE_DATERNG4": self.DATERNG4,
             "CRE_NLP_PREFIX": self.RE_NLP_PREFIX,
         }
-        self.cre_keys = set(self.cre_source.keys())
+        self._cre_keys = set(self._cre_source.keys())
+
+    # The compiled patterns, the dict they are built from and the flags are kept
+    # under private names. The public CRE_* names, cre_source, cre_keys and
+    # re_option still work and refer to the same things (#467).
+    @property
+    def re_option(self):
+        return self._re_option
+
+    @re_option.setter
+    def re_option(self, value):
+        self._re_option = value
+
+    @property
+    def cre_source(self):
+        return self._cre_source
+
+    @cre_source.setter
+    def cre_source(self, value):
+        self._cre_source = value
+
+    @property
+    def cre_keys(self):
+        return self._cre_keys
+
+    @cre_keys.setter
+    def cre_keys(self, value):
+        self._cre_keys = value
 
     def __getattr__(self, name):
-        if name in self.cre_keys:
-            value = re.compile(self.cre_source[name], self.re_option)
+        # Only called when normal lookup fails. It reads __dict__ directly so
+        # that a half-built object (copy, pickle) cannot send this into a loop.
+        # The locale names come first: they are not stored on the instance, so
+        # parse() gets here for each of them on every call.
+        locale = self.__dict__.get("locale")
+        if locale is not None and name in locale.locale_keys:
+            return getattr(locale, name)
+        keys = self.__dict__.get("_cre_keys", ())
+        if name.startswith("_cre_") and "CRE_" + name[5:].upper() in keys:
+            value = re.compile(
+                self._cre_source["CRE_" + name[5:].upper()], self._re_option
+            )
             setattr(self, name, value)
             return value
-        elif name in self.locale.locale_keys:
-            return getattr(self.locale, name)
-        else:
-            raise AttributeError(name)
+        raise AttributeError(name)
 
     def daysInMonth(self, month, year):
         """
@@ -3957,3 +3993,62 @@ class Constants:
             yd,
             isdst,
         )
+
+
+def _cre_property(name):
+    private = "_cre_" + name[4:].lower()
+
+    def get(self):
+        return getattr(self, private)
+
+    def set(self, value):
+        setattr(self, private, value)
+
+    return property(get, set, doc="the compiled %s pattern" % name)
+
+
+# The public CRE_* names refer to the private patterns, and assigning to one
+# replaces the pattern in use (#467). They are properties so that reading or
+# assigning any other attribute of a Constants costs nothing extra.
+_CRE_NAMES = (
+    "CRE_SPECIAL",
+    "CRE_NUMBER",
+    "CRE_UNITS",
+    "CRE_UNITS_ONLY",
+    "CRE_HALFDURATION",
+    "CRE_ANDAHALF",
+    "CRE_QUNITS",
+    "CRE_QTY_JOINED",
+    "CRE_MODIFIER",
+    "CRE_TIMEHMS",
+    "CRE_TIMEHMS2",
+    "CRE_DATE",
+    "CRE_DATE2",
+    "CRE_DATE3",
+    "CRE_MONTHNAME",
+    "CRE_DAYOFMONTH",
+    "CRE_DATE4",
+    "CRE_MONTH",
+    "CRE_WEEKDAY",
+    "CRE_DAY",
+    "CRE_DAY2",
+    "CRE_TIME",
+    "CRE_REMAINING",
+    "CRE_RTIMEHMS",
+    "CRE_RTIMEHMS2",
+    "CRE_RDATE",
+    "CRE_RDATE3",
+    "CRE_TIMERNG1",
+    "CRE_TIMERNG2",
+    "CRE_TIMERNG3",
+    "CRE_RANGESEP",
+    "CRE_TIMERNG4",
+    "CRE_DATERNG1",
+    "CRE_DATERNG2",
+    "CRE_DATERNG3",
+    "CRE_DATERNG4",
+    "CRE_NLP_PREFIX",
+)
+for _name in _CRE_NAMES:
+    setattr(Constants, _name, _cre_property(_name))
+del _name
