@@ -8,3 +8,7 @@
 # [[waiver]]
 # key = "fr_FR:shortMonths:janv"
 # reason = "we read the abbreviation without the period, as 'jan'"
+
+[[waiver]]
+key = "fr_FR:shortMonths:sept"
+reason = "'sept' is also the number 7, as in 'dans sept jours'"

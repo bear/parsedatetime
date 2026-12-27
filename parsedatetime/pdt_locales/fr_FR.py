@@ -70,16 +70,17 @@ Months = [
 ]
 
 # We do not list 'mar' as a short name for 'mars' as it conflicts with
-# the 'mar' of 'mardi'
+# the 'mar' of 'mardi', nor 'sept' for 'septembre' as it is also the number 7:
+# 'dans sept jours' would be read as a date in September
 shortMonths = [
-    "jan",
-    "fév|fev",
+    "janv|jan",
+    "févr|fevr|fév|fev",
     "mars",
     "avr",
     "mai",
-    "jui",
+    "juin|jui",
     "juil",
-    "aoû|aou",
+    "août|aout|aoû|aou",
     "sep",
     "oct",
     "nov",
