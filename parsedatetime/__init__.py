@@ -821,6 +821,22 @@ class Calendar:
             sourceTime = time.struct_time(tuple(nextDay[:8]) + (isdst,))
         return sourceTime
 
+    def _unhyphenDates(self, s):
+        """
+        Write the two dates of "2027-01-02 - 2027-01-05" or "2-jan-2027 -
+        5-jan-2027" without hyphens, so that the one between them is the only
+        one left. Used by L{evalRanges()}.
+        """
+        numeric = r"(?:\d{4}-\d\d?-\d\d?|\d\d?-\d\d?-(?:\d{4}|\d\d))"
+        named = r"\d\d?-[^\W\d_]+-\d{4}"
+        for date, sep in ((numeric, "."), (named, " ")):
+            s = re.sub(
+                rf"(?<![\w-]){date}\s+-\s+{date}(?![\w-])",
+                lambda m, sep=sep: re.sub(r"\b-\b", sep, m.group()),
+                s,
+            )
+        return s
+
     def evalRanges(self, datetimeString, sourceTime=None):
         """
         Evaluate the C{datetimeString} text and determine if
@@ -844,6 +860,7 @@ class Calendar:
         s = datetimeString.strip().lower()
 
         if self.ptc.rangeSep in s:
+            s = self._unhyphenDates(s)
             s = s.replace(self.ptc.rangeSep, " %s " % self.ptc.rangeSep)
             s = s.replace("  ", " ")
 
