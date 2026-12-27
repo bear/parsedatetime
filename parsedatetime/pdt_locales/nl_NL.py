@@ -110,7 +110,6 @@ Modifiers = {
     "voor": -1,
     "geleden": -1,
     "na": 1,
-    "eergisteren": -1,
     "prev": -1,
     "laatste": -1,
     "volgende": 1,
