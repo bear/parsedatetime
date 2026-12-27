@@ -1,3 +1,14 @@
+27 Dec 2026 - bear
+    v2.8.1 release
+    parsedatetime 2.7 and 2.8 never used PyICU, even when it was installed,
+    because the import named a module that does not exist ("pyicu"). The
+    icu extra and usePyICU=True use ICU's locale data again (names of months
+    and days, date and time formats, number words), as 2.6 did. If you
+    installed PyICU and upgraded to 2.7 or 2.8, results for your locale can
+    change back (#515, #516).
+    Building a locale from ICU no longer adds its number words to every
+    other locale in the process (#515, #517).
+
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
     BREAKING: Python 3.9 (end of life) is no longer supported; parsedatetime
