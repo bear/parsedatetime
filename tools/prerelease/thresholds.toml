@@ -1,0 +1,23 @@
+# How much slower the working tree may be than the baseline release, as a
+# multiple of the baseline's time. Both are measured on the same machine in the
+# same run (see timing.py). `just timing-selftest` shows the noise: with the
+# same version on both sides every ratio came out between 0.85 and 1.15. Change a number here only with a reason in the pull
+# request; to allow one measure to be slower, add it to waivers.toml instead.
+
+# a limit case that takes longer than this many seconds fails whatever else is
+# true; it only catches a hang
+sanity_seconds = 60
+
+[ratio]
+first_use = 1.25   # Constants + Calendar + the first parse(): one shot, so it is noisy
+import = 1.50      # import parsedatetime (a few milliseconds, so it is noisy)
+median = 1.10      # median over the corpus sample, parse() and nlp()
+phrase = 1.25      # each named phrase and the long sentence
+limit = 1.25       # an input-limit case at its full size (cases under 5 ms count as 5 ms)
+
+[growth]
+# How the time grows when the text is four times longer: about 4 when linear,
+# 16 when quadratic. A case fails when it grows faster than this AND faster
+# than the baseline grows times the factor below.
+max = 8.0
+baseline = 1.25

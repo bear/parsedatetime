@@ -38,8 +38,16 @@ corpus:
 differential: corpus
     {{current_python}} -I {{here}}/differential.py --baseline {{baseline_python}} --current {{current_python}} --corpus {{build}}/corpus --out {{build}}/differential --expected {{here}}/expected-differences.jsonl
 
+# time both versions on this machine and fail on a slowdown that is not waived
+timing: corpus
+    {{current_python}} -I {{here}}/timing.py --baseline {{baseline_python}} --current {{current_python}} --corpus {{build}}/corpus --out {{build}}/timing
+
+# prove the timing check passes when both sides are the same version (shows the noise)
+timing-selftest: corpus
+    {{current_python}} -I {{here}}/timing.py --baseline {{current_python}} --current {{current_python}} --corpus {{build}}/corpus --out {{build}}/timing-selftest
+
 # everything: setup, then each check
-all baseline: (setup baseline) differential
+all baseline: (setup baseline) differential timing
 
 # prove the differential reports nothing when both sides are the same version
 selftest: corpus
