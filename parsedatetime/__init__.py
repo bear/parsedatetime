@@ -2773,6 +2773,9 @@ class Calendar:
             maxDay = self.ptc.daysInMonth(mth, yr)
             if dy > maxDay:
                 dy = maxDay
+        else:
+            # Even adding a zero timedelta resets fold during a repeated hour.
+            return source
 
         if yr > datetime.MAXYEAR or yr < datetime.MINYEAR:
             raise OverflowError("year is out of range")

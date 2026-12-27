@@ -38,6 +38,15 @@ class test(unittest.TestCase):
             )
             self.assertEqual(self.cal.inc(None), datetime.datetime(*now[:6]))
 
+    def testIncPreservesFoldWithoutAnOffset(self):
+        # The second 01:30 on a clock change day compares equal to the first.
+        source = datetime.datetime(2024, 11, 3, 1, 30, fold=1)
+        for offset in ({}, {"month": 0}, {"month": 12, "year": -1}):
+            with self.subTest(offset=offset):
+                result = self.cal.inc(source, **offset)
+                self.assertEqual(result, source)
+                self.assertEqual(result.fold, source.fold)
+
     def testIncMonths(self):
         s = datetime.datetime(2006, 1, 1, 12, 0, 0)
         t = datetime.datetime(2006, 2, 1, 12, 0, 0)
