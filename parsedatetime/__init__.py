@@ -3513,9 +3513,13 @@ class Constants:
             **self.locale.re_values
         )
 
+        # The (?<!\s) in front of each \s+ below lets a match start only at the first
+        # space of a run of whitespace. Starting in the middle of the run can only
+        # match what the first space already covers, and trying every space made
+        # a long run of spaces take time that grows with the square of its length.
         self.RE_DATE3 = r"""(?P<date>
                                 (?:
-                                    (?:^|\s+|(?<=[(\[])|\b(?:{days}|{shortdays})\.?,\s*)
+                                    (?:^|(?<!\s)\s+|(?<=[(\[])|\b(?:{days}|{shortdays})\.?,\s*)
                                     (?P<day>
                                         [1-9]|[012]\d|3[01]
                                         |(?:{ordinals})(?=\s+of\s+(?:{months}|{shortmonths})\b)
@@ -3530,7 +3534,7 @@ class Constants:
                                     # The first hyphen must follow a digit and be followed by a month name, a
                                     # hyphen and a year, so "dec 25-jan 5" and "3-may be late" are unchanged;
                                     # the second must follow a letter.
-                                    (?:^|\s+|(?<=[(\[])|(?(day)(?<=\d)-(?=(?:{months}|{shortmonths})
+                                    (?:^|(?<!\s)\s+|(?<=[(\[])|(?(day)(?<=\d)-(?=(?:{months}|{shortmonths})
                                             -\d\d(?:\d\d|)\b(?!\s*{notdatesep}(?:{timecomponents})))|$-^))
                                     (?P<mthname>
                                         {months}|{shortmonths}
@@ -3542,7 +3546,7 @@ class Constants:
                                     |
                                     # A comma only comes before the year if the month does too, so that
                                     # the 12 in "Closed, 12 Feb 2051" is the day.
-                                    (?:(?(mthname),?|)\s+{yearprefix}|(?(day)(?<=[^\W\d])-|$-^))
+                                    (?:(?(mthname),?|)(?<!\s)\s+{yearprefix}|(?(day)(?<=[^\W\d])-|$-^))
                                     (?P<year>\d\d(?:\d\d|))\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                 ){{1,3}}
