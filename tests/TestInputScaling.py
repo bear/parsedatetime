@@ -11,9 +11,8 @@ timings from the same run is much less sensitive to a slow or busy machine than
 an absolute limit. The faster of several runs is kept: the small size is cheap
 and its timing decides the ratio, so it gets more runs than the large one.
 
-These inputs are quadratic today, so each test is marked as an expected
-failure. When the cost is fixed the test reports an unexpected success: remove
-the marker from that test.
+Inputs that are still quadratic (repeated matches) cannot pass a ratio test.
+They are bounded by an absolute time instead; see assertFasterThan.
 """
 
 import time
@@ -61,31 +60,40 @@ class test(unittest.TestCase):
     def testNlpWhitespaceRunBeforeMonth(self):
         self.assertScalesLinearly(self.cal.nlp, lambda n: "a" + " " * n + "b june", 250)
 
-    @unittest.expectedFailure
+    def assertFasterThan(self, method, text, seconds):
+        took = self._best(method, text, 2)
+        self.assertLess(
+            took,
+            seconds,
+            "%s took %.3fs on %d characters" % (method.__name__, took, len(text)),
+        )
+
+    # Repeated matches: every pass of the parse() and nlp() loops re-scans the
+    # rest of the text, so these grow with the square of the length (#466; the
+    # restructuring is tracked in #476) and a ratio test cannot pass. They are
+    # bounded instead, at about five times the time measured on a busy laptop
+    # (shown on each test), which still catches a change that makes them worse.
+    # The sizes are the parse() limit and half the nlp() limit.
+
     def testParseRepeatedModifier(self):
-        self.assertScalesLinearly(self.cal.parse, lambda n: "next " * (n // 5), 200)
+        # 0.18 s
+        self.assertFasterThan(self.cal.parse, "next " * 200, 1)
 
-    @unittest.expectedFailure
     def testNlpRepeatedModifier(self):
-        self.assertScalesLinearly(self.cal.nlp, lambda n: "next " * (n // 5), 250)
+        # 0.63 s
+        self.assertFasterThan(self.cal.nlp, "next " * 500, 3)
 
-    @unittest.expectedFailure
     def testNlpRepeatedDurations(self):
-        self.assertScalesLinearly(
-            self.cal.nlp, lambda n: "3 days and " * (n // 11), 550
-        )
+        # 0.30 s
+        self.assertFasterThan(self.cal.nlp, "3 days and " * 227, 1.5)
 
-    @unittest.expectedFailure
     def testNlpRepeatedDates(self):
-        self.assertScalesLinearly(
-            self.cal.nlp, lambda n: "tomorrow and " * (n // 13), 520
-        )
+        # 0.21 s
+        self.assertFasterThan(self.cal.nlp, "tomorrow and " * 192, 1)
 
-    @unittest.expectedFailure
     def testParseRepeatedDots(self):
-        self.assertScalesLinearly(
-            self.cal.parse, lambda n: "1.1.1.1.1.1.1.1.1.1 " * (n // 20), 200
-        )
+        # 0.12 s
+        self.assertFasterThan(self.cal.parse, "1.1.1.1.1.1.1.1.1.1 " * 50, 0.6)
 
     def testWhitespaceRunAtTheLimitIsFast(self):
         # CRE_DATE3 is skipped without a month name (#466). Before that, a
