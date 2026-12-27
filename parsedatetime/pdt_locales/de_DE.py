@@ -12,9 +12,12 @@ usesMeridian = False
 uses24 = True
 decimal_mark = ","
 
-# A final "um 5" or "um 5h" means 05:00. Leave durations such as "um 5 Stunden" alone.
-clockHour = r"\bum\s+(?P<hour>[01]?\d|2[0-3])(?:\s+uhr|\s*h)?(?=[.!?]?$)"
+# "um 5 Uhr" or "um 5h" means 05:00 anywhere in the text (unless followed by a
+# smaller duration unit such as "30min"). Bare "um 5" only matches at the end so
+# phrases like "um 5 Stunden" or "um 5 Prozent" stay untouched.
+clockHour = r"\bum\s+(?P<hour>[01]?\d|2[0-3])(?:\s+uhr\b|\s*h\b|(?=[.!?]?$))"
 clockHourFormat = "%s:00"
+hourDurationAfter = r"\s*(?:stunden?\b|\d+\s*(?:min(?:uten?)?|sek(?:unden?)?|m|s)\b)"
 
 Weekdays = [
     "montag",
