@@ -31,13 +31,15 @@
     once, so a second Constants() takes 0.45 ms instead of 1.7 ms. Median
     parse() and nlp() times are back to the speed of 2.7 (#461, #469, #470,
     #472, #473, #474, #475).
-    nlp() on a run of 5,000 spaces with no month name takes 0.3 s, where it
-    took 14 s, and parse() on 1,000 spaces takes 0.015 s, where it took 0.5 s
-    (#466, #469). Other long inputs, such as a long run of spaces followed by
-    a month name or "next" repeated, still take more than linear time (#466).
-    Added tests that time parse() and nlp() at two input sizes and fail when
-    the cost grows faster than linearly; the inputs that still do are marked
-    as expected failures until they are fixed (#466, #468, #471).
+    nlp() on a run of 5,000 spaces takes 0.02 s at most, with or without a
+    month name after it, where it took 14 s; parse() on 1,000 spaces takes
+    0.005 s at most, where it took 0.5 s. The time now grows in step with the
+    length of the run (#466, #469, #479, #480). Text that repeats the same
+    match many times, such as "next" repeated, still takes more than linear
+    time (#476).
+    Added tests that time parse() and nlp() on long input: ratio tests for
+    inputs that grow in step with their length, and time limits for the ones
+    that do not yet (#466, #468, #471, #481).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
