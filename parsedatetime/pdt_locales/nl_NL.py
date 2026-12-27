@@ -53,7 +53,7 @@ Months = [
 shortMonths = [
     "jan",
     "feb",
-    "mar",
+    "mrt|mar",
     "apr",
     "mei",
     "jun",
