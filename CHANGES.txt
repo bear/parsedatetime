@@ -1,4 +1,79 @@
-22 Dec 2026 - bear
+26 Dec 2026 - bear
+    Start 2.9 development (version 2.9.dev0)
+    BEHAVIOR CHANGE: "last 5 hours", "last two days", "last 1.5 days" and
+    "past 5 minutes" go back in time, where they went forward. "it will last
+    5 hours" goes back too, as "it will last 2 days" already did. "meetings
+    last an hour" and "last 5 minutes before noon" are unchanged (#453,
+    thanks to @loocnguyn).
+    "last 5000 years" and "next 9999999 days" keep the source time, where
+    they raised OverflowError (#455, thanks to @loocnguyn).
+    nlp() keeps all of "p.m." in the match, so "meet at 5 p.m. tomorrow" is
+    one match (#454, thanks to @loocnguyn).
+    French "de 10 a 12" and Portuguese "2 w" and "2 y" no longer raise
+    KeyError (#456, thanks to @loocnguyn).
+    The day is kept in "8:00 am Sun, 12 Feb 2051" and "5:59p Sun, 10 Jun
+    2001", where a 12-hour time before a date with a year gave the 1st
+    (#434, #457, thanks to @ardazeybek-dev).
+    Numeric date ranges share the year between the two ends: "12/28/27 - 1/5"
+    ends in January 2028 instead of before it began (#458, thanks to
+    @guobingke).
+    Short month and weekday names with trailing periods are read, as in
+    "Mon., 3 Jan. 2014", "3 Jan., 2014" and "Jan. 3 - Jan. 5, 2027", and so
+    are locale names that include periods (#221, #459, thanks to @cig13zs).
+    A day after a comma is read as the day: "Closed, 12 Feb 2051" and
+    "8 am, 12 Feb 2051" are the 12th, where they gave the 1st, because a comma
+    before a year is only allowed once the month has matched. A day, comma
+    and year before the month ("13, 2007 sep") is no longer read as one date
+    (#465, thanks to @ardazeybek-dev).
+    parse(), nlp() and evalRanges() skip patterns that cannot match the text
+    (for month names, "before" or "after", periods and quotes, "and a half"
+    and range separators), and the number-word pattern is shorter and built
+    once, so a second Constants() takes 0.45 ms instead of 1.7 ms. Median
+    parse() and nlp() times are back to the speed of 2.7 (#461, #469, #470,
+    #472, #473, #474, #475).
+    nlp() on a run of 5,000 spaces takes 0.02 s at most, with or without a
+    month name after it, where it took 14 s; parse() on 1,000 spaces takes
+    0.005 s at most, where it took 0.5 s. The time now grows in step with the
+    length of the run (#466, #469, #479, #480). Text that repeats the same
+    match many times, such as "next" repeated, still takes more than linear
+    time (#476).
+    Added tests that time parse() and nlp() on long input: ratio tests for
+    inputs that grow in step with their length, and time limits for the ones
+    that do not yet (#466, #468, #471, #481).
+    DEPRECATED: the compiled patterns on Constants (CRE_DATE3 and the other
+    CRE_* attributes), cre_source, cre_keys and re_option give a
+    DeprecationWarning when read or assigned, and will be removed in 3.0.
+    They still work, and assigning a replacement pattern still changes what
+    parse() does. parsedatetime itself no longer uses them, and copy.copy()
+    of a Constants works (#467, #483, #484).
+    Calendar.inc() keeps the second 01:30 of a clock change day when the months
+    and years added come to nothing, where it moved back an hour (#486, thanks
+    to @guobingke).
+    parse() reads "Order 12 25-Dec-2026" as 25 December 2026, where it raised
+    ValueError when a number from 1 to 31 came before a date with hyphens
+    (#487, thanks to @loocnguyn).
+    Dutch "over 3 weken" is three weeks from now, where it was 10 days, and
+    "over 2 maanden" is two months, where it was one. "over 1 maand" and "over
+    jaar" no longer raise TypeError or ValueError on the last day of some
+    months or on February 29, and German "in a monat" and "in a jahr" likewise
+    (#488, thanks to @loocnguyn).
+    "prev Friday" is read as "previous Friday", also with a time before it, as
+    in "5pm prev Friday", where it gave the coming Friday (#489, thanks to
+    @loocnguyn).
+    German and Dutch quantities joined to their unit are read: "30min", "in
+    2h" and "3Tage" are durations, where they were skipped. "um 10h" and "om
+    5u" at the end of the text are a time of day, as in "morgen um 10h".
+    BEHAVIOR CHANGE: Dutch "om 5 uur" and "om 17 uur" are 05:00 and 17:00,
+    where they were 5 and 17 hours from now. "um 10h im Büro" and "om 5u in
+    het kantoor" are still durations (#490, thanks to @loocnguyn).
+    Dutch, Portuguese and Russian unit words in the forms people write are
+    read: "1 seconde", "1 minuut" and "1 week" in Dutch, "30 segundos" and
+    "5 minutos" in Portuguese, and "1 секунду", "2 дня", "5 недель", "5
+    месяцев" and "5 лет" in Russian, as in "1 week geleden" and "5 лет назад".
+    Dutch "volgende week", "vorige week" and "deze week" now parse too
+    (#491, thanks to @loocnguyn).
+
+26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
     BREAKING: Python 3.9 (end of life) is no longer supported; parsedatetime
     2.8 requires Python 3.10 or later.
@@ -212,6 +287,51 @@
     from the source time, where they counted forward or were not read, and
     "in 2 Tagen", "1 Woche" and "nach 3 Tagen" are now read too (#280, #426,
     thanks to @leofratu).
+    Tests that read the real clock now use a fixed source time, so the suite
+    gives the same result on any date and in any time zone (#385, #430, thanks
+    to @seagrady22).
+    "2 days before Friday, May 1, 2026" and other offsets before a weekday that
+    is part of a written date apply to that date, where the offset was lost
+    (#431, thanks to @juno-kyojin).
+    nlp() no longer reads numbers as times in locales without am/pm: French
+    "J'ai 5 chats et 12 chiens" and German "Wir treffen uns 5 am Bahnhof" give
+    no false matches. English times such as "5:45am" no longer match in those
+    locales (#432, thanks to @cosmoh8sgrass).
+    "July the 4th" and "March the 3rd, 2030" are read as dates, where "July the
+    4th" gave 1 July and a year after it was read as a time (#434, thanks to
+    @ardazeybek-dev).
+    "nächster Montag" and "letzter Freitag" (German, Dutch, French and Russian
+    "next" and "last" before a weekday) pick the right week. "3 dagen geleden"
+    and "há 3 dias" count back, "5 de enero de 2027" is one date in Spanish and
+    Portuguese, and "an hour and a half ago" works for any unit. Modifiers that
+    write a number use the locale's decimal mark (#435, thanks to @FullerPing).
+    Dates with a month name right after "(" or "[", such as "(December 5)", are
+    read as dates. A bracketed "(may)" is read as the month, as "may" is
+    without brackets (#436, thanks to @tm-droid).
+    BEHAVIOR CHANGE: parseDT() raises ValueError for a UTC offset with minutes
+    above 59, such as "+00:60", where it was read as +01:00 (#437, thanks to
+    @leofratu).
+    Date ranges across New Year infer the missing year: "dec 28 - jan 5, 2028"
+    is December 2027 to January 2028, where the start came after the end (#438,
+    thanks to @leofratu).
+    BEHAVIOR CHANGE: parseDT() converts a time followed by UTC, GMT or Z, such
+    as "18:00 UTC", "6pm UTC", "18:00Z" or "2022-03-03T18:00 UTC", to the
+    requested zone, and returns a timezone-aware datetime for that text even
+    when no tzinfo is passed, where it returned a naive one. Words after the
+    zone name, such as "18:00 UTC tomorrow", are kept. "18:00Z" was read as
+    midnight (#281, #439, #442, #446, thanks to @leofratu).
+    BEHAVIOR CHANGE: evalRanges() returns the source time as both endpoints when
+    the text holds no range, where it returned the machine's current time. A
+    sourceTime that parse() would reject now raises the same error here (#443,
+    #449, thanks to @TuanChill).
+    German "gestern um 17" and "morgen um 5" keep the hour (#279, #440, thanks
+    to @leofratu).
+    parseDT() accepts a datetime.time as the source time, as its docstring says
+    (#441, thanks to @leofratu).
+    Parsing is about 1.5 times slower than 2.7 for typical text, and the
+    first use of a Calendar takes about 13 ms against 2.6 ms, because 2.8
+    reads many more forms. #364's compound number words were the largest
+    part and #460 recovered most of that (#364, #460, #461).
 
 22 Dec 2026 - bear
     v2.7 release, with the security fixes below also released as v2.6.1 for

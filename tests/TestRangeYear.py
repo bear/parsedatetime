@@ -1,3 +1,6 @@
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 from datetime import datetime
 
 import pytest
@@ -12,14 +15,66 @@ def ranges(text):
     return datetime(*start[:6]), datetime(*end[:6]), flag
 
 
-@pytest.mark.parametrize('text', [
-    'jan 5 - 8, 2028',
-    'jan 5-8 2028',
-    'january 5th - 8th, 2028',
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "jan 5 - 8, 2028",
+        "01/05 - 01/08/2028",
+        "jan 5-8 2028",
+        "january 5th - 8th, 2028",
+    ],
+)
 def test_year_after_the_last_day_applies_to_both_days(text):
-    assert ranges(text) == (datetime(2028, 1, 5, 14, 30, 15), datetime(2028, 1, 8, 14, 30, 15), 1)
+    assert ranges(text) == (
+        datetime(2028, 1, 5, 14, 30, 15),
+        datetime(2028, 1, 8, 14, 30, 15),
+        1,
+    )
 
 
 def test_time_after_the_range():
-    assert ranges('jan 5 - 8, 2028 at 5pm') == (datetime(2028, 1, 5, 17), datetime(2028, 1, 8, 17), 1)
+    assert ranges("jan 5 - 8, 2028 at 5pm") == (
+        datetime(2028, 1, 5, 17),
+        datetime(2028, 1, 8, 17),
+        1,
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "dec 28 - jan 5, 2028",
+        "12/28 - 1/5/2028",
+        "12/28/27 - 1/5",
+        "dec 28, 2027 - jan 5",
+        "28 december - 5 january 2028",
+    ],
+)
+def test_one_year_given_across_new_year(text):
+    assert ranges(text) == (
+        datetime(2027, 12, 28, 14, 30, 15),
+        datetime(2028, 1, 5, 14, 30, 15),
+        1,
+    )
+
+
+def test_infer_year_before_validating_leap_day():
+    assert ranges("feb 29 - jan 2, 2029") == (
+        datetime(2028, 2, 29, 14, 30, 15),
+        datetime(2029, 1, 2, 14, 30, 15),
+        1,
+    )
+
+
+def test_numeric_range_leap_day_with_day_first_dates():
+    cal = pdt.Calendar(pdt.Constants("en_AU", usePyICU=False))
+    start, end, flag = cal.evalRanges("29/02 - 02/01/2029", SOURCE.timetuple())
+    assert (start[:3], end[:3], flag) == ((2028, 2, 29), (2029, 1, 2), 1)
+
+
+def test_numeric_range_keeps_two_explicit_years():
+    assert ranges("12/28/2024 - 1/5/2028") == (
+        datetime(2024, 12, 28, 14, 30, 15),
+        datetime(2028, 1, 5, 14, 30, 15),
+        1,
+    )

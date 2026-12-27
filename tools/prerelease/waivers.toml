@@ -1,0 +1,12 @@
+# Slowdowns that are accepted for a release. An entry raises the allowed value
+# of one measure, and needs a reason with an issue or pull request number. A
+# measure that goes over `max` still fails, and an entry that is not needed is
+# reported so it can be deleted.
+#
+# measure is the name printed by timing.py. max is the new allowed value: a
+# ratio for most measures, the growth number for "growth: ..." measures.
+#
+# [[waiver]]
+# measure = "parse: dec 25 - dec 31"
+# max = 1.40
+# reason = "#331: RE_DATE3 grew to read hyphenated dates"
