@@ -2807,6 +2807,8 @@ class Calendar:
         parseStr = None
         chunk1 = chunk2 = ""
 
+        tonight = False  # whether "tonight" goes with another named time
+
         # Natural language time strings
         m = self.ptc._cre_time.search(s)
         if m is not None or s in self.ptc.re_values["now"]:
@@ -2815,6 +2817,20 @@ class Calendar:
                 parseStr = m.group()
                 chunk1 = s[: m.start()]
                 chunk2 = s[m.end() :]
+                # "midnight tonight" and "tonight at midnight": the other word
+                # gives the time, not "tonight"
+                if parseStr == "tonight":
+                    named = re.match(r"\s+(?:at\s+)?", chunk2)
+                    named = named and self.ptc._cre_time.match(chunk2, named.end())
+                    if named:
+                        tonight = True
+                        parseStr = named.group()
+                        chunk2 = chunk2[named.end() :]
+                else:
+                    named = re.match(r"\s+tonight\b", chunk2)
+                    if named:
+                        tonight = True
+                        chunk2 = chunk2[named.end() :]
                 s = "%s %s" % (chunk1, chunk2)
             else:
                 parseStr = s
@@ -2825,6 +2841,9 @@ class Calendar:
                 "found (time) [%s][%s][%s]", parseStr, chunk1, chunk2
             )
             sourceTime = self._evalTimeStr(parseStr, sourceTime)
+            if tonight and parseStr == "midnight":
+                # the midnight that ends the day, not the one that began it
+                sourceTime = self._nextDay(sourceTime)
 
         return s, sourceTime, bool(parseStr)
 
