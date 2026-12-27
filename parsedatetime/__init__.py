@@ -1961,8 +1961,9 @@ class Calendar:
         #     |     and also m2.start('suffix')
         #     +---- m.start('qty')
         #           and also m2.start('day')
+        # The suffix can be empty in German and Dutch, which traps nothing
         m2 = self.ptc._cre_day2.search(s)
-        if m2 is not None:
+        if m2 is not None and m2.group("suffix"):
             t = "%s%s" % (m2.group("day"), m.group(key))
             if (
                 m.start(key) == m2.start("suffix")
