@@ -2869,6 +2869,20 @@ class Calendar:
             or matches[last][1] - matches[first][0] <= self.max_parse_length
         )
 
+    def _hasMinus(self, text, start, matches):
+        """
+        Test if the quantity at C{start} has a minus in front of it. The hyphen
+        right after the last of C{matches} is one in "-2 days-3 hours", but not
+        in "2 hours-3 hours". Used by L{nlp()}.
+        """
+        if text[start - 1 : start] != "-":
+            return False
+        return (
+            not matches
+            or matches[-1][1] < start - 1
+            or matches[-1][2].startswith("-")
+        )
+
     def nlp(self, inputString, sourceTime=None, version=None):
         """Utilizes parse() after making judgements about what datetime
         information belongs together.
@@ -2948,10 +2962,7 @@ class Calendar:
                         leftmost_match[3] = 3
                         leftmost_match[4] = "units"
 
-                        if (
-                            m.start("qty") > 0
-                            and inputString[m.start("qty") - 1] == "-"
-                        ):
+                        if self._hasMinus(inputString, leftmost_match[0], matches):
                             leftmost_match[0] = leftmost_match[0] - 1
                             leftmost_match[2] = "-" + leftmost_match[2]
 
@@ -2972,10 +2983,7 @@ class Calendar:
                         leftmost_match[3] = 3
                         leftmost_match[4] = "qunits"
 
-                        if (
-                            m.start("qty") > 0
-                            and inputString[m.start("qty") - 1] == "-"
-                        ):
+                        if self._hasMinus(inputString, leftmost_match[0], matches):
                             leftmost_match[0] = leftmost_match[0] - 1
                             leftmost_match[2] = "-" + leftmost_match[2]
 
