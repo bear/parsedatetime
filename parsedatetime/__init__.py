@@ -3312,8 +3312,9 @@ class Constants:
     """
     Default set of constants for parsedatetime.
 
-    If PyICU is present, then the class will first try to get PyICU
-    to return a locale specified by C{localeID}.  If either C{localeID} is
+    A locale bundled with parsedatetime (see C{pdtLocales}) always uses its
+    own data.  If PyICU is present and C{localeID} is not a bundled locale,
+    then the class will try to get PyICU to return it.  If C{localeID} is
     None or if the locale does not exist within PyICU, then each of the
     locales defined in C{fallbackLocales} is tried in order.
 
@@ -3428,7 +3429,14 @@ class Constants:
 
         self.CurrentDOWParseStyle = False
 
-        if self.usePyICU:
+        # ICU only fills in locales that are not bundled: get_icu() builds on
+        # the English word lists, so it would replace the words of a bundled
+        # locale with English ones (#515)
+        if (
+            self.usePyICU
+            and self.localeID is not None
+            and self.localeID not in pdtLocales
+        ):
             self.locale = get_icu(self.localeID)
 
             if self.locale.icu is None:
