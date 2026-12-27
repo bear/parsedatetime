@@ -3525,6 +3525,9 @@ class Constants:
         # match what the first space already covers, and trying every space made
         # a long run of spaces take time that grows with the square of its length.
         self.RE_DATE3 = r"""(?P<date>
+                                # "Room 12 25-Dec-2026": the 12 is not the day, the 25 is
+                                (?!(?<!\s)(?:(?:{days}|{shortdays})\.?,)?\s*\d\d?(?:{daysuffix}|)
+                                    \s+\d\d?-(?:{months}|{shortmonths})-\d\d)
                                 (?:
                                     (?:^|(?<!\s)\s+|(?<=[(\[])|\b(?:{days}|{shortdays})\.?,\s*)
                                     (?P<day>
