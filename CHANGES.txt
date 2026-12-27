@@ -72,6 +72,30 @@
     месяцев" and "5 лет" in Russian, as in "1 week geleden" and "5 лет назад".
     Dutch "volgende week", "vorige week" and "deze week" now parse too
     (#491, thanks to @loocnguyn).
+    parseDT() uses the UTC or GMT clock that follows the text even when an
+    earlier word looks like a zone: "tomorrow in room Z at 6pm GMT" is 6pm
+    GMT, where the "Z" of the room name was taken as the zone and the time
+    stayed local (#514, thanks to @guobingke).
+    BEHAVIOR CHANGE: evalRanges() ends a range at "24:00" on the next day,
+    so "00:00 - 24:00" and "tomorrow 00:00 - 24:00" are whole days, where
+    both ends were the same midnight (#501, thanks to @leo2783).
+    French date ranges such as "1/2 - 5/2" are read as dates (1 to 5
+    February), where they were read as a range of times (#509, thanks to
+    @loocnguyn).
+    BEHAVIOR CHANGE: French "il y a 2 heures" and "il y a deux jours" and
+    Dutch "laatste 5 uur" count back from now, where they counted forward
+    (#502, thanks to @loocnguyn).
+    "25-Dec-12 a party" and "at 1730 25-Dec-2027" are read, where they
+    raised ValueError, and "Dec 25 2027 a party" is 25 December, where the "a"
+    was taken as part of a time (20:27) (#503, thanks to @loocnguyn).
+    BEHAVIOR CHANGE: German "um 10h" and "um 10 Uhr" and Dutch "om 5u" and
+    "om 5 uur" are a time of day anywhere in the text, as in "um 10h im
+    Büro" and "om 5u in het kantoor", where they were durations (or not read
+    at all) unless they ended the text. "um 10 Stunden" and "um 2h 30min"
+    are still durations (#496, #500, thanks to @aayushprsingh).
+    German modifiers are read in their inflected forms, such as "nächste
+    Woche", "letzten Freitag", "diese Woche", "dieses Jahr" and "die
+    nächsten Tage" (#511, thanks to @naslouby-salahe).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
