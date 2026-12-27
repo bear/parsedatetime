@@ -102,3 +102,18 @@ class test(unittest.TestCase):
             meth(text, self.start)
             took = time.perf_counter() - began
             self.assertLess(took, seconds, "%s took %.3fs" % (meth.__name__, took))
+
+    def testWhitespaceRunBeforeMonthAtTheLimitIsFast(self):
+        # CRE_DATE3 used to be tried from every space of a whitespace run (#466),
+        # so nlp() took 20 s on a run of spaces at the limit followed by a month
+        # name. Now it takes about 0.4 s: CRE_QUNITS still grows faster than
+        # linearly on such a run, so a ratio test cannot be used yet.
+        for meth, limit, seconds in (
+            (self.cal.nlp, self.cal.max_nlp_length, 3),
+            (self.cal.parse, self.cal.max_parse_length, 0.3),
+        ):
+            text = "a" + " " * (limit - 8) + "b june"
+            began = time.perf_counter()
+            meth(text, self.start)
+            took = time.perf_counter() - began
+            self.assertLess(took, seconds, "%s took %.3fs" % (meth.__name__, took))
