@@ -810,6 +810,27 @@ class Calendar:
             return start, end
         return start, f"{end}{sep}{year:04d}"
 
+    def _joinHyphens(self, text, rest):
+        """
+        Undo the spaces that L{evalRanges()} puts around the hyphens of a date
+        such as "2027-01-02" or a weekday such as "terça-feira". C{text} is the
+        text without them and C{rest} is what it leaves around the range.
+        """
+        names = {m.group(): m.group() for m in self.ptc._cre_weekday.finditer(text)}
+        patterns = [(self.ptc._cre_date, "{}-{}-{}")]
+        if self.ptc._cre_monthname.search(text):
+            # "25-dec-27" is read as "25 dec, 27"
+            patterns.append((self.ptc._cre_date3, "{} {}, {}"))
+        for pattern, joined in patterns:
+            for m in pattern.finditer(text):
+                parts = m.group("date").split("-")
+                # "5-6" may also be a part of a range, so a date needs its year
+                if len(parts) == 3:
+                    names[m.group("date")] = joined.format(*parts)
+        for name, joined in names.items():
+            rest = rest.replace(name.replace("-", " - "), joined)
+        return rest
+
     def _nextDay(self, sourceTime):
         """
         The same clock time one day later, unless that day is past the end of
@@ -841,7 +862,7 @@ class Calendar:
         startStr = endStr = ""
         dateWritten = False
 
-        s = datetimeString.strip().lower()
+        text = s = datetimeString.strip().lower()
 
         if self.ptc.rangeSep in s:
             s = s.replace(self.ptc.rangeSep, " %s " % self.ptc.rangeSep)
@@ -873,7 +894,7 @@ class Calendar:
                 parseStr = m.group()
                 chunk1 = s[: m.start()]
                 chunk2 = s[m.end() :]
-                s = "%s %s" % (chunk1, chunk2)
+                s = self._joinHyphens(text, "%s %s" % (chunk1, chunk2))
 
                 t, ctx = self.parse(s, sourceTime, VERSION_CONTEXT_STYLE)
 
@@ -3829,12 +3850,12 @@ class Constants:
             self.RE_RDATE3, **self.locale.re_values
         )
 
-        # "march 1rd -13th"
+        # "march 1rd -13th", but not "25-dec-27", which evalRanges() reads as
+        # "25 - dec - 27", and not the "dec-20" of "dec-2027"
         self.DATERNG3 = (
-            r"{0}\s*{rangeseparator}\s*(\d\d?)(?:\s*(rd|st|nd|th))?(?:{1})?".format(
-                self.RE_RDATE3, rangeYear, **self.locale.re_values
-            )
-        )
+            r"(?!(?<=\d\s-\s){2}\s-\s){0}\s*{rangeseparator}\s*(\d\d?)(?!\d)"
+            r"(?:\s*(rd|st|nd|th))?(?:{1})?"
+        ).format(self.RE_RDATE3, rangeYear, rangeMonth, **self.locale.re_values)
 
         # "25 - 31 December"; the only named month belongs to both days.
         self.DATERNG4 = r"{0}\s*{rangeseparator}\s*{1}(?:{2})?".format(
