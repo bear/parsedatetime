@@ -78,6 +78,33 @@ def test_modifier_phrases_do_not_raise(locale, phrase):
     calendar.nlp(phrase, SOURCE)
 
 
+@pytest.mark.parametrize(
+    "locale, text, expected",
+    [
+        ("nl_NL", "1 seconde geleden", datetime(2026, 12, 24, 9, 59, 59)),
+        ("nl_NL", "1 minuut geleden", datetime(2026, 12, 24, 9, 59)),
+        ("nl_NL", "1 week geleden", datetime(2026, 12, 17, 10)),
+        ("nl_NL", "volgende week", datetime(2026, 12, 31, 9)),
+        ("pt_BR", "30 segundos", datetime(2026, 12, 24, 10, 0, 30)),
+        ("pt_BR", "há 5 minutos", datetime(2026, 12, 24, 9, 55)),
+        ("ru_RU", "1 секунду назад", datetime(2026, 12, 24, 9, 59, 59)),
+        ("ru_RU", "1 минуту назад", datetime(2026, 12, 24, 9, 59)),
+        ("ru_RU", "2 дня назад", datetime(2026, 12, 22, 10)),
+        ("ru_RU", "1 неделю назад", datetime(2026, 12, 17, 10)),
+        ("ru_RU", "5 недель назад", datetime(2026, 11, 19, 10)),
+        ("ru_RU", "5 месяцев назад", datetime(2026, 7, 24, 10)),
+        ("ru_RU", "5 лет назад", datetime(2021, 12, 24, 10)),
+    ],
+)
+def test_unit_forms_used_with_numbers(locale, text, expected):
+    calendar = pdt.Calendar(pdt.Constants(locale, usePyICU=False))
+
+    result, _ = calendar.parseDT(text, SOURCE)
+    assert result == expected
+    (match,) = calendar.nlp(text, SOURCE)
+    assert (match[0], match[4]) == (expected, text)
+
+
 def test_pt_br_units():
     calendar = pdt.Calendar(pdt.Constants("pt_BR", usePyICU=False))
 

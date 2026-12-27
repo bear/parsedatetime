@@ -78,11 +78,11 @@ dp_order = ["d", "m", "y"]
 # as I understand it we can't distinguish
 # between m for minutes and M for months.
 units = {
-    "seconds": ["seconden", "sec", "s"],
-    "minutes": ["minuten", "min", "m"],
+    "seconds": ["seconde", "seconden", "sec", "s"],
+    "minutes": ["minuut", "minuten", "min", "m"],
     "hours": ["uren", "uur", "h", "u"],
     "days": ["dagen", "dag", "d"],
-    "weeks": ["weken", "w"],
+    "weeks": ["week", "weken", "w"],
     "months": ["maanden", "maand"],
     "years": ["jaar", "jaren", "j"],
 }
