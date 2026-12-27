@@ -839,7 +839,6 @@ class Calendar:
         """
         rangeFlag = retFlag = 0
         startStr = endStr = ""
-        dateWritten = False
 
         s = datetimeString.strip().lower()
 
@@ -877,7 +876,6 @@ class Calendar:
 
                 t, ctx = self.parse(s, sourceTime, VERSION_CONTEXT_STYLE)
 
-                dateWritten = ctx.dateWritten
                 if ctx.hasDateOrTime:
                     sourceTime = t
             else:
@@ -962,9 +960,9 @@ class Calendar:
             if not sctx.hasDateOrTime or not ectx.hasDateOrTime:
                 retFlag = 0
 
-            # the date was parsed apart from the times, so parse() could not
-            # move an end of "24:00" to the next day
-            if retFlag == 2 and dateWritten and ectx.endOfDay:
+            # A range ending at "24:00" ends on the next day, even when
+            # there was no written date or the start is also midnight.
+            if retFlag == 2 and ectx.endOfDay:
                 endDT = self._nextDay(endDT)
 
             if retFlag and startDT[:6] > endDT[:6]:
