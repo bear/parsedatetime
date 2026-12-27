@@ -3807,10 +3807,10 @@ class Constants:
             **self.locale.re_values
         )
 
-        if "meridian" in self.locale.re_values:
-            self.RE_RTIMEHMS2 += r"\s*({meridian})(?!\w)".format(
-                **self.locale.re_values
-            )
+        # French has no am or pm. An empty pattern would match after any number,
+        # so that "1/2 - 5/2" was a range of times, and (?!) never matches.
+        meridian = self.locale.re_values.get("meridian") or r"(?!)"
+        self.RE_RTIMEHMS2 += rf"\s*({meridian})(?!\w)"
 
         self.RE_RDATE = r"(\d+([%s]\d+)+)" % dateSeps
         rangeMonth = r"\b(?:{months}|{shortmonths})\b\.?".format(
@@ -3856,11 +3856,10 @@ class Constants:
         self.TIMERNG2 = r"{0}\s*{rangeseparator}\s*{0}".format(
             self.RE_RTIMEHMS, **self.locale.re_values
         )
-        if "meridian" in self.locale.re_values:
-            # "5:15 - 5:45pm" is for TIMERNG4
-            self.TIMERNG2 += r"(?!{timeseparator}|\s*(?:{meridian})\b)".format(
-                **self.locale.re_values
-            )
+        # "5:15 - 5:45pm" is for TIMERNG4
+        self.TIMERNG2 += r"(?!{timeseparator}|\s*(?:{meridian})\b)".format(
+            **dict(self.locale.re_values, meridian=meridian)
+        )
 
         # "4-5pm "
         self.TIMERNG3 = r"\d\d?\s*{rangeseparator}\s*{0}".format(

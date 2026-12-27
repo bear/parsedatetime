@@ -38,3 +38,28 @@ def test_start_without_a_meridian(text, start, end):
         datetime(2026, 12, 23, *end),
         2,
     )
+
+
+@pytest.mark.parametrize(
+    "text, start, end, flag",
+    [
+        ("1/2 - 5/2", (2027, 2, 1, 14, 30), (2027, 2, 5, 14, 30), 1),
+        ("1/2/2028 - 5/2/2028", (2028, 2, 1, 14, 30), (2028, 2, 5, 14, 30), 1),
+        ("28/12 - 5/1/2028", (2027, 12, 28, 14, 30), (2028, 1, 5, 14, 30), 1),
+        ("10-12 mars 2028", (2028, 3, 10, 14, 30), (2028, 3, 12, 14, 30), 1),
+        ("mars 3 - 5", (2027, 3, 3, 14, 30), (2027, 3, 5, 14, 30), 1),
+        (
+            "2 janvier 2028 - 5 janvier 2028",
+            (2028, 1, 2, 14, 30),
+            (2028, 1, 5, 14, 30),
+            1,
+        ),
+        ("demain 17:00 - 18:30", (2026, 12, 24, 17, 0), (2026, 12, 24, 18, 30), 2),
+        ("17h00-18h30", (2026, 12, 23, 17, 0), (2026, 12, 23, 18, 30), 2),
+        ("5 - 8", (2026, 12, 23, 14, 30), (2026, 12, 23, 14, 30), 0),
+    ],
+)
+def test_french_ranges_without_am_and_pm(text, start, end, flag):
+    cal = pdt.Calendar(pdt.Constants("fr_FR", usePyICU=False))
+    result = cal.evalRanges(text, SOURCE.timetuple())
+    assert (result[0][:5], result[1][:5], result[2]) == (start, end, flag)
