@@ -22,13 +22,13 @@ default:
 setup baseline:
     mkdir -p {{build}}
     uv venv --quiet --allow-existing --python {{python}} {{build}}/baseline-env
-    uv pip install --quiet --python {{baseline_python}} "parsedatetime=={{baseline}}"
+    uv pip install --quiet --python {{baseline_python}} {{ if baseline == "latest" { "parsedatetime" } else { "parsedatetime==" + baseline } }}
     wheels=$(mktemp -d {{build}}/wheel.XXXXXX) && uv build --quiet --wheel --out-dir "$wheels" {{root}} && uv venv --quiet --allow-existing --python {{python}} {{build}}/current-env && uv pip install --quiet --python {{current_python}} --reinstall "$wheels"/*.whl
     -uv pip install --quiet --python {{baseline_python}} PyICU
     -uv pip install --quiet --python {{current_python}} PyICU
     {{baseline_python}} -I -c "import parsedatetime as p; print('baseline', p.__version__, p.__file__)"
     {{current_python}} -I -c "import parsedatetime as p; print('current ', p.__version__, p.__file__)"
-    @{{current_python}} -I -c "import PyICU" 2>/dev/null && echo "PyICU: installed" || echo "PyICU: NOT installed, ICU locales are not covered"
+    @{{current_python}} -I -c "from parsedatetime.pdt_locales.icu import pyicu; assert pyicu" 2>/dev/null && echo "PyICU: installed" || echo "PyICU: NOT installed, ICU locales are not covered"
 
 # write the phrase sets
 corpus:
@@ -42,6 +42,10 @@ differential: corpus
 timing: corpus
     {{current_python}} -I {{here}}/timing.py --baseline {{baseline_python}} --current {{current_python}} --corpus {{build}}/corpus --out {{build}}/timing
 
+# compare the bundled locales with ICU (reports only; see notes/ICU.md)
+icu-drift:
+    {{current_python}} -I {{here}}/icu_drift.py --out {{build}}/icu-drift --waivers {{here}}/icu-waivers.toml
+
 # prove the timing check passes when both sides are the same version (shows the noise)
 timing-selftest: corpus
     {{current_python}} -I {{here}}/timing.py --baseline {{current_python}} --current {{current_python}} --corpus {{build}}/corpus --out {{build}}/timing-selftest
@@ -51,9 +55,18 @@ all baseline: (setup baseline)
     {{current_python}} -I {{here}}/summary.py --build {{build}} --clear
     -just differential
     -just timing
+    -just icu-drift
     -just selftest
     -just timing-selftest
     just summary
+
+# the weekly run: timing and ICU drift against a release ("latest" is the newest on PyPI)
+weekly baseline: (setup baseline)
+    {{current_python}} -I {{here}}/summary.py --build {{build}} --clear
+    -just timing
+    -just icu-drift
+    -just timing-selftest
+    {{current_python}} -I {{here}}/summary.py --build {{build}} --only timing,icu-drift,timing-selftest
 
 # merge the results of the checks that have run; exits 1 if any failed or did not finish
 summary:

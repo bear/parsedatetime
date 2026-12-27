@@ -522,12 +522,10 @@ def locale_phrases():
     """
     import parsedatetime as pdt
 
-    try:
-        import PyICU  # noqa: F401
+    # the module name parsedatetime itself uses (PyICU installs it as "icu")
+    from parsedatetime.pdt_locales.icu import pyicu
 
-        have_icu = True
-    except ImportError:
-        have_icu = False
+    have_icu = pyicu is not None
     names = ["en_US", "en_AU", "en_GB", "de_DE", "es", "fr_FR"]
     names += ["nl_NL", "pt_BR", "ru_RU"]
     entries = [(name, False) for name in names]

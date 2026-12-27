@@ -21,14 +21,15 @@ The module PyICU installs is `icu`, not `PyICU`.
 
 ## Drift between ICU and the bundled locales
 
-This part describes the process agreed in #515. The check itself is added to
-`tools/prerelease` in a follow-up pull request, and until then nothing here is
-automated.
+This part describes the process agreed in #515.
 
 ICU follows CLDR, and our data is written by hand, so the two can disagree.
-The check compares them for each bundled locale (months, weekdays,
-full and short; AM and PM; date and time separators; date order; numbers
-0 to 99). The report does not fail a run. It prints the ICU version, so that
+`tools/prerelease/icu_drift.py` compares them for each bundled locale (months
+and weekdays, full and short; AM and PM; date and time separators; date order;
+numbers 0 to 99). It reports an ICU name that none of our alternatives match.
+It does not report alternatives we have that ICU lacks, because those are
+deliberate (unaccented spellings, abbreviations). The report does not fail a
+run. It prints the ICU version, so that
 a difference that appears with no change on our side can be traced to an ICU
 upgrade.
 
@@ -36,7 +37,7 @@ Each difference has a stable key, for example `fr_FR:months:janvier`, and is
 in one of three states:
 
 - **new**: not waived and not fixed. Only these are shown in the summary.
-- **waived**: listed in the waiver file with a reason (an issue or pull
+- **waived**: listed in `tools/prerelease/icu-waivers.toml` with a reason (an issue or pull
   request number, or a one-line reason, for example "ICU has no abbreviation
   we want"). A waiver that no longer matches a difference is reported so it
   can be deleted.
@@ -44,8 +45,10 @@ in one of three states:
 
 ### Where it is reported
 
-- The weekly pre-release run (a CircleCI scheduled pipeline) stores the report
-  as an artifact, like the other checks. Nothing is filed in the issue
+- The weekly run (`just prerelease-weekly`, a CircleCI scheduled pipeline with
+  `prerelease-baseline` = `latest` and `prerelease-recipe` =
+  `prerelease-weekly`) stores the report as an artifact, like the other
+  checks. The schedule itself is created in the CircleCI project settings. Nothing is filed in the issue
   tracker automatically, because that needs a GitHub token stored as a secret.
 - A difference that is a real problem in our data gets an ordinary issue,
   filed by hand from the report, with the usual labels and a milestone.
