@@ -1226,8 +1226,14 @@ class Calendar:
             startSecond = 0
 
         durations = []
-        if modifier in ("last", "previous", "prev", "prior"):
-            durations, rest = self._leadingDurations(chunk2, "and ")
+        # these count the durations after them back; the value joins two of them
+        joiner = {
+            **dict.fromkeys(("last", "previous", "prev", "prior"), "and "),
+            **dict.fromkeys(("il y a", "y a"), "et "),
+            **dict.fromkeys(("laatste", "vorige", "vorig"), "en "),
+        }.get(modifier)
+        if joiner:
+            durations, rest = self._leadingDurations(chunk2, joiner)
             # "meetings last an hour" is not about the past, and "last 5
             # minutes before noon" is counted from noon
             if durations and (
