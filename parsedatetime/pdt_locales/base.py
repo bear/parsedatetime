@@ -210,6 +210,7 @@ Modifiers = {
     "before": -1,
     "after": 1,
     "ago": -1,
+    "earlier": -1,
     "prior": -1,
     "prev": -1,
     "last": -1,
