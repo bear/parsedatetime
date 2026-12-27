@@ -1,0 +1,46 @@
+# Pre-release checks: compare the working tree with the previous release.
+# Run from this directory, or from the top with `just prerelease BASELINE`.
+#
+# Both versions are installed side by side and every check runs on both, on
+# this machine, so nothing is compared against numbers from another machine.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+# the Python both versions run on
+python := "3.12"
+here := justfile_directory()
+root := justfile_directory() / "../.."
+build := justfile_directory() / "build"
+baseline_python := build / "baseline-env/bin/python"
+current_python := build / "current-env/bin/python"
+
+[private]
+default:
+    @just --list
+
+# install the baseline release (from PyPI) and the working tree (as a wheel) into two environments
+setup baseline:
+    mkdir -p {{build}}
+    uv venv --quiet --allow-existing --python {{python}} {{build}}/baseline-env
+    uv pip install --quiet --python {{baseline_python}} "parsedatetime=={{baseline}}"
+    wheels=$(mktemp -d {{build}}/wheel.XXXXXX) && uv build --quiet --wheel --out-dir "$wheels" {{root}} && uv venv --quiet --allow-existing --python {{python}} {{build}}/current-env && uv pip install --quiet --python {{current_python}} --reinstall "$wheels"/*.whl
+    -uv pip install --quiet --python {{baseline_python}} PyICU
+    -uv pip install --quiet --python {{current_python}} PyICU
+    {{baseline_python}} -I -c "import parsedatetime as p; print('baseline', p.__version__, p.__file__)"
+    {{current_python}} -I -c "import parsedatetime as p; print('current ', p.__version__, p.__file__)"
+    @{{current_python}} -I -c "import PyICU" 2>/dev/null && echo "PyICU: installed" || echo "PyICU: NOT installed, ICU locales are not covered"
+
+# write the phrase sets
+corpus:
+    {{current_python}} -I {{here}}/corpus.py {{build}}/corpus
+
+# run every phrase set through both versions and list the differences
+differential: corpus
+    {{current_python}} -I {{here}}/differential.py --baseline {{baseline_python}} --current {{current_python}} --corpus {{build}}/corpus --out {{build}}/differential --expected {{here}}/expected-differences.jsonl
+
+# everything: setup, then each check
+all baseline: (setup baseline) differential
+
+# prove the differential reports nothing when both sides are the same version
+selftest: corpus
+    {{current_python}} -I {{here}}/differential.py --baseline {{current_python}} --current {{current_python}} --corpus {{build}}/corpus --out {{build}}/selftest
