@@ -2438,9 +2438,9 @@ class Calendar:
 
         # "the day after tomorrow" is "the 1 day after tomorrow". Only the
         # "no number" case of CRE_UNITS changes anything, and it needs the
-        # words "before" or "after", so skip the search without them
+        # words "before", "after" or "from", so skip the search without them
         lowered = s.lower()
-        if "before" in lowered or "after" in lowered:
+        if "before" in lowered or "after" in lowered or "from" in lowered:
             s = self.ptc._cre_units.sub(
                 lambda m: (
                     "1 " + m.group()
@@ -4313,6 +4313,13 @@ class Constants:
                                 (?:
                                     (?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d*{decimal_mark}\d+|\d+|(?:{numbers})\b){numberhalf}\s*
                                     # no number: "the day after tomorrow"
+                                    # "week from tuesday", but not "last week from tuesday" or
+                                    # "week from monday to friday"
+                                    |(?<!last\s)(?<!past\s)(?<!this\s)(?<!next\s)
+                                     (?<!the\s)(?<!all\s)(?<!each\s)(?<!every\s)
+                                     (?=(?:day|week|month|year)\s+from
+                                        \s+(?:{dayoffsets}|{days}|{shortdays})\b
+                                        (?!\s*(?:-|to\b|until\b|till\b|through\b)))
                                     |(?=(?:second|minute|hour|day|week|month|year)
                                         \s+(?:before|after)
                                         \s+(?:(?:this|next|last)\s+)?
