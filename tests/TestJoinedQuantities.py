@@ -59,12 +59,18 @@ def test_locale_without_a_day_suffix(locale, text, delta):
     "locale, text, expected",
     [
         ("de_DE", "um 10h", datetime(2026, 12, 23, 10)),
+        ("de_DE", "um 10h im Büro", datetime(2026, 12, 23, 10)),
+        ("de_DE", "um 10 Uhr im Büro", datetime(2026, 12, 23, 10)),
         ("de_DE", "morgen um 14 h", datetime(2026, 12, 24, 14)),
         ("de_DE", "um 10 Stunden", datetime(2026, 12, 23, 22)),
+        ("de_DE", "um 2h 30min", datetime(2026, 12, 23, 14, 30)),
         ("nl_NL", "om 5u", datetime(2026, 12, 23, 5)),
+        ("nl_NL", "om 5u in het kantoor", datetime(2026, 12, 23, 5)),
+        ("nl_NL", "om 5u morgen", datetime(2026, 12, 24, 5)),
         ("nl_NL", "om 17 uur", datetime(2026, 12, 23, 17)),
         ("nl_NL", "morgen om 5u", datetime(2026, 12, 24, 5)),
         ("nl_NL", "over 5u", datetime(2026, 12, 23, 17)),
+        ("nl_NL", "om 2u 30min", datetime(2026, 12, 23, 14, 30)),
     ],
 )
 def test_hour_after_at_is_a_time_of_day(locale, text, expected):
