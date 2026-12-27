@@ -21,8 +21,12 @@ The module PyICU installs is `icu`, not `PyICU`.
 
 ## Drift between ICU and the bundled locales
 
+This part describes the process agreed in #515. The check itself is added to
+`tools/prerelease` in a follow-up pull request, and until then nothing here is
+automated.
+
 ICU follows CLDR, and our data is written by hand, so the two can disagree.
-`tools/prerelease` compares them for each bundled locale (months, weekdays,
+The check compares them for each bundled locale (months, weekdays,
 full and short; AM and PM; date and time separators; date order; numbers
 0 to 99). The report does not fail a run. It prints the ICU version, so that
 a difference that appears with no change on our side can be traced to an ICU
