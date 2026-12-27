@@ -17,7 +17,7 @@ class test(unittest.TestCase):
         self.ptc = pdt.Constants("en_US", usePyICU=False)
 
     def substitute(self, text):
-        return self.ptc.CRE_UNITS.sub(
+        return self.ptc._cre_units.sub(
             lambda m: (
                 "1 " + m.group() if m.group("qty") == m.group("units") else m.group()
             ),

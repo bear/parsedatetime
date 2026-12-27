@@ -40,13 +40,13 @@ class test(unittest.TestCase):
                         "5 " + month + " 2027",
                         "x " + month + " 5, 2027 y",
                     ):
-                        if ptc.CRE_DATE3.search(text):
+                        if ptc._cre_date3.search(text):
                             matched += 1
-                            self.assertTrue(ptc.CRE_MONTHNAME.search(text), text)
+                            self.assertTrue(ptc._cre_monthname.search(text), text)
                 self.assertTrue(matched)
 
     def testGuardIgnoresTextWithoutAMonth(self):
         ptc = pdt.Constants("en_US", usePyICU=False)
         for text in ("", "   ", "tomorrow at 5pm", "next friday", "5 days ago"):
-            self.assertIsNone(ptc.CRE_MONTHNAME.search(text), text)
-            self.assertIsNone(ptc.CRE_DATE3.search(text), text)
+            self.assertIsNone(ptc._cre_monthname.search(text), text)
+            self.assertIsNone(ptc._cre_date3.search(text), text)

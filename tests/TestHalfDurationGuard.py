@@ -42,9 +42,9 @@ class test(unittest.TestCase):
                     ),
                 ):
                     text = f"in {number} {unit}{tail} please".lower()
-                    if ptc.CRE_HALFDURATION.search(text):
+                    if ptc._cre_halfduration.search(text):
                         matched += 1
-                        self.assertTrue(ptc.CRE_ANDAHALF.search(text), text)
+                        self.assertTrue(ptc._cre_andahalf.search(text), text)
                 if ptc.RE_ANDAHALF:
                     self.assertTrue(matched)
 

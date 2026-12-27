@@ -3272,6 +3272,11 @@ class Constants:
 
     A C{UserWarning} is given if a C{localeID} was requested and one of the
     other locales had to be used in its place.
+
+    The compiled patterns (C{CRE_DATE3} and the other C{CRE_*} attributes),
+    C{cre_source}, C{cre_keys} and C{re_option} are deprecated: reading or
+    assigning one gives a C{DeprecationWarning}, and they will be removed in
+    parsedatetime 3.0.
     """
 
     def __init__(self, localeID=None, usePyICU=True, fallbackLocales=["en_US"]):
@@ -3894,29 +3899,36 @@ class Constants:
 
     # The compiled patterns, the dict they are built from and the flags are kept
     # under private names. The public CRE_* names, cre_source, cre_keys and
-    # re_option still work and refer to the same things (#467).
+    # re_option still work and refer to the same things, but they are
+    # deprecated and will be removed in 3.0 (#467).
     @property
     def re_option(self):
+        _deprecated("re_option")
         return self._re_option
 
     @re_option.setter
     def re_option(self, value):
+        _deprecated("re_option")
         self._re_option = value
 
     @property
     def cre_source(self):
+        _deprecated("cre_source")
         return self._cre_source
 
     @cre_source.setter
     def cre_source(self, value):
+        _deprecated("cre_source")
         self._cre_source = value
 
     @property
     def cre_keys(self):
+        _deprecated("cre_keys")
         return self._cre_keys
 
     @cre_keys.setter
     def cre_keys(self, value):
+        _deprecated("cre_keys")
         self._cre_keys = value
 
     def __getattr__(self, name):
@@ -3995,21 +4007,33 @@ class Constants:
         )
 
 
+def _deprecated(name):
+    # stacklevel 3: this function, the property, then the caller's own line
+    warnings.warn(
+        "Constants.%s is deprecated and will be removed in parsedatetime 3.0" % name,
+        DeprecationWarning,
+        stacklevel=3,
+    )
+
+
 def _cre_property(name):
     private = "_cre_" + name[4:].lower()
 
     def get(self):
+        _deprecated(name)
         return getattr(self, private)
 
     def set(self, value):
+        _deprecated(name)
         setattr(self, private, value)
 
-    return property(get, set, doc="the compiled %s pattern" % name)
+    return property(get, set, doc="the compiled %s pattern (deprecated)" % name)
 
 
 # The public CRE_* names refer to the private patterns, and assigning to one
-# replaces the pattern in use (#467). They are properties so that reading or
-# assigning any other attribute of a Constants costs nothing extra.
+# replaces the pattern in use, but both are deprecated (#467). They are
+# properties so that reading or assigning any other attribute of a Constants
+# costs nothing extra.
 _CRE_NAMES = (
     "CRE_SPECIAL",
     "CRE_NUMBER",
