@@ -20,9 +20,11 @@ p = pdt.Calendar(c)
 # print out the values from Constants to show how the locale information
 # is being used/stored internally
 
+uses_icu = getattr(c.locale, "icu", None) is not None
+
 values = (c.uses24,                 # 24hr clock?
           c.usesMeridian,           # AM/PM used?
-          c.usePyICU,               # was PyICU requested? (it only supplies locales that are not bundled)
+          uses_icu,                 # Did PyICU supply the locale?
           c.meridian,               # list of the am and pm values
           c.am,                     # list of the lowercase and stripped AM string
           c.pm,                     # list of the lowercase and stripped PM string
