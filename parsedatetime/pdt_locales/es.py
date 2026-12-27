@@ -80,6 +80,17 @@ re_values = re_values.copy()
 re_values.update(
     {
         "dayofmonth": "of|de",
+        "qunits": "h|m|s|d",
         "yearprefix": r"(?(mthname)(?:(?:de|del)\s+(?=\d{4}\b))?)",
     }
 )
+
+units = {
+    "seconds": ["segundo", "segundos", "seg", "s"],
+    "minutes": ["minuto", "minutos", "min", "m"],
+    "hours": ["hora", "horas", "h"],
+    "days": ["día", "días", "dia", "dias", "d"],
+    "weeks": ["semana", "semanas"],
+    "months": ["mes", "meses"],
+    "years": ["año", "años", "ano", "anos"],
+}
