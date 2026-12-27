@@ -63,6 +63,8 @@ def get_icu(locale):
 
     # grab spelled out format of all numbers from 0 to 100
     rbnf = pyicu.RuleBasedNumberFormat(pyicu.URBNFRuleSetTag.SPELLOUT, icu)
+    # a copy: result["numbers"] is base.numbers, shared by every locale
+    result["numbers"] = dict(result["numbers"])
     result["numbers"].update([(rbnf.format(i), i) for i in range(0, 100)])
 
     symbols = result["symbols"] = pyicu.DateFormatSymbols(icu)
