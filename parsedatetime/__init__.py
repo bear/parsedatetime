@@ -3625,11 +3625,15 @@ class Constants:
             + qty_end
         ).format(half=self.RE_ANDAHALF, **self.locale.re_values)
 
+        # One \s after a number word, not \s+, because the \s* that follows takes
+        # the rest of the run: with both, a long run of spaces could be split
+        # between them in every possible way, and trying them all took time that
+        # grew with the square of the run's length.
         self.RE_QUNITS = (
             qty_start
             + r"""(?P<qty>
                                  -?
-                                 (?:\d*{decimal_mark}\d+|\d+|(?:{numbers})\s+)\s*
+                                 (?:\d*{decimal_mark}\d+|\d+|(?:{numbers})\s)\s*
                                  (?P<qunits>{qunits})
                              )"""
             + qty_end
