@@ -46,6 +46,20 @@
     They still work, and assigning a replacement pattern still changes what
     parse() does. parsedatetime itself no longer uses them, and copy.copy()
     of a Constants works (#467, #483, #484).
+    Calendar.inc() keeps the second 01:30 of a clock change day when the months
+    and years added come to nothing, where it moved back an hour (#486, thanks
+    to @guobingke).
+    parse() reads "Order 12 25-Dec-2026" as 25 December 2026, where it raised
+    ValueError when a number from 1 to 31 came before a date with hyphens
+    (#487, thanks to @loocnguyn).
+    Dutch "over 3 weken" is three weeks from now, where it was 10 days, and
+    "over 2 maanden" is two months, where it was one. "over 1 maand" and "over
+    jaar" no longer raise TypeError or ValueError on the last day of some
+    months or on February 29, and German "in a monat" and "in a jahr" likewise
+    (#488, thanks to @loocnguyn).
+    "prev Friday" is read as "previous Friday", also with a time before it, as
+    in "5pm prev Friday", where it gave the coming Friday (#489, thanks to
+    @loocnguyn).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
