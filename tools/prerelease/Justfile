@@ -4,7 +4,7 @@
 # Both versions are installed side by side and every check runs on both, on
 # this machine, so nothing is compared against numbers from another machine.
 
-set shell := ["bash", "-euo", "pipefail", "-c"]
+set shell := ["bash", "-eo", "pipefail", "-c"]
 
 # the Python both versions run on
 python := "3.12"
@@ -46,8 +46,18 @@ timing: corpus
 timing-selftest: corpus
     {{current_python}} -I {{here}}/timing.py --baseline {{current_python}} --current {{current_python}} --corpus {{build}}/corpus --out {{build}}/timing-selftest
 
-# everything: setup, then each check
-all baseline: (setup baseline) differential timing
+# everything: setup, then every check even when one fails, then one summary and one exit code
+all baseline: (setup baseline)
+    {{current_python}} -I {{here}}/summary.py --build {{build}} --clear
+    -just differential
+    -just timing
+    -just selftest
+    -just timing-selftest
+    just summary
+
+# merge the results of the checks that have run; exits 1 if any failed or did not finish
+summary:
+    {{current_python}} -I {{here}}/summary.py --build {{build}}
 
 # prove the differential reports nothing when both sides are the same version
 selftest: corpus

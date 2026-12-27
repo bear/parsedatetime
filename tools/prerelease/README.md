@@ -29,6 +29,15 @@ used as a baseline.
 copy the lines you accept into `expected-differences.jsonl` and fill in the
 `reason` (an issue or pull request number and why).
 
+## Running everything
+
+`just prerelease 2.8` (or `just all 2.8` here) runs every check even when one fails:
+the differential, the timing check and the selftest of each. Each check writes
+`build/<check>/result.json`, and `summary.py` merges them into `build/summary.json`,
+prints one line per check and exits 1 if any check failed or did not finish (a check
+that crashed has no result and is reported as MISSING). Old results are cleared first,
+so a check that does not run again cannot pass on an earlier result.
+
 ## Timing
 
 `just timing` measures first use (import, and `Constants` + `Calendar` + the first

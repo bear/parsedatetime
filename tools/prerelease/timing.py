@@ -158,6 +158,7 @@ def main(argv):
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    (out / "result.json").unlink(missing_ok=True)
     thresholds = tomllib.loads(Path(args.thresholds).read_text("utf-8"))
     waivers = {}
     if Path(args.waivers).exists():
@@ -282,6 +283,20 @@ def main(argv):
     print(
         "%d failures, %d waived, details in %s"
         % (len(failures), len(waived), out / "timing.json")
+    )
+    (out / "result.json").write_text(
+        json.dumps(
+            {
+                "check": out.name,
+                "passed": not failures,
+                "failures": len(failures),
+                "waived": len(waived),
+                "busy": max(load_before, load_after) > (os.cpu_count() or 1) * 0.5,
+                "details": "timing.json",
+            },
+            indent=1,
+        ),
+        encoding="utf-8",
     )
     return 1 if failures else 0
 
