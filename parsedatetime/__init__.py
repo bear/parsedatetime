@@ -1272,15 +1272,15 @@ class Calendar:
         if unit in self.ptc.units["months"]:
             currentDaysInMonth = self.ptc.daysInMonth(mth, yr)
             if offset == 2:
-                # if day is the last day of the month, calculate the last day
-                # of the next month
-                if dy == currentDaysInMonth:
-                    dy = self.ptc.daysInMonth(mth + 1, yr)
-
                 start = datetime.datetime(
                     yr, mth, dy, startHour, startMinute, startSecond
                 )
                 target = self.inc(start, month=1)
+                # if day is the last day of the month, calculate the last day
+                # of the next month
+                if dy == currentDaysInMonth:
+                    dy = self.ptc.daysInMonth(target.month, target.year)
+                    target = target.replace(day=dy)
                 sourceTime = target.timetuple()
             else:
                 # "this month" on its own is the end of the month
@@ -1379,7 +1379,8 @@ class Calendar:
             if offset == 0:
                 sourceTime = datetime.datetime(yr, 12, 31, hr, mn, sec).timetuple()
             elif offset == 2:
-                sourceTime = (yr + 1, mth, dy, hr, mn, sec, wd, yd, isdst)
+                start = datetime.datetime(yr, mth, dy, hr, mn, sec)
+                sourceTime = self.inc(start, year=1).timetuple()
             else:
                 start = datetime.datetime(yr, 1, 1, startHour, startMinute, startSecond)
                 sourceTime = self.inc(start, year=offset).timetuple()
@@ -1522,7 +1523,7 @@ class Calendar:
                 start = datetime.datetime(
                     yr, mth, dy, startHour, startMinute, startSecond
                 )
-                target = start + datetime.timedelta(days=7 + offsetByUnit)
+                target = start + datetime.timedelta(weeks=offsetByUnit)
                 sourceTime = target.timetuple()
             else:
                 start = datetime.datetime(
@@ -1541,15 +1542,15 @@ class Calendar:
                     yr, mth, dy, startHour, startMinute, startSecond
                 ).timetuple()
             elif offset == 2:
-                # if day is the last day of the month, calculate the last day
-                # of the next month
-                if dy == currentDaysInMonth:
-                    dy = self.ptc.daysInMonth(mth + 1, yr)
-
                 start = datetime.datetime(
                     yr, mth, dy, startHour, startMinute, startSecond
                 )
-                target = self.inc(start, month=1)
+                target = self.inc(start, month=offsetByUnit)
+                # if day is the last day of the month, calculate the last day
+                # of the target month
+                if dy == currentDaysInMonth:
+                    dy = self.ptc.daysInMonth(target.month, target.year)
+                    target = target.replace(day=dy)
                 sourceTime = target.timetuple()
             else:
                 start = datetime.datetime(
