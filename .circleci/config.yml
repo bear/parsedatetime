@@ -1,7 +1,17 @@
 
 version: 2.1
 
+parameters:
+  prerelease-baseline:
+    description: Released version to compare with, for example "2.8". Empty means do not run.
+    type: string
+    default: ""
+
 executors:
+  linux-machine:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: medium
   python:
     docker:
       - image: cimg/python:3.15
@@ -60,16 +70,54 @@ jobs:
       - test
       - build
 
+  prerelease:
+    executor: linux-machine
+    parameters:
+      baseline:
+        type: string
+    steps:
+      - checkout
+      - run:
+          name: Install ICU headers and uv
+          command: |
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq libicu-dev pkg-config
+            pip3 install --user uv==0.13.1
+            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$BASH_ENV"
+      - run:
+          name: Install dependencies from uv.lock
+          command: uv sync --locked
+      - run:
+          name: Pre-release checks against << parameters.baseline >>
+          command: uv run --locked just prerelease << parameters.baseline >>
+      - store_artifacts:
+          path: tools/prerelease/build/differential
+          destination: differential
+      - store_artifacts:
+          path: tools/prerelease/build/timing
+          destination: timing
+
 workflows:
   test:
+    when:
+      equal: ["", << pipeline.parameters.prerelease-baseline >>]
     jobs:
       - lint-and-test:
           filters:
             branches:
               ignore: main
   build:
+    when:
+      equal: ["", << pipeline.parameters.prerelease-baseline >>]
     jobs:
       - build-package:
           filters:
             branches:
               only: main
+  prerelease:
+    when:
+      not:
+        equal: ["", << pipeline.parameters.prerelease-baseline >>]
+    jobs:
+      - prerelease:
+          baseline: << pipeline.parameters.prerelease-baseline >>
