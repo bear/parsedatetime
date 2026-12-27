@@ -79,6 +79,26 @@ def test_modifier_phrases_do_not_raise(locale, phrase):
 
 
 @pytest.mark.parametrize(
+    "locale, text, source, expected",
+    [
+        ("nl_NL", "over 3 weken", SOURCE, datetime(2027, 1, 14, 9)),
+        ("nl_NL", "over 2 maanden", SOURCE, datetime(2027, 2, 24, 9)),
+        # the last day of a month leads to the last day of the other month
+        ("nl_NL", "over 1 maand", datetime(2026, 12, 31), datetime(2027, 1, 31, 9)),
+        ("nl_NL", "over 2 maanden", datetime(2026, 12, 31), datetime(2027, 2, 28, 9)),
+        ("nl_NL", "over maand", datetime(2026, 11, 30), datetime(2026, 12, 31, 9)),
+        ("nl_NL", "over jaar", datetime(2028, 2, 29), datetime(2029, 2, 28)),
+        ("de_DE", "in a monat", datetime(2026, 12, 31), datetime(2027, 1, 31, 9)),
+    ],
+)
+def test_modifier_that_means_in(locale, text, source, expected):
+    calendar = pdt.Calendar(pdt.Constants(locale, usePyICU=False))
+
+    result, _ = calendar.parseDT(text, source)
+    assert result == expected
+
+
+@pytest.mark.parametrize(
     "locale, text, expected",
     [
         ("nl_NL", "1 seconde geleden", datetime(2026, 12, 24, 9, 59, 59)),

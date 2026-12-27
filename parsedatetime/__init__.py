@@ -1259,6 +1259,7 @@ class Calendar:
             "next",
             "last",
             "prior",
+            "prev",
             "previous",
         )
         if chunk1 and relative and self.ptc._cre_weekday.match(unit):
@@ -1272,15 +1273,15 @@ class Calendar:
         if unit in self.ptc.units["months"]:
             currentDaysInMonth = self.ptc.daysInMonth(mth, yr)
             if offset == 2:
-                # if day is the last day of the month, calculate the last day
-                # of the next month
-                if dy == currentDaysInMonth:
-                    dy = self.ptc.daysInMonth(mth + 1, yr)
-
                 start = datetime.datetime(
                     yr, mth, dy, startHour, startMinute, startSecond
                 )
                 target = self.inc(start, month=1)
+                # if day is the last day of the month, calculate the last day
+                # of the next month
+                if dy == currentDaysInMonth:
+                    dy = self.ptc.daysInMonth(target.month, target.year)
+                    target = target.replace(day=dy)
                 sourceTime = target.timetuple()
             else:
                 # "this month" on its own is the end of the month
@@ -1379,7 +1380,8 @@ class Calendar:
             if offset == 0:
                 sourceTime = datetime.datetime(yr, 12, 31, hr, mn, sec).timetuple()
             elif offset == 2:
-                sourceTime = (yr + 1, mth, dy, hr, mn, sec, wd, yd, isdst)
+                start = datetime.datetime(yr, mth, dy, hr, mn, sec)
+                sourceTime = self.inc(start, year=1).timetuple()
             else:
                 start = datetime.datetime(yr, 1, 1, startHour, startMinute, startSecond)
                 sourceTime = self.inc(start, year=offset).timetuple()
@@ -1422,6 +1424,7 @@ class Calendar:
                     "next",
                     "last",
                     "prior",
+                    "prev",
                     "previous",
                     # de_DE
                     "dieser",
@@ -1522,7 +1525,7 @@ class Calendar:
                 start = datetime.datetime(
                     yr, mth, dy, startHour, startMinute, startSecond
                 )
-                target = start + datetime.timedelta(days=7 + offsetByUnit)
+                target = start + datetime.timedelta(weeks=offsetByUnit)
                 sourceTime = target.timetuple()
             else:
                 start = datetime.datetime(
@@ -1541,15 +1544,15 @@ class Calendar:
                     yr, mth, dy, startHour, startMinute, startSecond
                 ).timetuple()
             elif offset == 2:
-                # if day is the last day of the month, calculate the last day
-                # of the next month
-                if dy == currentDaysInMonth:
-                    dy = self.ptc.daysInMonth(mth + 1, yr)
-
                 start = datetime.datetime(
                     yr, mth, dy, startHour, startMinute, startSecond
                 )
-                target = self.inc(start, month=1)
+                target = self.inc(start, month=offsetByUnit)
+                # if day is the last day of the month, calculate the last day
+                # of the target month
+                if dy == currentDaysInMonth:
+                    dy = self.ptc.daysInMonth(target.month, target.year)
+                    target = target.replace(day=dy)
                 sourceTime = target.timetuple()
             else:
                 start = datetime.datetime(
@@ -1961,8 +1964,9 @@ class Calendar:
         #     |     and also m2.start('suffix')
         #     +---- m.start('qty')
         #           and also m2.start('day')
+        # The suffix can be empty in German and Dutch, which traps nothing
         m2 = self.ptc._cre_day2.search(s)
-        if m2 is not None:
+        if m2 is not None and m2.group("suffix"):
             t = "%s%s" % (m2.group("day"), m.group(key))
             if (
                 m.start(key) == m2.start("suffix")
@@ -2773,6 +2777,9 @@ class Calendar:
             maxDay = self.ptc.daysInMonth(mth, yr)
             if dy > maxDay:
                 dy = maxDay
+        else:
+            # Even adding a zero timedelta resets fold during a repeated hour.
+            return source
 
         if yr > datetime.MAXYEAR or yr < datetime.MINYEAR:
             raise OverflowError("year is out of range")
@@ -3525,6 +3532,9 @@ class Constants:
         # match what the first space already covers, and trying every space made
         # a long run of spaces take time that grows with the square of its length.
         self.RE_DATE3 = r"""(?P<date>
+                                # "Room 12 25-Dec-2026": the 12 is not the day, the 25 is
+                                (?!(?<!\s)(?:(?:{days}|{shortdays})\.?,)?\s*\d\d?(?:{daysuffix}|)
+                                    \s+\d\d?-(?:{months}|{shortmonths})-\d\d)
                                 (?:
                                     (?:^|(?<!\s)\s+|(?<=[(\[])|\b(?:{days}|{shortdays})\.?,\s*)
                                     (?P<day>

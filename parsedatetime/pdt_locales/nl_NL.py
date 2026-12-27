@@ -12,6 +12,10 @@ usesMeridian = False
 uses24 = True
 decimal_mark = ","
 
+# A final "om 5u" or "om 5 uur" means 05:00
+clockHour = r"\bom\s+(?P<hour>[01]?\d|2[0-3])\s*(?:uur|[uh])(?=[.!?]?$)"
+clockHourFormat = "%s:00"
+
 Weekdays = [
     "maandag",
     "dinsdag",

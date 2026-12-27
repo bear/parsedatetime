@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from parsedatetime import Calendar
+from parsedatetime import Calendar, Constants
 
 REFERENCE = datetime(2026, 12, 23, 12)
 
@@ -35,6 +35,42 @@ def test_joined_quantities(text, delta):
     ):
         result, _ = cal.parseDT(template.format(text), sourceTime=REFERENCE)
         assert result == expected, template
+
+
+@pytest.mark.parametrize(
+    "locale, text, delta",
+    [
+        ("de_DE", "30min", timedelta(minutes=30)),
+        ("de_DE", "in 2h", timedelta(hours=2)),
+        ("de_DE", "3Tage", timedelta(days=3)),
+        ("nl_NL", "30min", timedelta(minutes=30)),
+        ("nl_NL", "15min geleden", timedelta(minutes=-15)),
+    ],
+)
+def test_locale_without_a_day_suffix(locale, text, delta):
+    cal = Calendar(Constants(locale, usePyICU=False))
+    result, _ = cal.parseDT(text, sourceTime=REFERENCE)
+    assert result == REFERENCE + delta
+    (match,) = cal.nlp(text, sourceTime=REFERENCE)
+    assert (match[0], match[4]) == (REFERENCE + delta, text)
+
+
+@pytest.mark.parametrize(
+    "locale, text, expected",
+    [
+        ("de_DE", "um 10h", datetime(2026, 12, 23, 10)),
+        ("de_DE", "morgen um 14 h", datetime(2026, 12, 24, 14)),
+        ("de_DE", "um 10 Stunden", datetime(2026, 12, 23, 22)),
+        ("nl_NL", "om 5u", datetime(2026, 12, 23, 5)),
+        ("nl_NL", "om 17 uur", datetime(2026, 12, 23, 17)),
+        ("nl_NL", "morgen om 5u", datetime(2026, 12, 24, 5)),
+        ("nl_NL", "over 5u", datetime(2026, 12, 23, 17)),
+    ],
+)
+def test_hour_after_at_is_a_time_of_day(locale, text, expected):
+    cal = Calendar(Constants(locale, usePyICU=False))
+    result, _ = cal.parseDT(text, sourceTime=REFERENCE)
+    assert result == expected
 
 
 @pytest.mark.parametrize("text", ["a1h30m", "v2d4", "1h30x", "1h30m15x", "3d4f5d"])
