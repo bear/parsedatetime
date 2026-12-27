@@ -2473,18 +2473,27 @@ class Calendar:
 
     def _utcClockText(self, text):
         """Remove the zone after a clock, keeping any following date words."""
-        suffix = re.search(
+        suffixes = re.finditer(
             r"(?:\s(?:utc|gmt)|(?<=[\d\s])z)(?=$|[\s,.;])", text, re.IGNORECASE
         )
-        if not suffix:
-            return None
-        clock = text[: suffix.start()].rstrip()
-        iso = _w3dtf_match(clock)
-        if iso:
-            # Only rewrite a whole ISO timestamp, never a prefix of prose.
-            if suffix.end() != len(text) or iso.group("tzd"):
-                return None
-            clock = _w3dtf_as_text(clock)
+        start = 0
+        for suffix in suffixes:
+            # A word like "Z" in "room Z" need not follow a clock. Check
+            # each stretch of text just once, but keep earlier date words.
+            clock = text[start : suffix.start()].rstrip()
+            iso = _w3dtf_match(clock) if not start else None
+            if iso:
+                # Only rewrite a whole ISO timestamp, never a prefix of prose.
+                if suffix.end() != len(text) or iso.group("tzd"):
+                    return None
+                clock = _w3dtf_as_text(clock)
+            if self._endsWithClock(clock):
+                return text[:start] + clock + text[suffix.end() :]
+            start = suffix.end()
+        return None
+
+    def _endsWithClock(self, clock):
+        """Does the text before a zone name end in a valid clock time?"""
         patterns = [self.ptc._cre_timehms]
         if self.ptc.locale.usesMeridian:
             patterns.append(self.ptc._cre_timehms2)
@@ -2503,8 +2512,8 @@ class Calendar:
                     minute,
                     second,
                 ) == (24, 0, 0):
-                    return clock + text[suffix.end() :]
-        return None
+                    return True
+        return False
 
     def parseDT(self, datetimeString, sourceTime=None, tzinfo=None, version=None):
         """
