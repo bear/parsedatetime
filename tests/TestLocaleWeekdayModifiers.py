@@ -18,6 +18,9 @@ SOURCE = datetime(2026, 12, 25, 10)
 @pytest.mark.parametrize(
     "locale, text, expected",
     [
+        ("en_US", "previous Friday", datetime(2026, 12, 18, 9)),
+        ("en_US", "prev Friday", datetime(2026, 12, 18, 9)),
+        ("en_US", "5pm prev Friday", datetime(2026, 12, 18, 17)),
         ("de_DE", "nächster Montag", datetime(2026, 12, 28, 9)),
         ("de_DE", "letzter Freitag", datetime(2026, 12, 18, 9)),
         ("de_DE", "vorheriger Freitag", datetime(2026, 12, 18, 9)),
