@@ -21,6 +21,7 @@ SOURCE = datetime(2026, 12, 23, 10, 30, 15)
         ("5-january-2028", datetime(2028, 1, 5, 10, 30, 15)),
         ("05-Jan-28", datetime(2028, 1, 5, 10, 30, 15)),
         ("Fri, 25-Dec-2026", datetime(2026, 12, 25, 10, 30, 15)),
+        ("Fri, 3rd 25-Dec-2026", datetime(2026, 12, 25, 10, 30, 15)),
         ("25-Dec-2027 14:30", datetime(2027, 12, 25, 14, 30)),
         ("2:30 pm 25-Dec-2027", datetime(2027, 12, 25, 14, 30)),
         ("2 days after 25-Dec-2027", datetime(2027, 12, 27, 10, 30, 15)),
@@ -38,6 +39,20 @@ def test_nlp():
         (datetime(2027, 12, 25, 14, 30), "on 25-Dec-2027 at 14:30"),
         (datetime(2028, 1, 5, 10, 30, 15), "5-Jan-2028"),
     ]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["12 25-Dec-2026", "Order 12 25-Dec-2026 delivered", "Room 3 25-Dec-26"],
+)
+def test_number_before_the_date(text):
+    calendar = Calendar()
+    expected = datetime(2026, 12, 25, 10, 30, 15)
+
+    result, _ = calendar.parseDT(text, sourceTime=SOURCE)
+    assert result == expected
+    matches = calendar.nlp(text, sourceTime=SOURCE)
+    assert [match[0] for match in matches] == [expected]
 
 
 @pytest.mark.parametrize("text", ["25-Dec-2027T10:00", "31-Feb-2027", "3-may be late"])
