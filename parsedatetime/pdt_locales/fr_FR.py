@@ -124,22 +124,34 @@ numbers = {
     "quatorze": 14,
     "quinze": 15,
     "seize": 16,
-    "dix-sept": 17,
-    "dix sept": 17,
-    "dix-huit": 18,
-    "dix huit": 18,
-    "dix-neuf": 19,
-    "dix neuf": 19,
     "vingt": 20,
-    "vingt-et-un": 21,
-    "vingt et un": 21,
-    "vingt-deux": 22,
-    "vingt deux": 22,
-    "vingt-trois": 23,
-    "vingt trois": 23,
-    "vingt-quatre": 24,
-    "vingt quatre": 24,
+    "trente": 30,
+    "quarante": 40,
+    "cinquante": 50,
+    "soixante": 60,
+    "quatre-vingt": 80,
+    "quatre vingt": 80,
+    "quatre-vingts": 80,
+    "quatre vingts": 80,
+    "cent": 100,
+    "cents": 100,
 }
+
+# "dix-sept", "vingt et un", "soixante et onze", "quatre-vingt-dix-neuf": words
+# from numbers, whose sum is the value. Hyphens and spaces are both used.
+_to_9 = r"deux|trois|quatre|cinq|six|sept|huit|neuf"
+_dix_sept = r"dix[\s-](?:sept|huit|neuf)"
+_tens = r"vingt|trente|quarante|cinquante|soixante"
+number_compounds = (
+    rf"(?:{_tens}|quatre[\s-]vingt)[\s-](?:{_to_9})"
+    rf"|(?:{_tens})[\s-]et[\s-]une?"
+    r"|soixante[\s-]et[\s-]onze"
+    r"|quatre[\s-]vingt[\s-](?:une?|onze)"
+    rf"|(?:(?:soixante|quatre[\s-]vingt)[\s-])?{_dix_sept}"
+    r"|(?:soixante|quatre[\s-]vingt)[\s-](?:dix|douze|treize|quatorze|quinze|seize)"
+)
+# "cent", "deux cents", and "deux cent" in "deux cent trente"
+number_hundreds = rf"(?:(?:{_to_9})[\s-])?cents?"
 
 decimal_mark = ","
 

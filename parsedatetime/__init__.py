@@ -148,6 +148,25 @@ def _re_alternation(words):
     return _re_alternation_of(tuple(sorted(set(words))))
 
 
+def _number_words_pattern(locale):
+    """
+    Return a regex that matches the number words of C{locale}.
+    """
+    # shared prefixes are merged and the longer word is tried first, so "twenty
+    # five" is not read as "twenty"
+    if not locale.number_compounds:
+        return _re_alternation(locale.numbers)
+    words = [word for word, value in locale.numbers.items() if value != 100]
+    # most words of a text do not start like a number: check that first
+    letters = "".join(sorted({word[0] for word in locale.numbers}))
+    return r"(?=[{0}])(?:(?:{1}[\s-])?(?:{2}|{3})|{1})".format(
+        letters,
+        locale.number_hundreds,
+        locale.number_compounds,
+        _re_alternation(words),
+    )
+
+
 def _extract_date(m):
     year = int(m.group("year"))
     if year < 100:
@@ -1056,12 +1075,7 @@ class Calendar:
         except ValueError:
             pass
 
-        try:
-            return float(self.ptc.numbers[quantity])
-        except KeyError:
-            pass
-
-        return 0.0
+        return float(self.ptc._numberValue(quantity) or 0)
 
     def _evalCompoundDuration(self, s, modifier, sourceTime):
         # Separate quantities written without a space: "1h30m" -> "1h 30m"
@@ -3493,9 +3507,8 @@ class Constants:
             self.locale.re_values["days"] = re_join(wds)
             self.locale.re_values["shortdays"] = re_join(swds)
             self.locale.re_values["dayoffsets"] = re_join(self.locale.dayOffsets)
-            # shared prefixes are merged and the longer word is tried first,
-            # so "twenty five" is not read as "twenty"
-            self.locale.re_values["numbers"] = _re_alternation(self.locale.numbers)
+            self.locale.re_values["numbers"] = _number_words_pattern(self.locale)
+            self._number_parts = _re_alternation(self.locale.numbers)
             self.locale.re_values["ordinals"] = re_join(self.locale.ordinals).replace(
                 r"\ ", r"\s"
             )
@@ -3961,6 +3974,29 @@ class Constants:
             "CRE_NLP_PREFIX": self.RE_NLP_PREFIX,
         }
         self._cre_keys = set(self._cre_source.keys())
+
+    def _numberValue(self, words):
+        """
+        Return the value of a number written in words, or None if C{words} is
+        not a number in this locale.
+
+        A compound is the sum of the words it is made of, except that a word
+        before a hundred multiplies it: "deux cent quatre-vingt-dix-sept" is
+        2 * 100 + 80 + 10 + 7.
+        """
+        numbers = self.locale.numbers
+        if words in numbers:
+            return numbers[words]
+        if not self.locale.number_compounds or not re.fullmatch(
+            self.locale.re_values["numbers"], words
+        ):
+            return None
+        value = 0
+        # any kind of space may separate the words
+        for part in re.findall(self._number_parts, " ".join(words.split())):
+            number = numbers[part]
+            value = value * number if value and number == 100 else value + number
+        return value
 
     # The compiled patterns, the dict they are built from and the flags are kept
     # under private names. The public CRE_* names, cre_source, cre_keys and
