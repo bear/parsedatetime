@@ -2178,7 +2178,14 @@ class Calendar:
                 # "February 24th 12PM" does
                 mYear = m.group("year")
                 if mm is not None and mYear is not None:
-                    fTime = True
+                    # "2027 a" in "Dec 25 2027 a party" is not a time, and
+                    # neither is "12 a" in "25-Dec-12 a party"
+                    article = mm.group("meridian") in ("a", "p") and not s.startswith(
+                        ".m", mm.end()
+                    )
+                    fTime = not article or (
+                        int(mm.group("hours")) <= 12 and s[mm.start("hours") - 1] != "-"
+                    )
                 else:
                     # "February 24th 12:00"
                     mm = self.ptc._cre_timehms.search(s, mStart)
@@ -3532,8 +3539,10 @@ class Constants:
         # match what the first space already covers, and trying every space made
         # a long run of spaces take time that grows with the square of its length.
         self.RE_DATE3 = r"""(?P<date>
-                                # "Room 12 25-Dec-2026": the 12 is not the day, the 25 is
-                                (?!(?<!\s)(?:(?:{days}|{shortdays})\.?,)?\s*\d\d?(?:{daysuffix}|)
+                                # "Room 12 25-Dec-2026": the 12 is not the day, the 25 is, and
+                                # in "at 1730 25-Dec-2026" the 1730 is not the year
+                                (?!(?<!\s)(?:(?:{days}|{shortdays})\.?,)?\s*
+                                    (?:\d\d?(?:{daysuffix}|)|\d{{4}})
                                     \s+\d\d?-(?:{months}|{shortmonths})-\d\d)
                                 (?:
                                     (?:^|(?<!\s)\s+|(?<=[(\[])|\b(?:{days}|{shortdays})\.?,\s*)
