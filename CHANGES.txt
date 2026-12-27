@@ -66,6 +66,12 @@
     BEHAVIOR CHANGE: Dutch "om 5 uur" and "om 17 uur" are 05:00 and 17:00,
     where they were 5 and 17 hours from now. "um 10h im Büro" and "om 5u in
     het kantoor" are still durations (#490, thanks to @loocnguyn).
+    Dutch, Portuguese and Russian unit words in the forms people write are
+    read: "1 seconde", "1 minuut" and "1 week" in Dutch, "30 segundos" and
+    "5 minutos" in Portuguese, and "1 секунду", "2 дня", "5 недель", "5
+    месяцев" and "5 лет" in Russian, as in "1 week geleden" and "5 лет назад".
+    Dutch "volgende week", "vorige week" and "deze week" now parse too
+    (#491, thanks to @loocnguyn).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
