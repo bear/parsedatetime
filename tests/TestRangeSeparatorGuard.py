@@ -13,14 +13,14 @@ import parsedatetime as pdt
 
 LOCALES = ("en_US", "en_AU", "en_GB", "de_DE", "es", "fr_FR", "nl_NL", "pt_BR", "ru_RU")
 NAMES = (
-    "CRE_TIMERNG1",
-    "CRE_TIMERNG2",
-    "CRE_TIMERNG3",
-    "CRE_TIMERNG4",
-    "CRE_DATERNG1",
-    "CRE_DATERNG2",
-    "CRE_DATERNG3",
-    "CRE_DATERNG4",
+    "_cre_timerng1",
+    "_cre_timerng2",
+    "_cre_timerng3",
+    "_cre_timerng4",
+    "_cre_daterng1",
+    "_cre_daterng2",
+    "_cre_daterng3",
+    "_cre_daterng4",
 )
 
 
@@ -54,7 +54,9 @@ class test(unittest.TestCase):
                     for name in NAMES:
                         if getattr(ptc, name).search(text):
                             matched += 1
-                            self.assertTrue(ptc.CRE_RANGESEP.search(text), (name, text))
+                            self.assertTrue(
+                                ptc._cre_rangesep.search(text), (name, text)
+                            )
                 self.assertTrue(matched)
 
     def testTextWithoutASeparatorHasNoRange(self):
@@ -62,7 +64,7 @@ class test(unittest.TestCase):
         start = (2026, 12, 23, 10, 0, 37, 2, 357, -1)
         for text in ("", "tomorrow", "5pm", "next friday at 5pm", "march 5 to march 9"):
             with self.subTest(text=text):
-                self.assertIsNone(cal.ptc.CRE_RANGESEP.search(text))
+                self.assertIsNone(cal.ptc._cre_rangesep.search(text))
                 self.assertEqual(cal.evalRanges(text, start)[2], 0)
 
     def testRangesAreStillFound(self):
