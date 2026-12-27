@@ -10,10 +10,15 @@ All of the included locale classes shipped with pdt.
 
 import datetime
 
+# PyICU installs the module "icu"; "PyICU" is the name of the distribution and
+# of the module in old releases.
 try:
-    import pyicu  # type: ignore
+    import icu as pyicu  # type: ignore
 except ImportError:
-    pyicu = None
+    try:
+        import PyICU as pyicu  # type: ignore
+    except ImportError:
+        pyicu = None
 
 
 def icu_object(mapping):
