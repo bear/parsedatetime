@@ -59,10 +59,6 @@ class test(unittest.TestCase):
         )
 
     @unittest.expectedFailure
-    def testNlpWhitespaceRunBeforeMonth(self):
-        self.assertScalesLinearly(self.cal.nlp, lambda n: "a" + " " * n + "b june", 250)
-
-    @unittest.expectedFailure
     def testParseRepeatedModifier(self):
         self.assertScalesLinearly(self.cal.parse, lambda n: "next " * (n // 5), 200)
 
@@ -106,8 +102,11 @@ class test(unittest.TestCase):
     def testWhitespaceRunBeforeMonthAtTheLimitIsFast(self):
         # CRE_DATE3 used to be tried from every space of a whitespace run (#466),
         # so nlp() took 20 s on a run of spaces at the limit followed by a month
-        # name. Now it takes about 0.4 s: CRE_QUNITS still grows faster than
-        # linearly on such a run, so a ratio test cannot be used yet.
+        # name. Now it takes about 0.4 s. CRE_QUNITS still grows faster than linearly
+        # on such a run, so a ratio test (250 and 1,000 characters, ratio about 9
+        # against a limit of 8) is too close to the limit to give a stable
+        # result: it passed on a fast CI runner, which an expected failure reports
+        # as a failure. The ratio test comes back when CRE_QUNITS is fixed.
         for meth, limit, seconds in (
             (self.cal.nlp, self.cal.max_nlp_length, 3),
             (self.cal.parse, self.cal.max_parse_length, 0.3),
