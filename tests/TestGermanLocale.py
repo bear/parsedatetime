@@ -181,6 +181,58 @@ class test(unittest.TestCase):
             (target, pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY)),
         )
 
+    def testInflectedModifiers(self):
+        start = datetime.datetime(2026, 6, 15, 12, 0, 0)  # Monday
+        self.assertExpectedResult(
+            self.cal.parse("letzten freitag", start),
+            (
+                datetime.datetime(2026, 6, 12, 9, 0, 0).timetuple(),
+                pdtContext(pdtContext.ACU_DAY),
+            ),
+        )
+        self.assertExpectedResult(
+            self.cal.parse("nächsten freitag", start),
+            (
+                datetime.datetime(2026, 6, 26, 9, 0, 0).timetuple(),
+                pdtContext(pdtContext.ACU_DAY),
+            ),
+        )
+        self.assertExpectedResult(
+            self.cal.parse("diesen freitag", start),
+            (
+                datetime.datetime(2026, 6, 19, 9, 0, 0).timetuple(),
+                pdtContext(pdtContext.ACU_DAY),
+            ),
+        )
+        self.assertExpectedResult(
+            self.cal.parse("nächste woche", start),
+            (
+                datetime.datetime(2026, 6, 22, 9, 0, 0).timetuple(),
+                pdtContext(pdtContext.ACU_WEEK),
+            ),
+        )
+        self.assertExpectedResult(
+            self.cal.parse("letzte woche", start),
+            (
+                datetime.datetime(2026, 6, 8, 9, 0, 0).timetuple(),
+                pdtContext(pdtContext.ACU_WEEK),
+            ),
+        )
+        self.assertExpectedResult(
+            self.cal.parse("letztes jahr", start),
+            (
+                datetime.datetime(2025, 1, 1, 9, 0, 0).timetuple(),
+                pdtContext(pdtContext.ACU_YEAR),
+            ),
+        )
+        self.assertExpectedResult(
+            self.cal.parse("nächstes jahr", start),
+            (
+                datetime.datetime(2027, 1, 1, 9, 0, 0).timetuple(),
+                pdtContext(pdtContext.ACU_YEAR),
+            ),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
