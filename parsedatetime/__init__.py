@@ -414,6 +414,19 @@ VERSION_FLAG_STYLE = 1
 VERSION_CONTEXT_STYLE = 2
 
 
+def _exact_date_result(date, clock, sourceTime, ctx, accuracy):
+    """Only a valid calendar date supplies new date fields and context."""
+    if date is None:
+        return time.localtime() if sourceTime is None else sourceTime
+
+    yr, mth, dy = date
+    hr, mn, sec, isdst = clock
+    wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
+    ctx.updateAccuracy(*accuracy)
+    ctx.dateWritten = True
+    return yr, mth, dy, hr, mn, sec, wd, yd, isdst
+
+
 class Calendar:
     """
     A collection of routines to input, parse and manipulate date and times.
@@ -675,13 +688,12 @@ class Calendar:
         debug and logging.debug(f"parseDate: {yr} {mth} {dy} {daysInCurrentMonth}")
 
         with self.context() as ctx:
+            date = None
             if mth > 0 and mth <= 12 and dy > 0 and dy <= daysInCurrentMonth:
-                wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
-                sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
-                ctx.updateAccuracy(*accuracy)
-                ctx.dateWritten = True
-            elif sourceTime is None:
-                sourceTime = time.localtime()
+                date = (yr, mth, dy)
+            sourceTime = _exact_date_result(
+                date, (hr, mn, sec, isdst), sourceTime, ctx, accuracy
+            )
 
         return sourceTime
 
@@ -745,13 +757,12 @@ class Calendar:
             yr += self.ptc.YearParseStyle
 
         with self.context() as ctx:
+            date = None
             if dy > 0 and dy <= self.ptc.daysInMonth(mth, yr):
-                wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
-                sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
-                ctx.updateAccuracy(*accuracy)
-                ctx.dateWritten = True
-            elif sourceTime is None:
-                sourceTime = time.localtime()
+                date = (yr, mth, dy)
+            sourceTime = _exact_date_result(
+                date, (hr, mn, sec, isdst), sourceTime, ctx, accuracy
+            )
 
         debug and logging.debug(
             f"parseDateText returned mth {mth} dy {dy} yr {yr} sourceTime {sourceTime}"
