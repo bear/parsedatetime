@@ -1259,6 +1259,7 @@ class Calendar:
             "next",
             "last",
             "prior",
+            "prev",
             "previous",
         )
         if chunk1 and relative and self.ptc._cre_weekday.match(unit):
@@ -1423,6 +1424,7 @@ class Calendar:
                     "next",
                     "last",
                     "prior",
+                    "prev",
                     "previous",
                     # de_DE
                     "dieser",
