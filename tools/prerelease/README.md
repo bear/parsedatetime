@@ -21,6 +21,8 @@ used as a baseline.
 | `differential.py` | runs every set through both versions and lists each difference |
 | `expected-differences.jsonl` | differences that are known and intended, each with a reason |
 | `timing.py`, `timing_worker.py` | time both versions on this machine, in fresh `python -I` processes with no pytest or coverage, alternating which goes first and keeping the fastest round of each |
+| `icu_drift.py` | compares each bundled locale with ICU (names, separators, date order, AM/PM, spelled-out numbers); reports only, see `notes/ICU.md` |
+| `icu-waivers.toml` | ICU differences that are accepted, each with a reason |
 | `thresholds.toml` | how much slower than the baseline each measure may be (ratios only: no absolute times) |
 | `waivers.toml` | slowdowns accepted for a release, each with a reason and an issue number |
 
@@ -37,6 +39,19 @@ the differential, the timing check and the selftest of each. Each check writes
 prints one line per check and exits 1 if any check failed or did not finish (a check
 that crashed has no result and is reported as MISSING). Old results are cleared first,
 so a check that does not run again cannot pass on an earlier result.
+
+## ICU drift and the weekly run
+
+`just icu-drift` needs PyICU (without it the check says "skip"). It never fails: it
+writes `build/icu-drift/differences.jsonl`, one line per difference with a key such as
+`fr_FR:shortMonths:janv`, and counts the new ones (not in `icu-waivers.toml`) in the
+summary. The process for deciding what to do with a difference is in `notes/ICU.md`.
+
+`just prerelease-weekly` (from the top; `just weekly BASELINE` here) runs only the
+timing check, the ICU drift check and the timing selftest, against a release or against
+`latest` (the newest on PyPI). It is meant for a CircleCI scheduled pipeline with the
+pipeline parameters `prerelease-baseline` = `latest` and `prerelease-recipe` =
+`prerelease-weekly`.
 
 ## Timing
 
