@@ -90,6 +90,7 @@ def main(argv):
     args = ap.parse_args(argv)
     corpus, out = Path(args.corpus), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    (out / "result.json").unlink(missing_ok=True)
     expected = read_expected(args.expected)
 
     jobs = []
@@ -166,6 +167,20 @@ def main(argv):
     print(
         "%d unexpected differences, %d expected, details in %s"
         % (unexpected, seen, out / "differences.jsonl")
+    )
+    (out / "result.json").write_text(
+        json.dumps(
+            {
+                "check": out.name,
+                "passed": not unexpected,
+                "failures": unexpected,
+                "expected": seen,
+                "stale": len(stale),
+                "details": "differences.jsonl",
+            },
+            indent=1,
+        ),
+        encoding="utf-8",
     )
     return 1 if unexpected else 0
 

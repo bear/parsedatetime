@@ -96,6 +96,15 @@ jobs:
       - store_artifacts:
           path: tools/prerelease/build/timing
           destination: timing
+      - store_artifacts:
+          path: tools/prerelease/build/selftest
+          destination: selftest
+      - store_artifacts:
+          path: tools/prerelease/build/timing-selftest
+          destination: timing-selftest
+      - store_artifacts:
+          path: tools/prerelease/build/summary.json
+          destination: summary.json
 
 workflows:
   test:
