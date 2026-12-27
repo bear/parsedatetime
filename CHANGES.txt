@@ -20,6 +20,11 @@
     Short month and weekday names with trailing periods are read, as in
     "Mon., 3 Jan. 2014", "3 Jan., 2014" and "Jan. 3 - Jan. 5, 2027", and so
     are locale names that include periods (#221, #459, thanks to @cig13zs).
+    A day after a comma is read as the day: "Closed, 12 Feb 2051" and
+    "8 am, 12 Feb 2051" are the 12th, where they gave the 1st, because a comma
+    before a year is only allowed once the month has matched. A day, comma
+    and year before the month ("13, 2007 sep") is no longer read as one date
+    (#465, thanks to @ardazeybek-dev).
     parse(), nlp() and evalRanges() skip patterns that cannot match the text
     (for month names, "before" or "after", periods and quotes, "and a half"
     and range separators), and the number-word pattern is shorter and built
