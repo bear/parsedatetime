@@ -2976,6 +2976,11 @@ class Calendar:
                     leftmost_match[2] = m.group()
                     leftmost_match[3] = 0
                     leftmost_match[4] = "modifier"
+                    # "send it by eod" needs no other date or time. German has
+                    # the word without a meaning (0)
+                    word = m.group()
+                    if word in ("eod", "eom", "eoy") and self.ptc.Modifiers[word]:
+                        leftmost_match[3] = 2
 
             # Quantity + Units
             m = self.ptc._cre_units.search(inputString[startpos:])
@@ -3189,7 +3194,7 @@ class Calendar:
         # following time expression; they cannot modify a preceding duration.
         for i in range(len(matches) - 1, -1, -1):
             match = matches[i]
-            if match[4] == "modifier" and self.ptc.Modifiers.get(match[2], 0) == 0:
+            if match[3] == 0 and self.ptc.Modifiers.get(match[2], 0) == 0:
                 if (
                     i + 1 == len(matches)
                     or inputString[match[1] : matches[i + 1][0]].strip()

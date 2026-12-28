@@ -200,6 +200,34 @@ class test(unittest.TestCase):
                 expected, context = self.cal.parseDT(text, sourceTime=start)
                 self.assertEqual(result, ((expected, context, 0, len(text), text),))
 
+    def testEndOfPeriodAbbreviations(self):
+        start = datetime.datetime(2026, 12, 23, 10, 30)
+        eod = datetime.datetime(2026, 12, 23, 17)
+        end = datetime.datetime(2026, 12, 31, 9)
+        for text, check in (
+            ("eod", [(eod, 0, "eod")]),
+            ("Send it by EOD, please", [(eod, 11, "EOD")]),
+            ("call me at eod", [(eod, 8, "at eod")]),
+            ("the bill is due eom", [(end, 16, "eom")]),
+            ("the budget is due eoy.", [(end, 18, "eoy")]),
+            (
+                "eod or tomorrow noon",
+                [(eod, 0, "eod"), (datetime.datetime(2026, 12, 24, 12), 7, None)],
+            ),
+            ("eod tomorrow", [(datetime.datetime(2026, 12, 24, 17), 0, None)]),
+            ("2 hours before eod", [(datetime.datetime(2026, 12, 23, 15), 0, None)]),
+        ):
+            with self.subTest(text=text):
+                result = self.cal.nlp(text, start)
+                self.assertEqual(
+                    [
+                        (match[0], match[2], found and match[4])
+                        for match, (_, _, found) in zip(result or (), check)
+                    ],
+                    check,
+                )
+                self.assertEqual(len(result), len(check))
+
     def testFalsePositives(self):
         # negative testing - no matches should return None
         start = datetime.datetime(2013, 8, 1, 21, 25, 0).timetuple()
