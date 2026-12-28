@@ -416,7 +416,7 @@ VERSION_CONTEXT_STYLE = 2
 
 def _exact_date_result(date, clock, sourceTime, ctx, accuracy):
     """Only a valid calendar date supplies new date fields and context."""
-    if date is None:
+    if date is None or date[0] > datetime.MAXYEAR:
         return time.localtime() if sourceTime is None else sourceTime
 
     yr, mth, dy = date
@@ -828,8 +828,9 @@ class Calendar:
         """
         yr, mth, dy, hr, mn, sec, _, _, isdst = sourceTime
         if (yr, mth, dy) != (datetime.MAXYEAR, 12, 31):
-            nextDay = time.gmtime(calendar.timegm((yr, mth, dy + 1, hr, mn, sec)))
-            sourceTime = time.struct_time(tuple(nextDay[:8]) + (isdst,))
+            nextDay = datetime.datetime(yr, mth, dy, hr, mn, sec)
+            nextDay += datetime.timedelta(days=1)
+            sourceTime = time.struct_time(nextDay.timetuple()[:8] + (isdst,))
         return sourceTime
 
     def evalRanges(self, datetimeString, sourceTime=None):
@@ -1833,9 +1834,13 @@ class Calendar:
             startMinute = 0
             startSecond = 0
 
-        self.currentContext.updateAccuracy(pdtContext.ACU_DAY)
         start = datetime.datetime(yr, mth, dy, startHour, startMinute, startSecond)
-        target = start + datetime.timedelta(days=offset)
+        try:
+            target = start + datetime.timedelta(days=offset)
+        except OverflowError:
+            # past the end of the calendar: leave the time as it is
+            return sourceTime
+        self.currentContext.updateAccuracy(pdtContext.ACU_DAY)
         return target.timetuple()
 
     def _evalWeekday(self, datetimeString, sourceTime):
@@ -1860,8 +1865,12 @@ class Calendar:
                 wd, wkdy, 2, self.ptc.DOWParseStyle, self.ptc.CurrentDOWParseStyle
             )
 
+        try:
+            target = start + datetime.timedelta(days=qty)
+        except OverflowError:
+            # past the end of the calendar: leave the time as it is
+            return sourceTime
         self.currentContext.updateAccuracy(pdtContext.ACU_DAY)
-        target = start + datetime.timedelta(days=qty)
         return target.timetuple()
 
     def _evalTimeStr(self, datetimeString, sourceTime):
