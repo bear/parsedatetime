@@ -119,19 +119,19 @@ def findings_for(locale):
     spell = pyicu.RuleBasedNumberFormat(
         pyicu.URBNFRuleSetTag.SPELLOUT, pyicu.Locale(locale)
     )
+    ptc = pdt.Constants(locale, usePyICU=False)
     for value in range(100):
         word = norm(spell.format(value))
-        known = {norm(k): v for k, v in ours.numbers.items()}
-        if word not in known:
+        known = ptc._numberValue(word)
+        if known is None:
             yield {
                 "key": "%s:numbers:%s" % (locale, word),
                 "detail": "ICU spells %d; we do not read it" % value,
             }
-        elif known[word] != value:
+        elif known != value:
             yield {
                 "key": "%s:numbers:%s" % (locale, word),
-                "detail": "ICU spells %d; we read %r as %d"
-                % (value, word, known[word]),
+                "detail": "ICU spells %d; we read %r as %d" % (value, word, known),
             }
 
 
