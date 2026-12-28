@@ -117,6 +117,47 @@ class test(unittest.TestCase):
         self.assertEqual(matches[-1][0], datetime.datetime(2024, 6, 13, 17))
         self.assertEqual(matches[-1][4], "tomorrow at 5pm")
 
+    def testPastTheEndOfTheCalendar(self):
+        last = datetime.datetime(9999, 12, 31, 10, 30)
+        for text in ("tomorrow", "friday", "monday", "5/6", "may 5", "jan 1"):
+            with self.subTest(text=text):
+                self.assertExpectedResult(
+                    self.cal.parse(text, last.timetuple()),
+                    (last.timetuple(), pdtContext()),
+                )
+                self.assertEqual(
+                    self.cal.nlp(text, last),
+                    ((last, pdtContext(), 0, len(text), text),),
+                )
+
+        # the date that was read stays
+        start = datetime.datetime(2026, 12, 23, 10, 30)
+        for text in ("12/31/9999 5/6", "12/31/9999 may 5", "12/31/9999 friday"):
+            with self.subTest(text=text):
+                self.assertEqual(self.cal.parseDT(text, start)[0], last)
+        for text in ("tomorrow 12/31/9999", "12/31/9999 tomorrow"):
+            with self.subTest(text=text):
+                result = self.cal.parseDT(text, start)[0]
+                self.assertEqual(result.date(), last.date())
+
+    def testEndOfTheDayInTheFarFuture(self):
+        start = datetime.datetime(2026, 12, 23, 10, 30)
+        for text, check in (
+            ("12/31/3500 24:00", datetime.datetime(3501, 1, 1)),
+            ("24:00 may 9999", datetime.datetime(9999, 5, 2)),
+            ("12/30/9999 24:00", datetime.datetime(9999, 12, 31)),
+            ("12/31/9999 24:00", datetime.datetime(9999, 12, 31)),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.cal.parseDT(text, start)[0], check)
+                self.assertEqual(self.cal.nlp(text, start)[0][0], check)
+
+        startDT, endDT, flag = self.cal.evalRanges(
+            "12/31/3500 10pm - 2am", start.timetuple()
+        )
+        self.assertEqual(startDT[:5], (3500, 12, 31, 22, 0))
+        self.assertEqual((endDT[:5], flag), ((3501, 1, 1, 2, 0), 2))
+
     def testInvalidDateText(self):
         start = datetime.datetime(2013, 6, 15, 12, 30).timetuple()
         for locale in ("en_US", "de_DE"):
