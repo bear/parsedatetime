@@ -1080,10 +1080,12 @@ class Calendar:
             lambda m: re.sub(r"(?<=[^\W\d_])(?=\d)", " ", m.group()), s
         )
 
-        # "en" and "e" join the quantities before the Dutch and Portuguese "ago"
-        joiners = self.ptc.locale.ignore + {"geleden": ("en",), "atrás": ("e",)}.get(
-            modifier, ()
-        )
+        # Conjunctions joining quantities before the locale's word for "ago".
+        joiners = self.ptc.locale.ignore + {
+            "geleden": ("en",),
+            "atrás": ("e",),
+            "назад": ("и",),
+        }.get(modifier, ())
 
         # Find the uninterrupted run of quantities and units before the modifier.
         patterns = (("units", self.ptc._cre_units), ("qunits", self.ptc._cre_qunits))
@@ -1664,7 +1666,7 @@ class Calendar:
 
             chunk1 = chunk1.strip()
             compoundTime = None
-            if modifier in ("ago", "before", "geleden", "atrás"):
+            if modifier in ("ago", "before", "geleden", "atrás", "назад"):
                 compoundTime = self._evalCompoundDuration(chunk1, modifier, sourceTime)
             if compoundTime is not None:
                 chunk1 = ""

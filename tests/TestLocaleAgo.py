@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-"ago" counts back in Dutch, French and Portuguese
+"ago" counts back in Dutch, French, Portuguese and Russian
 """
 
 from datetime import datetime
@@ -31,6 +31,10 @@ def calendar(locale):
         ("pt_BR", "há 3 dias", datetime(2026, 12, 22, 10)),
         ("pt_BR", "há 1 dia e 2 horas", datetime(2026, 12, 24, 8)),
         ("pt_BR", "há 3 dias atrás", datetime(2026, 12, 22, 10)),
+        ("ru_RU", "2 часа 15 минут назад", datetime(2026, 12, 25, 7, 45)),
+        ("ru_RU", "1 день и 2 часа назад", datetime(2026, 12, 24, 8)),
+        ("ru_RU", "2 часа назад", datetime(2026, 12, 25, 8)),
+        ("ru_RU", "2 часа 15 минут", datetime(2026, 12, 25, 12, 15)),
         ("fr_FR", "il y a 2 heures", datetime(2026, 12, 25, 8)),
         ("fr_FR", "il y a une heure", datetime(2026, 12, 25, 9)),
         ("fr_FR", "il y a 1,5 heures", datetime(2026, 12, 25, 8, 30)),
@@ -65,6 +69,13 @@ def test_nlp_matches_the_whole_phrase(locale, text):
 @pytest.mark.parametrize("text", ["há reunião", "há uma festa"])
 def test_ha_without_a_duration_is_not_a_date(text):
     assert calendar("pt_BR").nlp(text, sourceTime=SOURCE) is None
+
+
+def test_nlp_counts_russian_compound_duration_back():
+    ((result, _, _, _, text),) = calendar("ru_RU").nlp(
+        "звонил 2 часа 15 минут назад", sourceTime=SOURCE
+    )
+    assert (result, text) == (datetime(2026, 12, 25, 7, 45), "2 часа 15 минут назад")
 
 
 def test_nlp_counts_french_ago_back():
