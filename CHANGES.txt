@@ -111,6 +111,19 @@
     locale PyICU knows is used. Constants.usePyICU still records what was
     asked for, not whether ICU supplied the locale (#515, #520, #521, thanks
     to @naslouby-salahe).
+    Short month names that the ICU drift check found missing are read, where
+    "5 mrt 2027" and the like were taken as a time (20:27 today): Dutch "mrt"
+    (#532), French "janv", "févr" and "fevr" (#533), Russian "февр", "мар",
+    "сент" and "нояб" (#534, thanks to @FullerPing), and Spanish "sept"
+    (#540, thanks to @BylerTeard). French "sept" is not read, because it is
+    also the number 7 ("dans sept jours").
+    Portuguese (pt_BR) reads "amanhã", "hoje", "ontem", "depois de amanhã",
+    "anteontem", "agora", "meio-dia", "meia-noite" and the times of day "de
+    manhã", "à tarde" and "à noite", where it gave the source time (#538,
+    thanks to @Rafaelrr5).
+    parseDT() converts a time with a dotted marker and a zone, such as "6:00
+    p.m. GMT", to the zone of tzinfo, where the zone was ignored (#537, thanks
+    to @guobingke).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
