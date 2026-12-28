@@ -2579,10 +2579,6 @@ class Calendar:
 
         see .parse for return code details.
         """
-        if isinstance(sourceTime, datetime.time):
-            today = datetime.datetime.now(tzinfo).date()
-            sourceTime = datetime.datetime.combine(today, sourceTime)
-        sourceTime = getattr(sourceTime, "timetuple", (lambda: sourceTime))()
         # parse() falls back to the local time of the machine, which is wrong
         # once the result is labelled with tzinfo.
         text = datetimeString.strip()
@@ -2593,6 +2589,10 @@ class Calendar:
                 datetimeString = clock
                 offset = 0
         sourceZone = datetime.timezone.utc if offset == 0 else tzinfo
+        if isinstance(sourceTime, datetime.time):
+            today = datetime.datetime.now(sourceZone).date()
+            sourceTime = datetime.datetime.combine(today, sourceTime)
+        sourceTime = getattr(sourceTime, "timetuple", (lambda: sourceTime))()
         if not sourceTime and sourceZone is not None:
             sourceTime = datetime.datetime.now(sourceZone).timetuple()
         # You REALLY SHOULD be using pytz.  Using localize if available,
