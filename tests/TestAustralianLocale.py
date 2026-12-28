@@ -221,6 +221,25 @@ class test(unittest.TestCase):
             (target, pdtContext(pdtContext.ACU_MONTH | pdtContext.ACU_DAY)),
         )
 
+    def testJuneAndJuly(self):
+        # ICU gives "June" and "July" as the short names; they are read as the
+        # full names, next to "jun" and "jul"
+        start = datetime.datetime(2021, 1, 15, 12)
+
+        for text, expected in (
+            ("5 June 2027", datetime.date(2027, 6, 5)),
+            ("5 jun 2027", datetime.date(2027, 6, 5)),
+            ("5-june-2027", datetime.date(2027, 6, 5)),
+            ("June 2027", datetime.date(2027, 6, 1)),
+            ("5 July 2027", datetime.date(2027, 7, 5)),
+            ("5 jul 2027", datetime.date(2027, 7, 5)),
+            ("5-july-2027", datetime.date(2027, 7, 5)),
+            ("July 2027", datetime.date(2027, 7, 1)),
+        ):
+            with self.subTest(text=text):
+                result, _ = self.cal.parseDT(text, start)
+                self.assertEqual(result.date(), expected)
+
 
 if __name__ == "__main__":
     unittest.main()

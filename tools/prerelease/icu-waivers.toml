@@ -24,3 +24,15 @@ reason = "'juli' is already read as the full month name. Keep 'jul' as the abbre
 [[waiver]]
 key = "fr_FR:shortMonths:sept"
 reason = "'sept' is also the number 7, as in 'dans sept jours'"
+
+[[waiver]]
+key = "en_AU:shortMonths:june"
+reason = "'june' is read as the full month name; 'jun' is the abbreviation we want"
+
+[[waiver]]
+key = "en_AU:shortMonths:july"
+reason = "'july' is read as the full month name; 'jul' is the abbreviation we want"
+
+[[waiver]]
+key = "en_GB:usesMeridian:False"
+reason = "British English writes '5pm'; False would stop am and pm times being read (#432)"
