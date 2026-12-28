@@ -107,6 +107,7 @@ def _shared_tails(words):
 
 @functools.lru_cache(maxsize=64)
 def _re_alternation_of(words):
+    words = tuple(sorted(words))
     shared = _shared_tails(words)
     if shared is None:
         return _re_trie(words)
@@ -145,7 +146,53 @@ def _re_alternation(words):
     once for each word.  The result is cached: the same word list gives the
     same pattern every time a L{Constants} is made.
     """
-    return _re_alternation_of(tuple(sorted(set(words))))
+    # a set is cheaper to make than a sorted list, which only a new pattern needs
+    return _re_alternation_of(frozenset(words))
+
+
+@functools.lru_cache(maxsize=256)
+def _re_join(words):
+    """Return a regex that matches any of C{words}, in the given order.
+
+    The result is cached, as each L{Constants} joins the same locale words.
+    """
+    return "|".join(re.escape(i) for i in words)
+
+
+@functools.lru_cache(maxsize=256)
+def _locale_words(localeData):
+    """
+    If localeData is defined as ["mon|mnd", 'tu|tues'...] then this
+    function splits those definitions on |
+
+    The result is cached, as each L{Constants} splits the same locale words.
+    """
+    adjusted = []
+    for d in localeData:
+        parts = d.split("|") if "|" in d else [d]
+        for part in parts:
+            part = part.rstrip(".")
+            if part and part not in adjusted:
+                adjusted.append(part)
+    return tuple(adjusted)
+
+
+@functools.lru_cache(maxsize=256)
+def _locale_offsets(localeData, indexStart):
+    """
+    Number the words of localeData from indexStart, splitting "mon|mnd"
+    entries on |. The result is cached and must not be changed.
+    """
+    offsets = {}
+    o = indexStart
+    for key in localeData:
+        parts = key.split("|") if "|" in key else [key]
+        for k in parts:
+            k = k.rstrip(".")
+            if k:
+                offsets[k] = o
+        o += 1
+    return offsets
 
 
 def _extract_date(m):
@@ -3535,25 +3582,11 @@ class Constants:
 
         if self.locale is not None:
 
-            def _stripTrailingPeriod(item):
-                return item.rstrip(".")
-
             def _getLocaleDataAdjusted(localeData):
-                """
-                If localeData is defined as ["mon|mnd", 'tu|tues'...] then this
-                function splits those definitions on |
-                """
-                adjusted = []
-                for d in localeData:
-                    parts = d.split("|") if "|" in d else [d]
-                    for part in parts:
-                        part = _stripTrailingPeriod(part)
-                        if part and part not in adjusted:
-                            adjusted.append(part)
-                return adjusted
+                return _locale_words(tuple(localeData))
 
             def re_join(g):
-                return "|".join(re.escape(i) for i in g)
+                return _re_join(tuple(g))
 
             mths = _getLocaleDataAdjusted(self.locale.Months)
             smths = _getLocaleDataAdjusted(self.locale.shortMonths)
@@ -3597,14 +3630,7 @@ class Constants:
             # shortWeekday lists are in the same order and Mon..Sun
             # (Python style)
             def _buildOffsets(offsetDict, localeData, indexStart):
-                o = indexStart
-                for key in localeData:
-                    parts = key.split("|") if "|" in key else [key]
-                    for k in parts:
-                        k = _stripTrailingPeriod(k)
-                        if k:
-                            offsetDict[k] = o
-                    o += 1
+                offsetDict.update(_locale_offsets(tuple(localeData), indexStart))
 
             _buildOffsets(self.locale.WeekdayOffsets, self.locale.Weekdays, 0)
             _buildOffsets(self.locale.WeekdayOffsets, self.locale.shortWeekdays, 0)
