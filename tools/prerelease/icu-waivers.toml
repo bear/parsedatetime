@@ -10,5 +10,17 @@
 # reason = "we read the abbreviation without the period, as 'jan'"
 
 [[waiver]]
+key = "de_DE:shortMonths:märz"
+reason = "'märz' is already read as the full month name. Keep 'mrz' as the abbreviation."
+
+[[waiver]]
+key = "de_DE:shortMonths:juni"
+reason = "'juni' is already read as the full month name. Keep 'jun' as the abbreviation."
+
+[[waiver]]
+key = "de_DE:shortMonths:juli"
+reason = "'juli' is already read as the full month name. Keep 'jul' as the abbreviation."
+
+[[waiver]]
 key = "fr_FR:shortMonths:sept"
 reason = "'sept' is also the number 7, as in 'dans sept jours'"
