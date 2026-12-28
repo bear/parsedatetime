@@ -137,4 +137,4 @@ def test_not_a_number(cal, words):
 
 def test_other_locales_have_no_rule():
     with_rule = [name for name in locales if load_locale(name).number_compounds]
-    assert with_rule == ["fr_FR"]
+    assert with_rule == ["pt_BR", "fr_FR"]

@@ -72,6 +72,75 @@ timeFormats = {
 
 dp_order = ["d", "m", "y"]
 
+# Used to parse expressions like "em cinco dias"
+numbers = {
+    "zero": 0,
+    "um": 1,
+    "uma": 1,
+    "dois": 2,
+    "duas": 2,
+    "três": 3,
+    "tres": 3,
+    "quatro": 4,
+    "cinco": 5,
+    "seis": 6,
+    "sete": 7,
+    "oito": 8,
+    "nove": 9,
+    "dez": 10,
+    "onze": 11,
+    "doze": 12,
+    "treze": 13,
+    "catorze": 14,
+    "quatorze": 14,
+    "quinze": 15,
+    "dezesseis": 16,
+    "dezessete": 17,
+    "dezoito": 18,
+    "dezenove": 19,
+    "vinte": 20,
+    "trinta": 30,
+    "quarenta": 40,
+    "cinquenta": 50,
+    "sessenta": 60,
+    "setenta": 70,
+    "oitenta": 80,
+    "noventa": 90,
+    "cem": 100,
+    "cento": 100,
+    "duzentos": 200,
+    "duzentas": 200,
+    "trezentos": 300,
+    "trezentas": 300,
+    "quatrocentos": 400,
+    "quatrocentas": 400,
+    "quinhentos": 500,
+    "quinhentas": 500,
+    "seiscentos": 600,
+    "seiscentas": 600,
+    "setecentos": 700,
+    "setecentas": 700,
+    "oitocentos": 800,
+    "oitocentas": 800,
+    "novecentos": 900,
+    "novecentas": 900,
+}
+
+# "vinte e um", also written without the "e": the part before the last word, or
+# the tens alone, as in fr_FR. In "10 dez" and "5 de dez" it is the month, also
+# before "seg", which is both a weekday and a unit.
+number_compounds = (
+    r"(?!(?:(?<=\d[\s-])|(?<=\d\sde\s))dez\b)"
+    r"(?:(?:vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa)"
+    r"(?:\s(?:e\s)?"
+    r"(?=(?:uma?|dois|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove)\b)|\b))?"
+)
+# "cem", "duzentos", and "cento e" in "cento e trinta"
+number_hundreds = (
+    r"(?:cem|(?:cento|(?:duz|trez|quatroc|quinh|seisc|setec|oitoc|novec)ent[oa]s)"
+    r"(?:\se(?=\s))?)"
+)
+
 # "5 de março de 2027"
 re_values = re_values.copy()
 re_values.update(

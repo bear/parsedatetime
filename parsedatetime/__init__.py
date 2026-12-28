@@ -3748,6 +3748,13 @@ class Constants:
             ]  # flatten
             units.sort(key=len, reverse=True)  # longest first
             self.locale.re_values["units"] = re_join(units)
+            # Portuguese "dez" is the number 10 and also short for "dezembro": it
+            # is not the month in "em dez dias"
+            self.locale.re_values["notnumber"] = ""
+            if any(name in self.locale.numbers for name in smths):
+                self.locale.re_values["notnumber"] = (
+                    r"(?!(?:{numbers})\s+(?:{units})\b)".format(**self.locale.re_values)
+                )
             self.locale.re_values["modifiers"] = re_join(self.locale.Modifiers)
             self.locale.re_values["sources"] = re_join(self.locale.re_sources)
 
@@ -3844,6 +3851,7 @@ class Constants:
                                     # the second must follow a letter.
                                     (?:^|(?<!\s)\s+|(?<=[(\[])|(?(day)(?<=\d)-(?=(?:{months}|{shortmonths})
                                             -\d\d(?:\d\d|)\b(?!\s*{notdatesep}(?:{timecomponents})))|$-^))
+                                    {notnumber}
                                     (?P<mthname>
                                         {months}|{shortmonths}
                                     )\b
