@@ -1089,10 +1089,13 @@ class Calendar:
                 parseStr[(m.start() + 1) :].strip(),
             )
 
-            # "jan 5 - 8, 2027": the year belongs to both days
+            # The written year belongs to both days of a same-month range.
+            startYear = startDate.group("year")
             endYear = self.ptc._cre_date3.search(endStr).group("year")
-            if endYear is not None and startDate.group("year") is None:
+            if endYear is not None and startYear is None:
                 startStr = startStr.strip() + ", " + endYear
+            elif startYear is not None and endYear is None:
+                endStr += ", " + startYear
 
             retFlag = 1
 

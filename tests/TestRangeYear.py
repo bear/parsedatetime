@@ -115,3 +115,35 @@ def test_days_after_a_number_and_a_hyphen_are_a_range():
         datetime(2026, 12, 28, 14, 30, 15),
         1,
     )
+
+
+@pytest.mark.parametrize(
+    "text, start, end",
+    [
+        (
+            "jan 5, 2028 - 8",
+            datetime(2028, 1, 5, 14, 30, 15),
+            datetime(2028, 1, 8, 14, 30, 15),
+        ),
+        (
+            "dec 5, 2028 - 8",
+            datetime(2028, 12, 5, 14, 30, 15),
+            datetime(2028, 12, 8, 14, 30, 15),
+        ),
+        (
+            "feb 28, 2028 - 29",
+            datetime(2028, 2, 28, 14, 30, 15),
+            datetime(2028, 2, 29, 14, 30, 15),
+        ),
+    ],
+)
+def test_year_after_the_first_day_applies_to_both_days(text, start, end):
+    assert ranges(text) == (start, end, 1)
+
+
+def test_same_month_range_keeps_two_explicit_years():
+    assert ranges("jan 5, 2028 - 8, 2029") == (
+        datetime(2028, 1, 5, 14, 30, 15),
+        datetime(2029, 1, 8, 14, 30, 15),
+        1,
+    )
