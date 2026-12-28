@@ -78,3 +78,40 @@ def test_numeric_range_keeps_two_explicit_years():
         datetime(2028, 1, 5, 14, 30, 15),
         1,
     )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "2027-01-02 5pm - 6pm",
+        "5pm-6pm, 2027-01-02",
+        "1-2-2027 5-6pm",
+        "2-Jan-2027 17:00 - 18:00",
+        "5pm - 6pm on 2-Jan-27",
+    ],
+)
+def test_time_range_keeps_a_date_with_hyphens(text):
+    assert ranges(text) == (
+        datetime(2027, 1, 2, 17),
+        datetime(2027, 1, 2, 18),
+        2,
+    )
+
+
+def test_time_range_keeps_a_weekday_with_a_hyphen():
+    cal = pdt.Calendar(pdt.Constants("pt_BR", usePyICU=False))
+    start, end, flag = cal.evalRanges("terça-feira 17:00 - 18:00", SOURCE.timetuple())
+    assert (start[:4], end[:4], flag) == ((2026, 12, 29, 17), (2026, 12, 29, 18), 2)
+
+
+@pytest.mark.parametrize("text", ["25-Dec-2027", "due 25-Dec-27", "Dec-2027"])
+def test_one_date_with_hyphens_is_not_a_range(text):
+    assert ranges(text) == (SOURCE, SOURCE, 0)
+
+
+def test_days_after_a_number_and_a_hyphen_are_a_range():
+    assert ranges("room 12 - dec 25-28") == (
+        datetime(2026, 12, 25, 14, 30, 15),
+        datetime(2026, 12, 28, 14, 30, 15),
+        1,
+    )
