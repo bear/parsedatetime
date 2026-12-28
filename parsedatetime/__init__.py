@@ -1158,6 +1158,17 @@ class Calendar:
                     times.append(m)
         return any(m.start() <= number.start() < m.end() for m in times)
 
+    def _inDate(self, text, number):
+        """
+        Test if the C{number} match is part of a date such as "May 5" or "5/6".
+        """
+        # "may 5 minutes ago" has no date
+        if self.ptc._cre_units.match(text, number.start()):
+            return False
+        dates = [m for m in self.ptc._cre_date3.finditer(text) if m.group("mthname")]
+        dates += self.ptc._cre_date.finditer(text)
+        return any(m.start("date") <= number.start() < m.end("date") for m in dates)
+
     def _leadingDurations(self, text, joiner):
         """
         Split the durations that C{text} starts with, such as "2 hours and 30
@@ -1660,12 +1671,12 @@ class Calendar:
                 sourceTime = compoundTime
             elif chunk1:
                 # Apply the modifier to the final quantity. In "5pm end of next
-                # month" the 5 is a time, not a quantity.
+                # month" and "May 5 last call" the 5 is not a quantity.
                 numbers = list(self.ptc._cre_number.finditer(chunk1))
-                if (
-                    numbers
-                    and modifier == "end of"
-                    and (lastDayOf or self._inClockTime(chunk1, numbers[-1]))
+                if numbers and (
+                    lastDayOf
+                    or self._inClockTime(chunk1, numbers[-1])
+                    or self._inDate(chunk1, numbers[-1])
                 ):
                     numbers = []
                 if numbers:
