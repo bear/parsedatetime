@@ -860,6 +860,16 @@ class Calendar:
         # every range pattern needs the range separator, so look for it first
         m = None
         if self.ptc._cre_rangesep.search(s):
+            # "17h - 18h" in French: add the minutes to each side on its own,
+            # because the hyphen of "17h30 - 18h" would be read as a minus
+            sides = [
+                self._clockHoursAsTimes(side) for side in s.split(self.ptc.rangeSep)
+            ]
+            times = self.ptc.rangeSep.join(sides)
+            isTime = self.ptc._cre_rtimehms.search
+            if times != s and sum(bool(isTime(side)) for side in sides) > 1:
+                s = times
+
             for cre, rflag in [
                 (self.ptc._cre_timerng1, 1),
                 (self.ptc._cre_timerng2, 2),
