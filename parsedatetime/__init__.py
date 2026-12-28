@@ -1964,7 +1964,7 @@ class Calendar:
         (yr, mth, dy, hr, mn, sec, wd, yd, isdst) = sourceTime
 
         try:
-            offset = self.ptc.dayOffsets[s]
+            offset = self.ptc.dayOffsets[" ".join(s.split())]
         except KeyError:
             offset = 0
 
@@ -2863,6 +2863,9 @@ class Calendar:
 
         with self.context() as ctx, self._parsing():
             s = _ctime_as_text(_w3dtf_as_text(datetimeString.lower().strip()))
+            morning = self.ptc.locale.re_values.get("morning")
+            if morning:
+                s = re.sub(morning, "morning", s)
             if not nested:
                 s = self._halvesAsDecimals(self._clockHoursAsTimes(s))
             debug and logging.debug(f"remainedString (before parsing): [{s}]")
@@ -3181,6 +3184,14 @@ class Calendar:
         )
         iso_match = next(iso_matches, None)
 
+        # Match localized phrases before parse() expands them, keeping NLP offsets.
+        time_pattern = self.ptc._cre_time
+        extra_times = self.ptc.locale.re_values.get("nlptime")
+        if extra_times:
+            time_pattern = re.compile(
+                f"{time_pattern.pattern}|{extra_times}", time_pattern.flags
+            )
+
         while startpos < len(inputString):
             # empty match
             leftmost_match = [0, 0, None, 0, None]
@@ -3315,7 +3326,7 @@ class Calendar:
                         leftmost_match[4] = "weekdy"
 
             # Natural language time strings
-            m = self.ptc._cre_time.search(inputString[startpos:])
+            m = time_pattern.search(inputString[startpos:])
             if m is not None:
                 if leftmost_match[1] == 0 or leftmost_match[0] > m.start() + startpos:
                     leftmost_match[0] = m.start() + startpos
@@ -3460,8 +3471,16 @@ class Calendar:
                     and matches[i][2].startswith(("end of", "last day of"))
                     and gap.lower().split() in (["on"], ["the"], ["on", "the"])
                 )
+                # "a las" joins a day and a clock without extending a standalone clock.
+                day_and_time = (
+                    matches[i - 1][4] == "dayStr"
+                    and matches[i][3] == 2
+                    and gap.lower().split()
+                    == self.ptc.locale.re_values.get("timeconnector")
+                )
                 separate = (
                     gap.strip()
+                    and not day_and_time
                     and not before_end_of
                     and not self._continuesDuration(
                         orig_inputstring, matches, from_match_index, i
@@ -3735,7 +3754,10 @@ class Constants:
             self.locale.re_values["shortmonths"] = re_join(smths)
             self.locale.re_values["days"] = re_join(wds)
             self.locale.re_values["shortdays"] = re_join(swds)
-            self.locale.re_values["dayoffsets"] = re_join(self.locale.dayOffsets)
+            # Match the whole phrase even with extra spaces, e.g. "pasado  mañana".
+            self.locale.re_values["dayoffsets"] = re_join(
+                self.locale.dayOffsets
+            ).replace(r"\ ", r"\s+")
             self.locale.re_values["numbers"] = _number_words_pattern(self.locale)
             self._number_parts = ""
             self.locale.re_values["ordinals"] = re_join(self.locale.ordinals).replace(
