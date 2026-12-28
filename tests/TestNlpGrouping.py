@@ -159,6 +159,19 @@ def test_a_duration_without_a_parse_limit():
             datetime(2021, 1, 1, 2),
         ),
         ("12/31/2020 00:00", "24:00", datetime(2020, 12, 31), datetime(2021, 1, 1)),
+        (
+            "01/01/1901 23:00",
+            "01:00",
+            datetime(1901, 1, 1, 23),
+            datetime(1901, 1, 2, 1),
+        ),
+        ("12/31/3500 12:00", "24:00", datetime(3500, 12, 31, 12), datetime(3501, 1, 1)),
+        (
+            "12/31/9999 23:00",
+            "01:00",
+            datetime(9999, 12, 31, 23),
+            datetime(9999, 12, 31, 1),
+        ),
     ],
 )
 def test_a_time_range_keeps_the_written_date_and_both_matches(left, right, start, end):

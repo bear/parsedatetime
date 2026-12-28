@@ -2901,10 +2901,18 @@ class Calendar:
             day, ctx = self.parse(date[2], sourceTime, VERSION_CONTEXT_STYLE)
             if not ctx.dateWritten:
                 continue
-            start, end, flag = self.evalRanges(text[first[0] : last[1]], day)
+            # Resolve the clocks at the epoch. Advancing the written date
+            # with gmtime() can fail on Windows, e.g. for an overnight
+            # range in 1901. Apply the resulting day change in Python.
+            clocks = text[first[0] : last[1]]
+            start, end, flag = self.evalRanges(clocks, time.gmtime(0))
             if flag == 2:
-                groups[left] = (datetime.datetime(*start[:6]), *groups[left][1:])
-                groups[right] = (datetime.datetime(*end[:6]), *groups[right][1:])
+                first_dt = datetime.datetime(*day[:3], *start[3:6])
+                last_dt = datetime.datetime(*day[:3], *end[3:6])
+                if start[:3] != end[:3] and last_dt.date() < datetime.date.max:
+                    last_dt += datetime.timedelta(days=1)
+                groups[left] = (first_dt, *groups[left][1:])
+                groups[right] = (last_dt, *groups[right][1:])
 
     def _continuesDuration(self, text, matches, first, index):
         """
