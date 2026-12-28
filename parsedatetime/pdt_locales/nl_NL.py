@@ -12,9 +12,9 @@ usesMeridian = False
 uses24 = True
 decimal_mark = ","
 
-# "om 5u" or "om 5 uur" means 05:00 anywhere in the text (unless followed by a
-# smaller duration unit such as "30min").
-clockHour = r"\bom\s+(?P<hour>[01]?\d|2[0-3])\s*(?:uur|[uh])\b"
+# "om 5u", "om 5 uur" or "om vijf uur" means 05:00 anywhere in the text (unless
+# followed by a smaller duration unit such as "30min").
+clockHour = r"\bom\s+(?P<hour>[01]?\d|2[0-3]|[^\W\d_]+)\s*(?:uur|[uh])\b"
 clockHourFormat = "%s:00"
 hourDurationAfter = r"\s*\d+\s*(?:min(?:uten?)?|sec(?:onden?)?|m|s)\b"
 
@@ -79,6 +79,42 @@ timeFormats = {
 }
 
 dp_order = ["d", "m", "y"]
+
+# "één" is "een" written so that it is not taken for the article. The compounds
+# ("eenentwintig") are not listed: they need a rule, see
+# notes/number-words-by-rule.md.
+numbers = {
+    **numbers,
+    "nul": 0,
+    "een": 1,
+    "één": 1,
+    "twee": 2,
+    "drie": 3,
+    "vier": 4,
+    "vijf": 5,
+    "zes": 6,
+    "zeven": 7,
+    "acht": 8,
+    "negen": 9,
+    "tien": 10,
+    "elf": 11,
+    "twaalf": 12,
+    "dertien": 13,
+    "veertien": 14,
+    "vijftien": 15,
+    "zestien": 16,
+    "zeventien": 17,
+    "achttien": 18,
+    "negentien": 19,
+    "twintig": 20,
+    "dertig": 30,
+    "veertig": 40,
+    "vijftig": 50,
+    "zestig": 60,
+    "zeventig": 70,
+    "tachtig": 80,
+    "negentig": 90,
+}
 
 # the short version would be a capital M,
 # as I understand it we can't distinguish

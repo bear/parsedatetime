@@ -2091,8 +2091,9 @@ class Calendar:
 
     def _clockHoursAsTimes(self, s):
         """
-        Add minutes to a time given as an hour alone ("10h", "um 10") for
-        locales that define C{clockHour}. Lengths of time are left as they are.
+        Add minutes to a time given as an hour alone ("10h", "um 10", "om
+        vijf uur") for locales that define C{clockHour}. Lengths of time are
+        left as they are.
         """
         pattern = getattr(self.ptc.locale, "clockHour", None)
         if not pattern:
@@ -2105,7 +2106,13 @@ class Calendar:
                 after and re.match(after, s[m.end() :])
             ):
                 return m.group()
-            return self.ptc.locale.clockHourFormat % m.group("hour")
+            hour = m.group("hour")
+            if not hour.isdecimal():
+                # "om vijf uur", but not "om het uur"
+                hour = self.ptc.numbers.get(hour, 24)
+                if hour > 23:
+                    return m.group()
+            return self.ptc.locale.clockHourFormat % hour
 
         return re.sub(pattern, asTime, s)
 
