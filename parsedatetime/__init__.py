@@ -2866,6 +2866,46 @@ class Calendar:
         if m is not None:
             modifier[0] = start + m.start()
 
+    def _datedTimeRanges(self, text, matches, groups, sourceTime):
+        # Look for a written date and clock followed by a clock on its own.
+        # A modifier or a second date gives the group its own meaning.
+        positions = {group[2:4]: i for i, group in enumerate(groups)}
+        for i in range(2, len(matches)):
+            date, first, last = matches[i - 2 : i + 1]
+            if (
+                date[4] not in ("dateStr", "dateStd")
+                or first[4] != "timeStd"
+                or last[4] != "timeStd"
+            ):
+                continue
+            left = positions.get((date[0], first[1]))
+            right = positions.get((last[0], last[1]))
+            if left is None or right is None:
+                continue
+
+            gap = text[first[1] : last[0]]
+            if gap.strip() != self.ptc.rangeSep:
+                continue
+            # "23 May 2017 14:00-16:00" is a range. Leave a possible
+            # UTC offset such as "2020-12-31 23:00-05:00" alone.
+            if not gap[-1].isspace() and (date[4] == "dateStd" or gap[0].isspace()):
+                continue
+            if (
+                self.max_parse_length is not None
+                and last[1] - date[0] > self.max_parse_length
+            ):
+                continue
+
+            # Read the day separately. A range starting at 24:00 starts on
+            # the written day, unlike a standalone date ending in 24:00.
+            day, ctx = self.parse(date[2], sourceTime, VERSION_CONTEXT_STYLE)
+            if not ctx.dateWritten:
+                continue
+            start, end, flag = self.evalRanges(text[first[0] : last[1]], day)
+            if flag == 2:
+                groups[left] = (datetime.datetime(*start[:6]), *groups[left][1:])
+                groups[right] = (datetime.datetime(*end[:6]), *groups[right][1:])
+
     def _continuesDuration(self, text, matches, first, index):
         """
         Test if the match at C{index} belongs to the duration before it, as in
@@ -3283,6 +3323,10 @@ class Calendar:
                     )
                 )
 
+        if len(proximity_matches) > 1 and self.ptc.rangeSep in orig_inputstring:
+            self._datedTimeRanges(
+                orig_inputstring, matches, proximity_matches, sourceTime
+            )
         return tuple(proximity_matches)
 
 
