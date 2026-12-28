@@ -124,6 +124,55 @@
     parseDT() converts a time with a dotted marker and a zone, such as "6:00
     p.m. GMT", to the zone of tzinfo, where the zone was ignored (#537, thanks
     to @guobingke).
+    A UTC clock with no date in the source, such as "18:00 UTC" with a time of
+    day as the source time, gets the date it has in UTC, where a zone behind
+    UTC could give the day before (#544, thanks to @guobingke).
+    evalRanges() keeps the date of "2027-01-02 5pm - 6pm" and "25-Dec-2027 5pm
+    - 6pm" (they were on the source date or on December 1), and reads
+    "2027-01-02 - 2027-01-05" and "2-Jan-2027 - 5-Jan-2027" as ranges of
+    dates, where they were not read or ran from January 1 to 20. A month
+    followed by a year is no longer a range of days, and Portuguese weekdays
+    such as "terça-feira" keep their hyphen (#504, #510, thanks to
+    @loocnguyn).
+    nlp() reads "23 December 2026 24:00 - 02:00" as the 23rd at both ends,
+    where the end was on the day of the source time (#545, thanks to
+    @BylerTeard).
+    French "17h - 18h", and the same form in German and Dutch, is read as a
+    range in evalRanges() (#547, thanks to @loocnguyn).
+    French number words up to 999 are read by rule ("quatre-vingt-dix-sept",
+    "deux cents", "vingt et un") with a small table in the locale data in
+    place of a listed word for each number. The first parse() in French takes
+    about 9% longer (#536, thanks to @FullerPing). Dutch "nul" to "twintig"
+    and the tens are read, and "om vijf uur" is a time of day, as "om 5 uur"
+    is (#546, thanks to @BylerTeard).
+    "Sept" and "Sept." are read as September in German, where "5. Sept.
+    2027" was taken as a time (20:27 today) (#543, thanks to @BylerTeard).
+    nlp() finds "eod", "eom" and "eoy" on their own, so "send it by eod" is
+    17:00 and "the bill is due eom" is the end of the month, where nothing
+    was found, in English, Spanish and Portuguese (#548, thanks to
+    @loocnguyn).
+    BEHAVIOR CHANGE: "5pm next meeting" is 17:00, "5pm before dinner" is
+    17:00 (it was 19:00) and "May 5 last call" is May 5 (it was May 1),
+    where a modifier word after a time or a date changed the result (#549,
+    thanks to @loocnguyn).
+    "12/31/9999 5-6", "tomorrow 12-31-9999" and "24:00 May 9999" are read,
+    where they raised ValueError or OverflowError (#550, thanks to
+    @loocnguyn).
+    BEHAVIOR CHANGE: Russian "назад" applies to the whole duration, so "2 часа
+    15 минут назад" is 07:45 from 10:00 and "1 день и 2 часа назад" is a day
+    and 2 hours earlier, where only the last part counted back (#551, thanks
+    to @leofratu).
+    A second Constants() or Calendar() takes about a third of the time, because
+    the word lists of a locale are built once and shared. Parsing speed is
+    unchanged (#553, thanks to @g4lb).
+    nlp() keeps a complete ISO timestamp as one match, so "Logged
+    2027-01-02T09:30Z; retry tomorrow" has the timestamp and "tomorrow" as
+    its two matches, where only the year was found and was read as a time
+    (20:27) (#554, thanks to @leo2783).
+    The time is kept in "5 p.m. end of next month" and in "5pm on the last
+    day of next month" (nlp() joins the time and the date), where the time
+    was dropped and the result was 09:00 (#556, #557, thanks to
+    @Kernel-Hunter).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
