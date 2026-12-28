@@ -100,9 +100,7 @@ def test_time_range_keeps_a_date_with_hyphens(text):
 
 def test_time_range_keeps_a_weekday_with_a_hyphen():
     cal = pdt.Calendar(pdt.Constants("pt_BR", usePyICU=False))
-    start, end, flag = cal.evalRanges(
-        "terça-feira 17:00 - 18:00", SOURCE.timetuple()
-    )
+    start, end, flag = cal.evalRanges("terça-feira 17:00 - 18:00", SOURCE.timetuple())
     assert (start[:4], end[:4], flag) == ((2026, 12, 29, 17), (2026, 12, 29, 18), 2)
 
 
