@@ -25,6 +25,7 @@ clean:
 
 # check style (ruff) and types (mypy)
 lint: clean
+    {{uv}} ruff format --check parsedatetime tests
     {{uv}} ruff check parsedatetime tests tools
     {{uv}} mypy parsedatetime
 
@@ -54,3 +55,7 @@ upload: build
 # compare the working tree with a released version (see tools/prerelease)
 prerelease baseline:
     cd tools/prerelease && {{uv}} --project ../.. just all {{baseline}}
+
+# the weekly checks (timing and ICU drift) against a release, or "latest"
+prerelease-weekly baseline="latest":
+    cd tools/prerelease && {{uv}} --project ../.. just weekly {{baseline}}

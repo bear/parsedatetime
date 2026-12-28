@@ -33,6 +33,9 @@ def test_match_is_cut_at_the_right_place(text):
         ("see 5pm (-2h)", "-2h", datetime(2026, 12, 23, 12, 30, 15)),
         ("-3 days and -2 hours", "-2 hours", datetime(2026, 12, 23, 12, 30, 15)),
         ("noon, foo -30 minutes", "-30 minutes", datetime(2026, 12, 23, 14, 0, 15)),
+        # a line break joins a time and an offset, with or without a minus
+        ("12pm\nin 2 days", "12pm\nin 2 days", datetime(2026, 12, 25, 12)),
+        ("12pm\nin -2 days", "12pm\nin -2 days", datetime(2026, 12, 21, 12)),
         # the hyphen between two durations is not a minus
         ("2 hours-3 hours", "3 hours", datetime(2026, 12, 23, 17, 30, 15)),
         ("-2 days-3 hours", "-2 days-3 hours", datetime(2026, 12, 21, 11, 30, 15)),
