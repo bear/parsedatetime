@@ -12,9 +12,12 @@ usesMeridian = False
 uses24 = True
 decimal_mark = ","
 
-# A final "um 5" or "um 5h" means 05:00. Leave durations such as "um 5 Stunden" alone.
-clockHour = r"\bum\s+(?P<hour>[01]?\d|2[0-3])(?:\s+uhr|\s*h)?(?=[.!?]?$)"
+# "um 5 Uhr" or "um 5h" means 05:00 anywhere in the text (unless followed by a
+# smaller duration unit such as "30min"). Bare "um 5" only matches at the end so
+# phrases like "um 5 Stunden" or "um 5 Prozent" stay untouched.
+clockHour = r"\bum\s+(?P<hour>[01]?\d|2[0-3])(?:\s+uhr\b|\s*h\b|(?=[.!?]?$))"
 clockHourFormat = "%s:00"
+hourDurationAfter = r"\s*(?:stunden?\b|\d+\s*(?:min(?:uten?)?|sek(?:unden?)?|m|s)\b)"
 
 Weekdays = [
     "montag",
@@ -105,12 +108,27 @@ Modifiers = {
     "before": -1,
     "after": 1,
     "vergangener": -1,
+    "vergangene": -1,
+    "vergangenen": -1,
+    "vergangenes": -1,
     "vorheriger": -1,
+    "vorherige": -1,
+    "vorherigen": -1,
+    "vorheriges": -1,
     "vor": -1,
     "prev": -1,
     "letzter": -1,
+    "letzte": -1,
+    "letzten": -1,
+    "letztes": -1,
     "nächster": 1,
+    "nächste": 1,
+    "nächsten": 1,
+    "nächstes": 1,
     "dieser": 0,
+    "diese": 0,
+    "diesen": 0,
+    "dieses": 0,
     "previous": -1,
     "in a": 2,
     "end of": 0,

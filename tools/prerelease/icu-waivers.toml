@@ -1,0 +1,10 @@
+# ICU differences that are accepted. An entry matches differences by key
+# (shell-style patterns work) and needs a reason: an issue or pull request
+# number, or one line on why our data is right. An entry that matches nothing
+# is reported so it can be deleted. See notes/ICU.md.
+#
+# The key is the one icu_drift.py prints: "locale:field:value".
+#
+# [[waiver]]
+# key = "fr_FR:shortMonths:janv"
+# reason = "we read the abbreviation without the period, as 'jan'"

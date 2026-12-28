@@ -414,6 +414,19 @@ VERSION_FLAG_STYLE = 1
 VERSION_CONTEXT_STYLE = 2
 
 
+def _exact_date_result(date, clock, sourceTime, ctx, accuracy):
+    """Only a valid calendar date supplies new date fields and context."""
+    if date is None:
+        return time.localtime() if sourceTime is None else sourceTime
+
+    yr, mth, dy = date
+    hr, mn, sec, isdst = clock
+    wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
+    ctx.updateAccuracy(*accuracy)
+    ctx.dateWritten = True
+    return yr, mth, dy, hr, mn, sec, wd, yd, isdst
+
+
 class Calendar:
     """
     A collection of routines to input, parse and manipulate date and times.
@@ -675,13 +688,12 @@ class Calendar:
         debug and logging.debug(f"parseDate: {yr} {mth} {dy} {daysInCurrentMonth}")
 
         with self.context() as ctx:
+            date = None
             if mth > 0 and mth <= 12 and dy > 0 and dy <= daysInCurrentMonth:
-                wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
-                sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
-                ctx.updateAccuracy(*accuracy)
-                ctx.dateWritten = True
-            elif sourceTime is None:
-                sourceTime = time.localtime()
+                date = (yr, mth, dy)
+            sourceTime = _exact_date_result(
+                date, (hr, mn, sec, isdst), sourceTime, ctx, accuracy
+            )
 
         return sourceTime
 
@@ -745,13 +757,12 @@ class Calendar:
             yr += self.ptc.YearParseStyle
 
         with self.context() as ctx:
+            date = None
             if dy > 0 and dy <= self.ptc.daysInMonth(mth, yr):
-                wd, yd = datetime.date(yr, mth, dy).timetuple()[6:8]
-                sourceTime = (yr, mth, dy, hr, mn, sec, wd, yd, isdst)
-                ctx.updateAccuracy(*accuracy)
-                ctx.dateWritten = True
-            elif sourceTime is None:
-                sourceTime = time.localtime()
+                date = (yr, mth, dy)
+            sourceTime = _exact_date_result(
+                date, (hr, mn, sec, isdst), sourceTime, ctx, accuracy
+            )
 
         debug and logging.debug(
             f"parseDateText returned mth {mth} dy {dy} yr {yr} sourceTime {sourceTime}"
@@ -825,17 +836,25 @@ class Calendar:
         """
         Write the two dates of "2027-01-02 - 2027-01-05" or "2-jan-2027 -
         5-jan-2027" without hyphens, so that the one between them is the only
-        one left. Used by L{evalRanges()}.
+        one left. Three or more dates in a row are not a range, and a text that
+        is too long for L{parse()} is left as it is. Used by L{evalRanges()}.
         """
         numeric = r"(?:\d{4}-\d\d?-\d\d?|\d\d?-\d\d?-(?:\d{4}|\d\d))"
         named = r"\d\d?-[^\W\d_]+-\d{4}"
+        dates = s
         for date, sep in ((numeric, "."), (named, " ")):
-            s = re.sub(
-                rf"(?<![\w-]){date}\s+-\s+{date}(?![\w-])",
-                lambda m, sep=sep: re.sub(r"\b-\b", sep, m.group()),
-                s,
+            dates = re.sub(
+                rf"(?<![\w-]){date}\s+-\s+{date}(?P<more>\s+-\s+{date})*(?![\w-])",
+                lambda m, sep=sep: (
+                    m.group() if m.group("more") else re.sub(r"\b-\b", sep, m.group())
+                ),
+                dates,
             )
-        return s
+        # evalRanges() puts spaces around the hyphens that are left
+        length = len(dates) + 2 * dates.count("-")
+        if self.max_parse_length is not None and length > self.max_parse_length:
+            return s
+        return dates
 
     def evalRanges(self, datetimeString, sourceTime=None):
         """
@@ -855,7 +874,6 @@ class Calendar:
         """
         rangeFlag = retFlag = 0
         startStr = endStr = ""
-        dateWritten = False
 
         s = datetimeString.strip().lower()
 
@@ -894,7 +912,6 @@ class Calendar:
 
                 t, ctx = self.parse(s, sourceTime, VERSION_CONTEXT_STYLE)
 
-                dateWritten = ctx.dateWritten
                 if ctx.hasDateOrTime:
                     sourceTime = t
             else:
@@ -979,9 +996,9 @@ class Calendar:
             if not sctx.hasDateOrTime or not ectx.hasDateOrTime:
                 retFlag = 0
 
-            # the date was parsed apart from the times, so parse() could not
-            # move an end of "24:00" to the next day
-            if retFlag == 2 and dateWritten and ectx.endOfDay:
+            # A range ending at "24:00" ends on the next day, even when
+            # there was no written date or the start is also midnight.
+            if retFlag == 2 and ectx.endOfDay:
                 endDT = self._nextDay(endDT)
 
             if retFlag and startDT[:6] > endDT[:6]:
@@ -1243,8 +1260,14 @@ class Calendar:
             startSecond = 0
 
         durations = []
-        if modifier in ("last", "previous", "prev", "prior"):
-            durations, rest = self._leadingDurations(chunk2, "and ")
+        # these count the durations after them back; the value joins two of them
+        joiner = {
+            **dict.fromkeys(("last", "previous", "prev", "prior"), "and "),
+            **dict.fromkeys(("il y a", "y a"), "et "),
+            **dict.fromkeys(("laatste", "vorige", "vorig"), "en "),
+        }.get(modifier)
+        if joiner:
+            durations, rest = self._leadingDurations(chunk2, joiner)
             # "meetings last an hour" is not about the past, and "last 5
             # minutes before noon" is counted from noon
             if durations and (
@@ -1445,10 +1468,25 @@ class Calendar:
                     "previous",
                     # de_DE
                     "dieser",
+                    "diese",
+                    "diesen",
+                    "dieses",
                     "nächster",
+                    "nächste",
+                    "nächsten",
+                    "nächstes",
                     "letzter",
+                    "letzte",
+                    "letzten",
+                    "letztes",
                     "vorheriger",
+                    "vorherige",
+                    "vorherigen",
+                    "vorheriges",
                     "vergangener",
+                    "vergangene",
+                    "vergangenen",
+                    "vergangenes",
                     # nl_NL
                     "deze",
                     "volgende",
@@ -2195,7 +2233,14 @@ class Calendar:
                 # "February 24th 12PM" does
                 mYear = m.group("year")
                 if mm is not None and mYear is not None:
-                    fTime = True
+                    # "2027 a" in "Dec 25 2027 a party" is not a time, and
+                    # neither is "12 a" in "25-Dec-12 a party"
+                    article = mm.group("meridian") in ("a", "p") and not s.startswith(
+                        ".m", mm.end()
+                    )
+                    fTime = not article or (
+                        int(mm.group("hours")) <= 12 and s[mm.start("hours") - 1] != "-"
+                    )
                 else:
                     # "February 24th 12:00"
                     mm = self.ptc._cre_timehms.search(s, mStart)
@@ -2490,18 +2535,27 @@ class Calendar:
 
     def _utcClockText(self, text):
         """Remove the zone after a clock, keeping any following date words."""
-        suffix = re.search(
+        suffixes = re.finditer(
             r"(?:\s(?:utc|gmt)|(?<=[\d\s])z)(?=$|[\s,.;])", text, re.IGNORECASE
         )
-        if not suffix:
-            return None
-        clock = text[: suffix.start()].rstrip()
-        iso = _w3dtf_match(clock)
-        if iso:
-            # Only rewrite a whole ISO timestamp, never a prefix of prose.
-            if suffix.end() != len(text) or iso.group("tzd"):
-                return None
-            clock = _w3dtf_as_text(clock)
+        start = 0
+        for suffix in suffixes:
+            # A word like "Z" in "room Z" need not follow a clock. Check
+            # each stretch of text just once, but keep earlier date words.
+            clock = text[start : suffix.start()].rstrip()
+            iso = _w3dtf_match(clock) if not start else None
+            if iso:
+                # Only rewrite a whole ISO timestamp, never a prefix of prose.
+                if suffix.end() != len(text) or iso.group("tzd"):
+                    return None
+                clock = _w3dtf_as_text(clock)
+            if self._endsWithClock(clock):
+                return text[:start] + clock + text[suffix.end() :]
+            start = suffix.end()
+        return None
+
+    def _endsWithClock(self, clock):
+        """Does the text before a zone name end in a valid clock time?"""
         patterns = [self.ptc._cre_timehms]
         if self.ptc.locale.usesMeridian:
             patterns.append(self.ptc._cre_timehms2)
@@ -2520,8 +2574,8 @@ class Calendar:
                     minute,
                     second,
                 ) == (24, 0, 0):
-                    return clock + text[suffix.end() :]
-        return None
+                    return True
+        return False
 
     def parseDT(self, datetimeString, sourceTime=None, tzinfo=None, version=None):
         """
@@ -3283,8 +3337,9 @@ class Constants:
     """
     Default set of constants for parsedatetime.
 
-    If PyICU is present, then the class will first try to get PyICU
-    to return a locale specified by C{localeID}.  If either C{localeID} is
+    A locale bundled with parsedatetime (see C{pdtLocales}) always uses its
+    own data.  If PyICU is present and C{localeID} is not a bundled locale,
+    then the class will try to get PyICU to return it.  If C{localeID} is
     None or if the locale does not exist within PyICU, then each of the
     locales defined in C{fallbackLocales} is tried in order.
 
@@ -3399,7 +3454,14 @@ class Constants:
 
         self.CurrentDOWParseStyle = False
 
-        if self.usePyICU:
+        # ICU only fills in locales that are not bundled: get_icu() builds on
+        # the English word lists, so it would replace the words of a bundled
+        # locale with English ones (#515)
+        if (
+            self.usePyICU
+            and self.localeID is not None
+            and self.localeID not in pdtLocales
+        ):
             self.locale = get_icu(self.localeID)
 
             if self.locale.icu is None:
@@ -3549,8 +3611,10 @@ class Constants:
         # match what the first space already covers, and trying every space made
         # a long run of spaces take time that grows with the square of its length.
         self.RE_DATE3 = r"""(?P<date>
-                                # "Room 12 25-Dec-2026": the 12 is not the day, the 25 is
-                                (?!(?<!\s)(?:(?:{days}|{shortdays})\.?,)?\s*\d\d?(?:{daysuffix}|)
+                                # "Room 12 25-Dec-2026": the 12 is not the day, the 25 is, and
+                                # in "at 1730 25-Dec-2026" the 1730 is not the year
+                                (?!(?<!\s)(?:(?:{days}|{shortdays})\.?,)?\s*
+                                    (?:\d\d?(?:{daysuffix}|)|\d{{4}})
                                     \s+\d\d?-(?:{months}|{shortmonths})-\d\d)
                                 (?:
                                     (?:^|(?<!\s)\s+|(?<=[(\[])|\b(?:{days}|{shortdays})\.?,\s*)
@@ -3817,10 +3881,10 @@ class Constants:
             **self.locale.re_values
         )
 
-        if "meridian" in self.locale.re_values:
-            self.RE_RTIMEHMS2 += r"\s*({meridian})(?!\w)".format(
-                **self.locale.re_values
-            )
+        # French has no am or pm. An empty pattern would match after any number,
+        # so that "1/2 - 5/2" was a range of times, and (?!) never matches.
+        meridian = self.locale.re_values.get("meridian") or r"(?!)"
+        self.RE_RTIMEHMS2 += rf"\s*({meridian})(?!\w)"
 
         self.RE_RDATE = r"(\d+([%s]\d+)+)" % dateSeps
         rangeMonth = r"\b(?:{months}|{shortmonths})\b\.?".format(
@@ -3866,11 +3930,10 @@ class Constants:
         self.TIMERNG2 = r"{0}\s*{rangeseparator}\s*{0}".format(
             self.RE_RTIMEHMS, **self.locale.re_values
         )
-        if "meridian" in self.locale.re_values:
-            # "5:15 - 5:45pm" is for TIMERNG4
-            self.TIMERNG2 += r"(?!{timeseparator}|\s*(?:{meridian})\b)".format(
-                **self.locale.re_values
-            )
+        # "5:15 - 5:45pm" is for TIMERNG4
+        self.TIMERNG2 += r"(?!{timeseparator}|\s*(?:{meridian})\b)".format(
+            **dict(self.locale.re_values, meridian=meridian)
+        )
 
         # "4-5pm "
         self.TIMERNG3 = r"\d\d?\s*{rangeseparator}\s*{0}".format(

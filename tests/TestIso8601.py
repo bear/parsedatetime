@@ -216,6 +216,29 @@ def test_a_range_that_ends_at_2400_ends_after_a_written_date(text, start_day, en
 
 
 @pytest.mark.parametrize(
+    "text, start, days",
+    [
+        ("00:00 - 24:00", REFERENCE, 1),
+        ("00:00 - 24:00:00", REFERENCE, 1),
+        ("24:00 - 24:00", REFERENCE, 1),
+        ("today 00:00 - 24:00", REFERENCE, 1),
+        ("tomorrow 00:00 - 24:00", REFERENCE + timedelta(days=1), 1),
+        ("friday 00:00 - 24:00", REFERENCE + timedelta(days=2), 1),
+        ("december 13 2020 00:00 - 24:00", WRITTEN, 1),
+        ("00:00 - 00:00", REFERENCE, 0),
+    ],
+)
+def test_midnight_to_end_of_day_range(text, start, days):
+    first, last, flag = calendar().evalRanges(text, REFERENCE.timetuple())
+    start = start.replace(hour=0, minute=0, second=0)
+    assert (datetime(*first[:6]), datetime(*last[:6]), flag) == (
+        start,
+        start + timedelta(days=days),
+        2,
+    )
+
+
+@pytest.mark.parametrize(
     "text, expected",
     [
         ("24:00 2 days after december 13 2020", datetime(2020, 12, 16)),

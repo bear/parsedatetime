@@ -6,6 +6,10 @@ parameters:
     description: Released version to compare with, for example "2.8". Empty means do not run.
     type: string
     default: ""
+  prerelease-recipe:
+    description: The just recipe the prerelease job runs, "prerelease" (every check) or "prerelease-weekly" (timing and ICU drift).
+    type: string
+    default: "prerelease"
 
 executors:
   linux-machine:
@@ -75,6 +79,9 @@ jobs:
     parameters:
       baseline:
         type: string
+      recipe:
+        type: string
+        default: "prerelease"
     steps:
       - checkout
       - run:
@@ -89,7 +96,7 @@ jobs:
           command: uv sync --locked
       - run:
           name: Pre-release checks against << parameters.baseline >>
-          command: uv run --locked just prerelease << parameters.baseline >>
+          command: uv run --locked just << parameters.recipe >> << parameters.baseline >>
       - store_artifacts:
           path: tools/prerelease/build/differential
           destination: differential
@@ -102,6 +109,9 @@ jobs:
       - store_artifacts:
           path: tools/prerelease/build/timing-selftest
           destination: timing-selftest
+      - store_artifacts:
+          path: tools/prerelease/build/icu-drift
+          destination: icu-drift
       - store_artifacts:
           path: tools/prerelease/build/summary.json
           destination: summary.json
@@ -130,3 +140,4 @@ workflows:
     jobs:
       - prerelease:
           baseline: << pipeline.parameters.prerelease-baseline >>
+          recipe: << pipeline.parameters.prerelease-recipe >>

@@ -55,6 +55,31 @@ def test_number_before_the_date(text):
     assert [match[0] for match in matches] == [expected]
 
 
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("25-Dec-2027 a party", datetime(2027, 12, 25, 10, 30, 15)),
+        ("25-Dec-12 a party", datetime(2012, 12, 25, 10, 30, 15)),
+        ("Dec 25, 2027 a party", datetime(2027, 12, 25, 10, 30, 15)),
+        ("Dec 25 2027 a party", datetime(2027, 12, 25, 10, 30, 15)),
+        ("at 1730 25-Dec-2027", datetime(2027, 12, 25, 17, 30)),
+        # these are still times
+        ("Dec 25 11a", datetime(2026, 12, 25, 11, 0)),
+        ("Dec 25 1130 a", datetime(2026, 12, 25, 11, 30)),
+        ("Dec 25 12pm", datetime(2026, 12, 25, 12, 0)),
+    ],
+)
+def test_words_and_times_around_the_date(text, expected):
+    result, _ = Calendar().parseDT(text, sourceTime=SOURCE)
+    assert result == expected
+
+
+def test_nlp_time_before_the_date():
+    text = "at 1730 25-Dec-2027"
+    (match,) = Calendar().nlp(text, sourceTime=SOURCE)
+    assert (match[0], match[4]) == (datetime(2027, 12, 25, 17, 30), text)
+
+
 @pytest.mark.parametrize("text", ["25-Dec-2027T10:00", "31-Feb-2027", "3-may be late"])
 def test_not_a_date(text):
     result, context = Calendar().parseDT(text, sourceTime=SOURCE)

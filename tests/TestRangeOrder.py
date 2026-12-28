@@ -98,3 +98,26 @@ def test_range_of_dates_with_hyphens(locale, text):
 )
 def test_numbers_with_hyphens_are_not_a_range(text):
     assert ranges(text) == (SOURCE, SOURCE, 0)
+
+
+def test_first_of_two_ranges_of_dates_with_hyphens():
+    assert ranges("1-2-2027 - 1-5-2027, 2-2-2027 - 2-5-2027") == (
+        datetime(2027, 1, 2, 14, 30, 15),
+        datetime(2027, 1, 5, 14, 30, 15),
+        1,
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1-1-2027 - 1-5-2027 - 1-9-2027",
+        "1-1-2027 - " * 20,
+        # too long for parse()
+        "1-1-2027 - " * 120,
+        "1-1-2027 - 1-5-2027, " * 60,
+        "1-1-2027 - 1-5-2027 " + "word " * 300,
+    ],
+)
+def test_many_dates_with_hyphens_are_not_a_range(text):
+    assert ranges(text) == (SOURCE, SOURCE, 0)
