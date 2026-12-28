@@ -2684,7 +2684,10 @@ class Calendar:
 
         # each of these needs a period or a quote, so skip them without one
         if "." in datetimeString:
-            datetimeString = re.sub(r"(\w)\.(\s)", r"\1\2", datetimeString)
+            # not the last period of "p.m.", or "p.m" no longer reads as one marker
+            datetimeString = re.sub(
+                r"(\w)(?<!\b[apAP]\.[mM])\.(\s)", r"\1\2", datetimeString
+            )
         if "'" in datetimeString or '"' in datetimeString:
             datetimeString = re.sub(r'(\w)[\'"](\s|$)', r"\1 \2", datetimeString)
             datetimeString = re.sub(r'(\s|^)[\'"](\w)', r"\1 \2", datetimeString)
