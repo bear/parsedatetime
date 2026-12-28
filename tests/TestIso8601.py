@@ -270,3 +270,45 @@ def test_2400_without_a_written_date_is_read_as_0000(text):
     result, _ = calendar().parseDT(text, REFERENCE)
     expected, _ = calendar().parseDT(text.replace("24:00", "00:00"), REFERENCE)
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    "stamp",
+    [
+        "2020-12-13T15:45",
+        "2020-12-13T15:45:25Z",
+        "2020-12-13T15:45:25.123+05:30",
+        "2020-12-13t15:45:25-0500",
+    ],
+)
+def test_nlp_keeps_an_iso_timestamp_as_one_match(stamp):
+    cal = calendar()
+    expected, flags = cal.parse(stamp, REFERENCE)
+    text = "Logged " + stamp + "; retry tomorrow."
+    first, second = cal.nlp(text, REFERENCE)
+    assert first == (datetime(*expected[:6]), flags, 7, 7 + len(stamp), stamp)
+    assert text[second[2] : second[3]] == second[4] == "tomorrow"
+    assert second[0] == datetime(2026, 12, 24, 9)
+
+    # The full ISO string is also a single group, not just its year as a clock.
+    assert cal.nlp(stamp, REFERENCE) == (
+        (datetime(*expected[:6]), flags, 0, len(stamp), stamp),
+    )
+
+
+def test_nlp_keeps_adjacent_iso_timestamps_separate():
+    first = "2027-01-02T09:30"
+    second = "2027-02-03T11:00Z"
+    text = f"{first} {second}"
+    matches = calendar("en_AU").nlp(text, REFERENCE)
+    assert [(m[0], m[4]) for m in matches] == [
+        (datetime(2027, 1, 2, 9, 30), first),
+        (datetime(2027, 2, 3, 11), second),
+    ]
+    assert all(text[m[2] : m[3]] == m[4] for m in matches)
+
+
+@pytest.mark.parametrize("text", ["x2020-12-13T15:45", "2020-12-13T15:45+05:3"])
+def test_nlp_does_not_take_a_partial_iso_timestamp(text):
+    matches = calendar().nlp(text, REFERENCE) or ()
+    assert all(match[4] != "2020-12-13T15:45" for match in matches)

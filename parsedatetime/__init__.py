@@ -360,6 +360,15 @@ def __closure_parse_date_w3dtf():
 _parse_date_w3dtf, _W3DTF_RX, _w3dtf_offset = __closure_parse_date_w3dtf()
 del __closure_parse_date_w3dtf
 
+# Recognize the same extended date/time form in prose, without matching a
+# prefix of a longer malformed timestamp or an identifier.
+_W3DTF_TOKEN_RX = re.compile(
+    r"(?<![\w+-])(?=\d{4}-\d{2}-\d{2}T\d{2}:)"
+    + _W3DTF_RX.pattern
+    + r"(?![\w:+-]|[.,]\d)",
+    _W3DTF_RX.flags,
+)
+
 
 def _w3dtf_match(s):
     """
@@ -3145,6 +3154,14 @@ class Calendar:
         # list of lists in format:
         # [startpos, endpos, matchedstring, flags, type]
         matches = []
+        # Scan for ISO timestamps once rather than searching the remaining
+        # prose for them again after each ordinary date or time match.
+        iso_matches = (
+            _W3DTF_TOKEN_RX.finditer(inputString)
+            if "-" in inputString and "t" in inputString and ":" in inputString
+            else iter(())
+        )
+        iso_match = next(iso_matches, None)
 
         while startpos < len(inputString):
             # empty match
@@ -3347,6 +3364,21 @@ class Calendar:
                         leftmost_match[3] = 3
                         leftmost_match[4] = "unitsOnly"
 
+            # An ISO timestamp already denotes a whole date and time; do
+            # not mistake its year for a four-digit clock.
+            while iso_match is not None and iso_match.start() < startpos:
+                iso_match = next(iso_matches, None)
+            if iso_match is not None and (
+                leftmost_match[1] == 0 or iso_match.start() <= leftmost_match[0]
+            ):
+                leftmost_match = [
+                    iso_match.start(),
+                    iso_match.end(),
+                    iso_match.group(),
+                    1,
+                    "iso",
+                ]
+
             # set the start position to the end pos of the leftmost match
             startpos = leftmost_match[1]
 
@@ -3355,7 +3387,7 @@ class Calendar:
             if startpos == 0:
                 startpos = len(inputString)
             else:
-                if leftmost_match[3] > 0:
+                if leftmost_match[3] > 0 and leftmost_match[4] != "iso":
                     m = self.ptc._cre_nlp_prefix.search(
                         inputString[: leftmost_match[0]] + " " + str(leftmost_match[3])
                     )
@@ -3400,7 +3432,10 @@ class Calendar:
                 separate = gap.strip() and not self._continuesDuration(
                     orig_inputstring, matches, from_match_index, i
                 )
-                if separate or (adjacent_dates and not weekday_date):
+                # parse() recognizes an ISO timestamp as a whole string,
+                # so do not concatenate it with a neighbouring group.
+                iso_boundary = matches[i - 1][4] == "iso" or matches[i][4] == "iso"
+                if separate or iso_boundary or (adjacent_dates and not weekday_date):
                     if date or time or units:
                         combined = orig_inputstring[
                             matches[from_match_index][0] : matches[i - 1][1]
