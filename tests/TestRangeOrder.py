@@ -72,3 +72,52 @@ def test_explicit_years_are_kept():
         datetime(2027, 12, 20, 14, 30, 15),
         datetime(2026, 12, 28, 14, 30, 15),
     )
+
+
+@pytest.mark.parametrize(
+    "locale, text",
+    [
+        ("en_US", "2027-01-02 - 2027-01-05"),
+        ("en_US", "away (2027-01-02 - 2027-01-05), back later"),
+        ("en_US", "1-2-2027 - 1-5-2027"),
+        ("en_US", "1-2-27 - 1-5-27"),
+        ("en_US", "2-Jan-2027 - 5-Jan-2027"),
+        ("en_AU", "2-1-2027 - 5-1-2027"),
+        ("de_DE", "2-Januar-2027 - 5-Januar-2027"),
+        ("pt_BR", "2027-01-02 - 2027-01-05"),
+    ],
+)
+def test_range_of_dates_with_hyphens(locale, text):
+    cal = pdt.Calendar(pdt.Constants(locale, usePyICU=False))
+    start, end, flag = cal.evalRanges(text, SOURCE.timetuple())
+    assert (start[:3], end[:3], flag) == ((2027, 1, 2), (2027, 1, 5), 1)
+
+
+@pytest.mark.parametrize(
+    "text", ["2027-13-45 - 2027-14-50", "555-12-3456 - 555-12-3457", "2027-01-02"]
+)
+def test_numbers_with_hyphens_are_not_a_range(text):
+    assert ranges(text) == (SOURCE, SOURCE, 0)
+
+
+def test_first_of_two_ranges_of_dates_with_hyphens():
+    assert ranges("1-2-2027 - 1-5-2027, 2-2-2027 - 2-5-2027") == (
+        datetime(2027, 1, 2, 14, 30, 15),
+        datetime(2027, 1, 5, 14, 30, 15),
+        1,
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1-1-2027 - 1-5-2027 - 1-9-2027",
+        "1-1-2027 - " * 20,
+        # too long for parse()
+        "1-1-2027 - " * 120,
+        "1-1-2027 - 1-5-2027, " * 60,
+        "1-1-2027 - 1-5-2027 " + "word " * 300,
+    ],
+)
+def test_many_dates_with_hyphens_are_not_a_range(text):
+    assert ranges(text) == (SOURCE, SOURCE, 0)

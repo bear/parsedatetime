@@ -901,6 +901,30 @@ class Calendar:
             sourceTime = time.struct_time(nextDay.timetuple()[:8] + (isdst,))
         return sourceTime
 
+    def _unhyphenDates(self, s):
+        """
+        Write the two dates of "2027-01-02 - 2027-01-05" or "2-jan-2027 -
+        5-jan-2027" without hyphens, so that the one between them is the only
+        one left. Three or more dates in a row are not a range, and a text that
+        is too long for L{parse()} is left as it is. Used by L{evalRanges()}.
+        """
+        numeric = r"(?:\d{4}-\d\d?-\d\d?|\d\d?-\d\d?-(?:\d{4}|\d\d))"
+        named = r"\d\d?-[^\W\d_]+-\d{4}"
+        dates = s
+        for date, sep in ((numeric, "."), (named, " ")):
+            dates = re.sub(
+                rf"(?<![\w-]){date}\s+-\s+{date}(?P<more>\s+-\s+{date})*(?![\w-])",
+                lambda m, sep=sep: (
+                    m.group() if m.group("more") else re.sub(r"\b-\b", sep, m.group())
+                ),
+                dates,
+            )
+        # evalRanges() puts spaces around the hyphens that are left
+        length = len(dates) + 2 * dates.count("-")
+        if self.max_parse_length is not None and length > self.max_parse_length:
+            return s
+        return dates
+
     def evalRanges(self, datetimeString, sourceTime=None):
         """
         Evaluate the C{datetimeString} text and determine if
@@ -923,6 +947,7 @@ class Calendar:
         text = s = datetimeString.strip().lower()
 
         if self.ptc.rangeSep in s:
+            s = self._unhyphenDates(s)
             s = s.replace(self.ptc.rangeSep, " %s " % self.ptc.rangeSep)
             s = s.replace("  ", " ")
 
