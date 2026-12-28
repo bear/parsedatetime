@@ -109,6 +109,27 @@ class test(unittest.TestCase):
     def testSpacedRange(self):
         self.assertEqual(self.cal._clockHoursAsTimes("10h - 12h"), "10h00 - 12h00")
 
+    def testRangeOfHours(self):
+        start = datetime.datetime(2026, 12, 23, 9).timetuple()
+        for phrase, first, last in (
+            ("17h - 18h", (23, 17, 0), (23, 18, 0)),
+            ("17h-18h", (23, 17, 0), (23, 18, 0)),
+            ("17H - 18H", (23, 17, 0), (23, 18, 0)),
+            ("17h - 18h30", (23, 17, 0), (23, 18, 30)),
+            ("17h30 - 18h", (23, 17, 30), (23, 18, 0)),
+            ("demain 9h - 12h", (24, 9, 0), (24, 12, 0)),
+            ("lundi 9h - 12h", (28, 9, 0), (28, 12, 0)),
+            ("22h - 2h", (23, 22, 0), (24, 2, 0)),
+        ):
+            with self.subTest(phrase=phrase):
+                startDT, endDT, flag = self.cal.evalRanges(phrase, start)
+                self.assertEqual((startDT[2:5], endDT[2:5], flag), (first, last, 2))
+
+        # lengths of time are not times of day
+        for phrase in ("dans 2h - 3h", "il y a 2h - 3h", "2h - 3h plus tard"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(self.cal.evalRanges(phrase, start)[2], 0)
+
     def testTimes(self):
         start = datetime.datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec
