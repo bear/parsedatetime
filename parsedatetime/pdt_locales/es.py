@@ -51,7 +51,7 @@ shortMonths = [
     "jun",
     "jul",
     "ago",
-    "sep",
+    "sep|sept",
     "oct",
     "nov",
     "dic",
