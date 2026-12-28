@@ -5,7 +5,7 @@ from datetime import datetime
 
 import pytest
 
-from parsedatetime import Calendar, Constants
+from parsedatetime import VERSION_FLAG_STYLE, Calendar, Constants
 
 SOURCE = datetime(2026, 12, 23, 10, 20, 30)
 
@@ -135,3 +135,87 @@ def test_a_duration_without_a_parse_limit():
     (match,) = calendar.nlp(text, SOURCE)
     assert match[0] == datetime(2026, 12, 23, 11, 50, 30)
     assert match[4] == text
+
+
+@pytest.mark.parametrize(
+    "left, right, start, end",
+    [
+        (
+            "23 December 2026 24:00",
+            "02:00",
+            datetime(2026, 12, 23),
+            datetime(2026, 12, 23, 2),
+        ),
+        (
+            "on December 31 2020 at 24:00",
+            "02:30",
+            datetime(2020, 12, 31),
+            datetime(2020, 12, 31, 2, 30),
+        ),
+        (
+            "2020-12-31 23:00",
+            "02:00",
+            datetime(2020, 12, 31, 23),
+            datetime(2021, 1, 1, 2),
+        ),
+        ("12/31/2020 00:00", "24:00", datetime(2020, 12, 31), datetime(2021, 1, 1)),
+        (
+            "01/01/1901 23:00",
+            "01:00",
+            datetime(1901, 1, 1, 23),
+            datetime(1901, 1, 2, 1),
+        ),
+        ("12/31/3500 12:00", "24:00", datetime(3500, 12, 31, 12), datetime(3501, 1, 1)),
+        (
+            "12/31/9999 23:00",
+            "01:00",
+            datetime(9999, 12, 31, 23),
+            datetime(9999, 12, 31, 1),
+        ),
+    ],
+)
+def test_a_time_range_keeps_the_written_date_and_both_matches(left, right, start, end):
+    assert nlp(f"{left} - {right}, then 4pm") == [
+        (start, left),
+        (end, right),
+        (datetime(2026, 12, 23, 16), "4pm"),
+    ]
+
+
+def test_a_second_written_date_is_independent():
+    assert nlp("2020-12-31 24:00 - 01/02/2021 02:00") == [
+        (datetime(2021, 1, 1), "2020-12-31 24:00"),
+        (datetime(2021, 1, 2, 2), "01/02/2021 02:00"),
+    ]
+
+
+def test_a_later_time_outside_a_range_still_uses_the_source():
+    assert nlp("December 13 2020 24:00, then 02:00") == [
+        (datetime(2020, 12, 14), "December 13 2020 24:00"),
+        (datetime(2026, 12, 23, 2), "02:00"),
+    ]
+
+
+@pytest.mark.parametrize("gap", ["-", " -"])
+def test_an_offset_is_not_a_time_range(gap):
+    assert nlp(f"2020-12-31 23:00{gap}05:00") == [
+        (datetime(2020, 12, 31, 23), "2020-12-31 23:00"),
+        (datetime(2026, 12, 23, 5), "05:00"),
+    ]
+
+
+def test_a_range_longer_than_the_parse_limit_stays_separate():
+    calendar = Calendar(Constants("en_US", usePyICU=False))
+    calendar.max_parse_length = 8
+    start, end = calendar.nlp("5/5 9:00 - 01:00:00", SOURCE)
+    assert start[0] == datetime(2027, 5, 5, 9)
+    assert end[0] == datetime(2026, 12, 23, 1)
+
+
+def test_a_range_after_a_named_month_keeps_both_positions():
+    calendar = Calendar(Constants("en_US", usePyICU=False))
+    text = "Arrive on 23rd May 2017 14:00-16:00"
+    assert calendar.nlp(text, SOURCE, VERSION_FLAG_STYLE) == (
+        (datetime(2017, 5, 23, 14), 3, 7, 29, "on 23rd May 2017 14:00"),
+        (datetime(2017, 5, 23, 16), 2, 30, 35, "16:00"),
+    )
