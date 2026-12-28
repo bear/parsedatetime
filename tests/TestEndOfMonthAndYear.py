@@ -128,3 +128,32 @@ def test_other_number_before_end_of(phrase):
     result, _ = pdt.Calendar().parseDT(phrase, SOURCE)
 
     assert result == datetime(2027, 1, 31, 9)
+
+
+@pytest.mark.parametrize(
+    "phrase, expected",
+    [
+        ("5pm on the last day of next month", datetime(2027, 1, 31, 17)),
+        ("5pm on the end of next month", datetime(2027, 1, 31, 17)),
+        ("5pm the last day of next month", datetime(2027, 1, 31, 17)),
+        ("noon on the last day of next month", datetime(2027, 1, 31, 12)),
+    ],
+)
+def test_nlp_keeps_the_time_with_the_end_of_a_period(phrase, expected):
+    matches = pdt.Calendar().nlp(phrase, SOURCE)
+
+    assert [(match[0], match[4]) for match in matches] == [(expected, phrase)]
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "friday 5pm on the last day of next month",
+        "May 5 5pm the end of next month",
+        "in 2 days 5pm on the end of next month",
+    ],
+)
+def test_nlp_keeps_a_dated_time_apart_from_the_end_of_a_period(phrase):
+    matches = pdt.Calendar().nlp(phrase, SOURCE)
+
+    assert [match[0].hour for match in matches] == [17, 9]

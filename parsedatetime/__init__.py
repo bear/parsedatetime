@@ -3452,8 +3452,20 @@ class Calendar:
                 weekday = matches[i - 1][4] == "weekdy"
                 weekday_date = weekday and matches[i][4] in ("dateStr", "dateStd")
                 gap = orig_inputstring[endofprevious:begofcurrent]
-                separate = gap.strip() and not self._continuesDuration(
-                    orig_inputstring, matches, from_match_index, i
+                # "5pm on the last day of next month" is one time on that day.
+                # A time that already has a date stays on its own.
+                before_end_of = (
+                    time
+                    and not (date or units)
+                    and matches[i][2].startswith(("end of", "last day of"))
+                    and gap.lower().split() in (["on"], ["the"], ["on", "the"])
+                )
+                separate = (
+                    gap.strip()
+                    and not before_end_of
+                    and not self._continuesDuration(
+                        orig_inputstring, matches, from_match_index, i
+                    )
                 )
                 # parse() recognizes an ISO timestamp as a whole string,
                 # so do not concatenate it with a neighbouring group.
