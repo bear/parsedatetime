@@ -121,7 +121,8 @@ def test_utc_clock_in_context(text, day):
     assert result == datetime(2022, 3, day, 3, tzinfo=zone)
 
 
-def test_utc_clock_uses_utc_date(monkeypatch):
+@pytest.mark.parametrize("source", [None, time(9, 15)])
+def test_utc_clock_uses_utc_date(monkeypatch, source):
     class FixedClock(datetime):
         @classmethod
         def now(cls, tz=None):
@@ -129,5 +130,5 @@ def test_utc_clock_uses_utc_date(monkeypatch):
 
     monkeypatch.setattr("parsedatetime.datetime.datetime", FixedClock)
     zone = timezone(timedelta(hours=-12))
-    result, _ = Calendar().parseDT("18:00 UTC", tzinfo=zone)
+    result, _ = Calendar().parseDT("18:00 UTC", sourceTime=source, tzinfo=zone)
     assert result == datetime(2022, 3, 3, 6, tzinfo=zone)
