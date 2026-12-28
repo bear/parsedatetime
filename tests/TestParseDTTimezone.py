@@ -102,6 +102,8 @@ def test_no_implicit_zone_without_a_clock_and_utc_suffix(text):
     [
         ("6pm UTC", 4),
         ("6:00 PM GMT", 4),
+        ("6:00 p.m. GMT", 4),
+        ("6P.M. UTC tomorrow", 5),
         ("March 3 2022 6:00 pm Z", 4),
         ("2022-03-03T18:00 UTC", 4),
         ("2022-03-03T18:00:00 GMT", 4),

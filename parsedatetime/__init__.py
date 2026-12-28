@@ -3111,7 +3111,7 @@ class Calendar:
                     ):
                         leftmost_match[0] = m.start("hours") + startpos
                         leftmost_match[1] = m.end("meridian") + startpos
-                        # the pattern stops after the "p" of "p.m."
+                        # Without the final dot, "p.m" only matches up to "p".
                         dotted = re.match(
                             r"\.m\b\.?",
                             orig_inputstring[leftmost_match[1] :],
@@ -3793,7 +3793,7 @@ class Constants:
                                  )$"""
 
         if "meridian" in self.locale.re_values:
-            self.RE_TIMEHMS2 += r"\s*(?P<meridian>{meridian})\b".format(
+            self.RE_TIMEHMS2 += r"\s*(?P<meridian>{meridian})(?!\w)".format(
                 **self.locale.re_values
             )
         else:
