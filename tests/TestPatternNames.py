@@ -36,7 +36,9 @@ class test(unittest.TestCase):
                 self.assertIs(self.read(name), getattr(self.ptc, private))
 
     def testEveryPatternHasAPublicName(self):
-        self.assertEqual(set(pdt._CRE_NAMES), self.ptc._cre_keys)
+        # added after the public names were deprecated, so it never had one
+        private_only = {"CRE_LARGE_NUMBER"}
+        self.assertEqual(set(pdt._CRE_NAMES), self.ptc._cre_keys - private_only)
         self.assertEqual(self.ptc._cre_keys, set(self.ptc._cre_source))
         self.assertEqual(self.read("cre_keys"), self.ptc._cre_keys)
 

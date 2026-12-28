@@ -4098,7 +4098,6 @@ def _cre_property(name):
 _CRE_NAMES = (
     "CRE_SPECIAL",
     "CRE_NUMBER",
-    "CRE_LARGE_NUMBER",
     "CRE_UNITS",
     "CRE_UNITS_ONLY",
     "CRE_HALFDURATION",
