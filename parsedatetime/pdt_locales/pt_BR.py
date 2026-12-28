@@ -78,6 +78,7 @@ re_values.update(
     {
         "dayofmonth": "of|de",
         "qunits": "h|m|s|d",
+        "now": [*re_values["now"], "agora", "agora mesmo"],
         "yearprefix": r"(?(mthname)(?:de\s+(?=\d{4}\b))?)",
     }
 )
@@ -86,6 +87,38 @@ re_values.update(
 Modifiers = {k: v for k, v in Modifiers.items() if k != "ago"}
 # "3 dias atrás" and "há 3 dias" both mean three days ago
 Modifiers.update({"atrás": -1, "há": -1})
+
+dayOffsets = {
+    **dayOffsets,
+    "depois de amanhã": 2,
+    "depois de amanha": 2,
+    "amanhã": 1,
+    "amanha": 1,
+    "hoje": 0,
+    "ontem": -1,
+    "anteontem": -2,
+    "antes de ontem": -2,
+}
+
+# Only phrases that name a time of day are listed: "tarde" on its own is also
+# "late", "meio dia" is also "half a day", and in "3 horas da tarde" the word
+# belongs to the hour
+re_sources = {
+    **re_sources,
+    "meio-dia": {"hr": 12, "mn": 0, "sec": 0},
+    "ao meio dia": {"hr": 12, "mn": 0, "sec": 0},
+    "meia-noite": {"hr": 0, "mn": 0, "sec": 0},
+    "meia noite": {"hr": 0, "mn": 0, "sec": 0},
+    "de manhã": {"hr": 6, "mn": 0, "sec": 0},
+    "pela manhã": {"hr": 6, "mn": 0, "sec": 0},
+    "esta manhã": {"hr": 6, "mn": 0, "sec": 0},
+    "à tarde": {"hr": 13, "mn": 0, "sec": 0},
+    "de tarde": {"hr": 13, "mn": 0, "sec": 0},
+    "esta tarde": {"hr": 13, "mn": 0, "sec": 0},
+    "à noite": {"hr": 21, "mn": 0, "sec": 0},
+    "de noite": {"hr": 21, "mn": 0, "sec": 0},
+    "esta noite": {"hr": 21, "mn": 0, "sec": 0},
+}
 
 units = {
     "seconds": ["segundo", "segundos", "seg", "s"],
