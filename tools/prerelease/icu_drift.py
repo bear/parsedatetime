@@ -22,6 +22,12 @@ What is compared, for each bundled locale:
   numbers
       a number ICU spells out (0 to 99) that we do not read, or read as
       another value
+  relative
+      a phrase of ICU's relative date formatter ("tomorrow", "next week",
+      "in 3 days", "3 days ago", "in 2 hours") that we do not read as what it
+      means. This runs our parser on ICU's wording: a failure means that
+      wording is not read, not that the language is not supported, because
+      there are usually other ways to say the same.
 
 Names are compared in lower case without a trailing period, as parsedatetime
 reads them. Alternatives we have that ICU does not are not reported: they are
@@ -29,7 +35,9 @@ deliberate (unaccented spellings, abbreviations).
 """
 
 import argparse
+import datetime
 import fnmatch
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -127,6 +135,71 @@ def findings_for(locale):
             }
 
 
+# a Monday, so that "next week" and "last week" are seven days away
+SOURCE = datetime.datetime(2026, 12, 28, 10, 0, 0)
+
+
+def relative_cases(formatter):
+    """Yield (label, ICU text, expected date or None for a time of day)."""
+    units, direction, absolute = (
+        pyicu.URelativeDateTimeUnit,
+        pyicu.UDateDirection,
+        pyicu.UDateAbsoluteUnit,
+    )
+
+    def day(n):
+        return (SOURCE + datetime.timedelta(days=n)).date()
+
+    # the words ("tomorrow") take the absolute units, the numbers the others
+    for label, way, unit, n in (
+        ("yesterday", direction.LAST, absolute.DAY, -1),
+        ("today", direction.THIS, absolute.DAY, 0),
+        ("tomorrow", direction.NEXT, absolute.DAY, 1),
+        ("day after tomorrow", direction.NEXT_2, absolute.DAY, 2),
+        ("day before yesterday", direction.LAST_2, absolute.DAY, -2),
+        ("next week", direction.NEXT, absolute.WEEK, 7),
+        ("last week", direction.LAST, absolute.WEEK, -7),
+    ):
+        yield label, formatter.format(way, unit), day(n)
+    for count in (3, 10):
+        for label, unit, days in (("days", units.DAY, 1), ("weeks", units.WEEK, 7)):
+            yield (
+                "in %d %s" % (count, label),
+                formatter.formatNumeric(count, unit),
+                day(count * days),
+            )
+            yield (
+                "%d %s ago" % (count, label),
+                formatter.formatNumeric(-count, unit),
+                day(-count * days),
+            )
+    yield "in 2 hours", formatter.formatNumeric(2, units.HOUR), None
+    yield "2 hours ago", formatter.formatNumeric(-2, units.HOUR), None
+
+
+def relative_findings(locale):
+    formatter = pyicu.RelativeDateTimeFormatter(pyicu.Locale(locale))
+    cal = pdt.Calendar(pdt.Constants(locale, usePyICU=False))
+    for label, text, expected in relative_cases(formatter):
+        text = text.lower()
+        if not text:
+            # ICU has no word for it in this language ("day after tomorrow")
+            continue
+        result, context = cal.parse(text, SOURCE)
+        got = datetime.datetime(*result[:6])
+        if expected is None:
+            hours = 2 if label.startswith("in ") else -2
+            ok = got == SOURCE + datetime.timedelta(hours=hours)
+        else:
+            ok = got.date() == expected
+        if not (context.accuracy and ok):
+            yield {
+                "key": "%s:relative:%s" % (locale, label),
+                "detail": "ICU says %r; we read it as %s"
+                % (text, got.isoformat(sep=" ", timespec="minutes")),
+            }
+
+
 def read_waivers(path):
     if not path or not Path(path).exists():
         return []
@@ -167,7 +240,7 @@ def main(argv):
     used = set()
     rows = []
     for locale in locales:
-        for found in findings_for(locale):
+        for found in itertools.chain(findings_for(locale), relative_findings(locale)):
             waiver = next(
                 (w for w in waivers if fnmatch.fnmatchcase(found["key"], w["key"])),
                 None,

@@ -26,7 +26,12 @@ This part describes the process agreed in #515.
 ICU follows CLDR, and our data is written by hand, so the two can disagree.
 `tools/prerelease/icu_drift.py` compares them for each bundled locale (months
 and weekdays, full and short; AM and PM; date and time separators; date order;
-numbers 0 to 99). It reports an ICU name that none of our alternatives match.
+numbers 0 to 99, and the relative phrases of ICU's date formatter: "tomorrow",
+"next week", "in 3 days", "3 days ago", "in 2 hours"). It reports an ICU name
+that none of our alternatives match. For the relative phrases it runs our
+parser on ICU's wording and reports a phrase it does not read as what it
+means: that says the wording is not read, not that the language is not
+supported, because there are usually other ways to say the same.
 It does not report alternatives we have that ICU lacks, because those are
 deliberate (unaccented spellings, abbreviations). The report does not fail a
 run. It prints the ICU version, so that

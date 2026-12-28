@@ -21,7 +21,7 @@ used as a baseline.
 | `differential.py` | runs every set through both versions and lists each difference |
 | `expected-differences.jsonl` | differences that are known and intended, each with a reason |
 | `timing.py`, `timing_worker.py` | time both versions on this machine, in fresh `python -I` processes with no pytest or coverage, alternating which goes first and keeping the fastest round of each |
-| `icu_drift.py` | compares each bundled locale with ICU (names, separators, date order, AM/PM, spelled-out numbers); reports only, see `notes/ICU.md` |
+| `icu_drift.py` | compares each bundled locale with ICU (names, separators, date order, AM/PM, spelled-out numbers, ICU's relative phrases such as "tomorrow" and "3 days ago" run through our parser); reports only, see `notes/ICU.md` |
 | `icu-waivers.toml` | ICU differences that are accepted, each with a reason |
 | `thresholds.toml` | how much slower than the baseline each measure may be (ratios only: no absolute times) |
 | `waivers.toml` | slowdowns accepted for a release, each with a reason and an issue number |
