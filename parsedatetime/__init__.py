@@ -156,10 +156,14 @@ def _number_words_pattern(locale):
     # five" is not read as "twenty"
     if not locale.number_compounds:
         return _re_alternation(locale.numbers)
-    words = [word for word, value in locale.numbers.items() if value != 100]
+    # The cost of compiling this grows with its length, so each list of words is
+    # in it only once. A number may end after its hundreds or its tens: that is
+    # the end of a word, which the check of the first letter keeps from matching
+    # where no number has been read.
+    words = [word for word, value in locale.numbers.items() if value < 20]
     # most words of a text do not start like a number: check that first
     letters = "".join(sorted({word[0] for word in locale.numbers}))
-    return r"(?=[{0}])(?:(?:{1}[\s-])?(?:{2}|{3})|{1})".format(
+    return r"(?=[{}])(?:{}(?:[\s-]|\b))?(?:{})(?:{}|(?<=\w)\b)".format(
         letters,
         locale.number_hundreds,
         locale.number_compounds,
@@ -3508,7 +3512,7 @@ class Constants:
             self.locale.re_values["shortdays"] = re_join(swds)
             self.locale.re_values["dayoffsets"] = re_join(self.locale.dayOffsets)
             self.locale.re_values["numbers"] = _number_words_pattern(self.locale)
-            self._number_parts = _re_alternation(self.locale.numbers)
+            self._number_parts = ""
             self.locale.re_values["ordinals"] = re_join(self.locale.ordinals).replace(
                 r"\ ", r"\s"
             )
@@ -3991,6 +3995,8 @@ class Constants:
             self.locale.re_values["numbers"], words
         ):
             return None
+        if not self._number_parts:
+            self._number_parts = _re_alternation(numbers)
         value = 0
         # any kind of space may separate the words
         for part in re.findall(self._number_parts, " ".join(words.split())):

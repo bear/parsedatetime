@@ -178,9 +178,11 @@ for _word, _day in list(ordinals.items())[:9]:
     ordinals[f"twenty {_word}"] = ordinals[f"twenty-{_word}"] = 20 + _day
 ordinals["thirty first"] = ordinals["thirty-first"] = 31
 
-# A pattern for the compounds that are read by rule instead of being listed in
-# numbers. The value of a compound is the sum of the words it is made of, which
-# must all be in numbers. See fr_FR for an example.
+# A pattern for what may stand before a number word below 20, for the compounds
+# that are read by rule instead of being listed in numbers. The value of a
+# compound is the sum of the words it is made of, which must all be in numbers.
+# The pattern must also match the tens alone, and nothing at all. See fr_FR for
+# an example.
 number_compounds = ""
 
 # A pattern for the hundreds, which may stand before any number below 100. A

@@ -138,20 +138,15 @@ numbers = {
 }
 
 # "dix-sept", "vingt et un", "soixante et onze", "quatre-vingt-dix-neuf": words
-# from numbers, whose sum is the value. Hyphens and spaces are both used.
-_to_9 = r"deux|trois|quatre|cinq|six|sept|huit|neuf"
-_dix_sept = r"dix[\s-](?:sept|huit|neuf)"
-_tens = r"vingt|trente|quarante|cinquante|soixante"
+# from numbers, whose sum is the value. Hyphens and spaces are both used. This is
+# the part before the last word, or the tens alone.
 number_compounds = (
-    rf"(?:{_tens}|quatre[\s-]vingt)[\s-](?:{_to_9})"
-    rf"|(?:{_tens})[\s-]et[\s-]une?"
-    r"|soixante[\s-]et[\s-]onze"
-    r"|quatre[\s-]vingt[\s-](?:une?|onze)"
-    rf"|(?:(?:soixante|quatre[\s-]vingt)[\s-])?{_dix_sept}"
-    r"|(?:soixante|quatre[\s-]vingt)[\s-](?:dix|douze|treize|quatorze|quinze|seize)"
+    r"(?:(?:vingt|trente|quarante|cinquante|soixante|quatre[\s-]vingts?)"
+    r"(?:[\s-](?:et[\s-](?=une?|onze))?|\b))?"
+    r"(?:dix[\s-](?=sept|huit|neuf))?"
 )
 # "cent", "deux cents", and "deux cent" in "deux cent trente"
-number_hundreds = rf"(?:(?:{_to_9})[\s-])?cents?"
+number_hundreds = r"(?:(?:deux|trois|quatre|cinq|six|sept|huit|neuf)[\s-])?cents?"
 
 decimal_mark = ","
 

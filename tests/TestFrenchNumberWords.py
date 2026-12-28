@@ -73,6 +73,10 @@ def test_every_number_is_read_whole(cal):
         ("il y a trente-cinq minutes", datetime(2026, 12, 23, 9, 40)),
         ("trente minutes avant midi", datetime(2026, 12, 23, 11, 30)),
         ("dans deux heures et trente minutes", datetime(2026, 12, 23, 12, 45)),
+        ("deux cents minutes avant midi", datetime(2026, 12, 23, 8, 40)),
+        ("trois cents minutes après midi", datetime(2026, 12, 23, 17, 0)),
+        ("vingt trente minutes", datetime(2026, 12, 23, 10, 45)),
+        ("vingt et demain", datetime(2026, 12, 24, 9, 0)),
     ],
 )
 def test_phrases(cal, text, expected):
@@ -106,14 +110,23 @@ def test_hundreds(cal, words, value):
 
 
 @pytest.mark.parametrize(
+    ("words", "value"),
+    [("vingt-un", 21), ("quatre-vingt-et-un", 81), ("quatre-vingts-trois", 83)],
+)
+def test_misspelled(cal, words, value):
+    assert cal.ptc._numberValue(words) == value
+
+
+@pytest.mark.parametrize(
     "words",
     [
         "",
         "cent cent",
+        "cent ",
         "vingt cents",
-        "vingt-un",
+        "vingts",
+        "vingt trente",
         "vingt et deux",
-        "quatre-vingt-et-un",
         "dix-dix",
         "jour",
     ],
