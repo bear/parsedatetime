@@ -1653,7 +1653,7 @@ class Calendar:
 
             chunk1 = chunk1.strip()
             compoundTime = None
-            if modifier in ("ago", "before", "geleden", "atrás"):
+            if modifier in ("ago", "before", "earlier", "geleden", "atrás"):
                 compoundTime = self._evalCompoundDuration(chunk1, modifier, sourceTime)
             if compoundTime is not None:
                 chunk1 = ""
@@ -2968,11 +2968,12 @@ class Calendar:
             leftmost_match = [0, 0, None, 0, None]
 
             # Modifier like next\prev..
-            m = self.ptc._cre_modifier.search(inputString[startpos:])
+            # ("earlier" depends on the text before it, so don't cut that off)
+            m = self.ptc._cre_modifier.search(inputString, startpos)
             if m is not None:
-                if leftmost_match[1] == 0 or leftmost_match[0] > m.start() + startpos:
-                    leftmost_match[0] = m.start() + startpos
-                    leftmost_match[1] = m.end() + startpos
+                if leftmost_match[1] == 0 or leftmost_match[0] > m.start():
+                    leftmost_match[0] = m.start()
+                    leftmost_match[1] = m.end()
                     leftmost_match[2] = m.group()
                     leftmost_match[3] = 0
                     leftmost_match[4] = "modifier"
@@ -3740,21 +3741,37 @@ class Constants:
         # Portuguese "há" also means "there is", so it is only read as "ago"
         # before a duration.
         ago = ""
-        modifiers = self.locale.re_values["modifiers"]
         if "há" in self.locale.Modifiers:
             ago = r"há(?=\s+{number}\s*(?:{units})\b)|".format(
                 number=self.RE_NUMBER, **self.locale.re_values
             )
-            modifiers = "|".join(
-                re.escape(m) for m in self.locale.Modifiers if m != "há"
+
+        # "earlier" is only read as "ago" after a duration, not in "earlier
+        # today" or "the week earlier".
+        earlier = ""
+        if "earlier" in self.locale.Modifiers:
+            units = [u for names in self.locale.units.values() for u in names]
+            units.append("half")  # "an hour and a half earlier"
+            earlier = r"earlier(?:{after})|".format(
+                after="|".join(
+                    rf"(?<={before}{re.escape(unit)}\searlier)"
+                    for unit in units
+                    for before in (r"\d", r"\s")
+                )
             )
 
+        # These two are only modifiers next to a duration, as above.
+        modifiers = "|".join(
+            re.escape(m) for m in self.locale.Modifiers if m not in ("há", "earlier")
+        )
+
         self.RE_MODIFIER = r"""\b(?:
-                                   {lastdayof}{past}{ago}{modifiers}
+                                   {lastdayof}{past}{ago}{earlier}{modifiers}
                                )\b""".format(
             lastdayof=lastDayOf,
             past=past,
             ago=ago,
+            earlier=earlier,
             **dict(self.locale.re_values, modifiers=modifiers),
         )
 
