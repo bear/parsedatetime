@@ -10,10 +10,15 @@ All of the included locale classes shipped with pdt.
 
 import datetime
 
+# PyICU installs the module "icu"; "PyICU" is the name of the distribution and
+# of the module in old releases.
 try:
-    import pyicu  # type: ignore
+    import icu as pyicu  # type: ignore
 except ImportError:
-    pyicu = None
+    try:
+        import PyICU as pyicu  # type: ignore
+    except ImportError:
+        pyicu = None
 
 
 def icu_object(mapping):
@@ -58,6 +63,8 @@ def get_icu(locale):
 
     # grab spelled out format of all numbers from 0 to 100
     rbnf = pyicu.RuleBasedNumberFormat(pyicu.URBNFRuleSetTag.SPELLOUT, icu)
+    # a copy: result["numbers"] is base.numbers, shared by every locale
+    result["numbers"] = dict(result["numbers"])
     result["numbers"].update([(rbnf.format(i), i) for i in range(0, 100)])
 
     symbols = result["symbols"] = pyicu.DateFormatSymbols(icu)

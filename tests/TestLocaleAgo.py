@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-"ago" counts back in Dutch and Portuguese
+"ago" counts back in Dutch, French and Portuguese
 """
 
 from datetime import datetime
@@ -31,6 +31,15 @@ def calendar(locale):
         ("pt_BR", "há 3 dias", datetime(2026, 12, 22, 10)),
         ("pt_BR", "há 1 dia e 2 horas", datetime(2026, 12, 24, 8)),
         ("pt_BR", "há 3 dias atrás", datetime(2026, 12, 22, 10)),
+        ("fr_FR", "il y a 2 heures", datetime(2026, 12, 25, 8)),
+        ("fr_FR", "il y a une heure", datetime(2026, 12, 25, 9)),
+        ("fr_FR", "il y a 1,5 heures", datetime(2026, 12, 25, 8, 30)),
+        ("fr_FR", "il y a 1 jour et 2 heures", datetime(2026, 12, 24, 8)),
+        ("fr_FR", "il y a une semaine", datetime(2026, 12, 18, 9)),
+        ("fr_FR", "il y a deux jours", datetime(2026, 12, 23, 9)),
+        ("fr_FR", "il y a 2 jours", datetime(2026, 12, 23, 9)),
+        ("nl_NL", "laatste 5 uur", datetime(2026, 12, 25, 5)),
+        ("nl_NL", "vorige 3dagen", datetime(2026, 12, 22, 9)),
     ],
 )
 def test_ago(locale, text, expected):
@@ -56,3 +65,22 @@ def test_nlp_matches_the_whole_phrase(locale, text):
 @pytest.mark.parametrize("text", ["há reunião", "há uma festa"])
 def test_ha_without_a_duration_is_not_a_date(text):
     assert calendar("pt_BR").nlp(text, sourceTime=SOURCE) is None
+
+
+def test_nlp_counts_french_ago_back():
+    ((result, _, _, _, text),) = calendar("fr_FR").nlp(
+        "vu il y a 2 heures au bureau", sourceTime=SOURCE
+    )
+    assert (result, text) == (datetime(2026, 12, 25, 8), "il y a 2 heures")
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("dans 2 heures", datetime(2026, 12, 25, 12)),
+        ("il y a une réunion dans 2 heures", datetime(2026, 12, 25, 12)),
+    ],
+)
+def test_french_durations_ahead_stay_ahead(text, expected):
+    result, _ = calendar("fr_FR").parseDT(text, sourceTime=SOURCE)
+    assert result == expected

@@ -109,6 +109,8 @@ def test_no_implicit_zone_without_a_clock_and_utc_suffix(text):
         ("meet at 18:00 UTC tomorrow", 5),
         ("18:00 UTC on friday", 5),
         ("6pm GMT tomorrow", 5),
+        ("Times in UTC, meet at 18:00 UTC", 4),
+        ("tomorrow in room Z at 6pm GMT", 5),
     ],
 )
 def test_utc_clock_in_context(text, day):

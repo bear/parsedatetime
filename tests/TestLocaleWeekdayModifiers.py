@@ -60,6 +60,9 @@ def test_russian_modifier_before_weekday(text):
         ("fr_FR", "demain après-midi", datetime(2026, 12, 26, 13)),
         ("nl_NL", "eergisteren", datetime(2026, 12, 23, 9)),
         ("nl_NL", "eergisteren 15:00", datetime(2026, 12, 23, 15)),
+        # the day word wins over a weekday, as "gisteren" does
+        ("nl_NL", "gisteren maandag", datetime(2026, 12, 24, 9)),
+        ("nl_NL", "eergisteren maandag", datetime(2026, 12, 23, 9)),
         # behind a duration it is a modifier
         ("fr_FR", "2 jours après demain", datetime(2026, 12, 28, 9)),
         ("fr_FR", "3 heures après-midi", datetime(2026, 12, 25, 15)),

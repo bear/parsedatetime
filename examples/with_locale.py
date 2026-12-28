@@ -5,9 +5,9 @@
 """
 Examples of how to use parsedatetime with locale information provided.
 
-Locale information can come from either PyICU (if available) or from
-the more basic internal locale classes that are included in the
-`Constants` class.
+Locale information comes from the internal locale classes that are
+included with parsedatetime. For a locale that is not included, it can
+come from PyICU (if available).
 """
 
 import parsedatetime as pdt
@@ -20,9 +20,11 @@ p = pdt.Calendar(c)
 # print out the values from Constants to show how the locale information
 # is being used/stored internally
 
+uses_icu = getattr(c.locale, "icu", None) is not None
+
 values = (c.uses24,                 # 24hr clock?
           c.usesMeridian,           # AM/PM used?
-          c.usePyICU,               # was PyICU found/enabled?
+          uses_icu,                 # Did PyICU supply the locale?
           c.meridian,               # list of the am and pm values
           c.am,                     # list of the lowercase and stripped AM string
           c.pm,                     # list of the lowercase and stripped PM string
