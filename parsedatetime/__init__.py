@@ -1968,6 +1968,24 @@ class Calendar:
 
         return re.sub(pattern, asTime, s)
 
+    def _largeNumbers(self, s, replace):
+        """
+        Replace the quantities above ninety-nine that are written in words,
+        such as "one hundred twenty" in "one hundred twenty days".
+
+        @type  s:       string
+        @param s:       lower case text
+        @type  replace: function
+        @param replace: returns the replacement for a match
+
+        @rtype:  string
+        @return: the text with the quantities replaced
+        """
+        for word in self.ptc.largeNumberWords:
+            if word in s:
+                return self.ptc._cre_large_number.sub(replace, s)
+        return s
+
     def _halvesAsDecimals(self, s):
         """
         Write a duration such as "an hour and a half" as "1.5 hour".
@@ -2702,7 +2720,11 @@ class Calendar:
         with self.context() as ctx, self._parsing():
             s = _ctime_as_text(_w3dtf_as_text(datetimeString.lower().strip()))
             if not nested:
-                s = self._halvesAsDecimals(self._clockHoursAsTimes(s))
+                s = self._largeNumbers(
+                    self._clockHoursAsTimes(s),
+                    lambda m: str(self._convertUnitAsWords(m.group())),
+                )
+                s = self._halvesAsDecimals(s)
             debug and logging.debug(f"remainedString (before parsing): [{s}]")
 
             while s:
@@ -2955,6 +2977,11 @@ class Calendar:
         if "'" in inputString or '"' in inputString:
             inputString = re.sub(r'(\w)(\'|")(\s|$)', r"\1 \3", inputString)
             inputString = re.sub(r'(\s|^)(\'|")(\w)', r"\1 \3", inputString)
+        # any number of the same length does here, parse() below reads the
+        # original text
+        inputString = self._largeNumbers(
+            inputString, lambda m: "1".ljust(len(m.group()))
+        )
 
         startpos = 0  # the start position in the inputString during the loop
         hasMonth = True  # false once no month name is left in the text
@@ -3272,7 +3299,7 @@ class Calendar:
                 return None
             else:
                 combined = orig_inputstring[matches[0][0] : matches[0][1]]
-                parsed_datetime, flags = self.parse(matches[0][2], sourceTime, version)
+                parsed_datetime, flags = self.parse(combined, sourceTime, version)
                 proximity_matches.append(
                     (
                         datetime.datetime(*parsed_datetime[:6]),
@@ -3496,6 +3523,23 @@ class Constants:
             # shared prefixes are merged and the longer word is tried first,
             # so "twenty five" is not read as "twenty"
             self.locale.re_values["numbers"] = _re_alternation(self.locale.numbers)
+            # "two hundred and five", "three thousand", with the words that
+            # _convertUnitAsWords() knows; "half a hundred" is not one of them
+            words = [
+                word
+                for word in self.locale.numbers
+                if all(part in self.locale.small for part in re.split(r"[\s-]", word))
+            ]
+            joiners = re_join(word for word in self.locale.ignore if word.isalpha())
+            self.locale.re_values["large_number"] = (
+                r"\b(?<!half\ )(?:{0})(?:\s+(?:hundred|{1})\b"
+                r"(?:,?\s+(?:(?:{2})\s+)?(?:{0})\b)?){{1,12}}"
+            ).format(
+                _re_alternation(words) if words else "",
+                re_join(self.locale.magnitude),
+                joiners,
+            )
+            self.largeNumberWords = ("hundred", *self.locale.magnitude) if words else ()
             self.locale.re_values["ordinals"] = re_join(self.locale.ordinals).replace(
                 r"\ ", r"\s"
             )
@@ -3712,6 +3756,12 @@ class Constants:
             + qty_end
         ).format(**self.locale.re_values)
 
+        # Not part of the patterns above: only text that has one of
+        # largeNumberWords is searched for it, see Calendar._largeNumbers()
+        self.RE_LARGE_NUMBER = r"{large_number}(?=\s+(?:{units}|{qunits})\b)".format(
+            **self.locale.re_values
+        )
+
         self.RE_QTY_JOINED = (
             r"""\b(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b""".format(
                 **self.locale.re_values
@@ -3924,6 +3974,7 @@ class Constants:
         self._cre_source = {
             "CRE_SPECIAL": self.RE_SPECIAL,
             "CRE_NUMBER": self.RE_NUMBER,
+            "CRE_LARGE_NUMBER": self.RE_LARGE_NUMBER,
             "CRE_UNITS": self.RE_UNITS,
             "CRE_UNITS_ONLY": self.RE_UNITS_ONLY,
             "CRE_HALFDURATION": self.RE_HALFDURATION,
