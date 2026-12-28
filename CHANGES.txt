@@ -96,6 +96,21 @@
     German modifiers are read in their inflected forms, such as "nächste
     Woche", "letzten Freitag", "diese Woche", "dieses Jahr" and "die
     nächsten Tage" (#511, thanks to @naslouby-salahe).
+    PyICU is used again: 2.7 and 2.8 imported the module as "pyicu", which does
+    not exist (it is "icu"), so ICU was never used, even when PyICU was
+    installed. The number words ICU adds for a locale are no longer added to
+    the other locales (#515, #516, #517).
+    BEHAVIOR CHANGE: a locale that parsedatetime includes (de_DE, en_AU,
+    en_GB, en_US, es, fr_FR, nl_NL, pt_BR, ru_RU) always uses its own data,
+    with or without PyICU, and Constants() with no locale is the included
+    en_US. Before, ICU replaced the words of an included locale with English
+    ones, so "demain" and "morgen" were not read in fr_FR and de_DE when
+    PyICU was installed (2.6.1 did too). PyICU is used for a locale that is
+    not included, such as it_IT, whose month and weekday names and date
+    formats it supplies. Where 2.7 and 2.8 gave a warning and en_US, a
+    locale PyICU knows is used. Constants.usePyICU still records what was
+    asked for, not whether ICU supplied the locale (#515, #520, #521, thanks
+    to @naslouby-salahe).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
