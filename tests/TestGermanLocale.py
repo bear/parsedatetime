@@ -54,6 +54,27 @@ class test(unittest.TestCase):
                 result, _ = self.cal.parseDT(phrase, start)
                 self.assertEqual(result, expected)
 
+    def testVorBeforeDateOrTime(self):
+        # a Wednesday
+        start = datetime.datetime(2026, 12, 23, 10, 15)
+        for phrase, expected in [
+            ("2 Tage vor Samstag", datetime.datetime(2026, 12, 24, 9)),
+            ("2 Tage vor nächsten Freitag", datetime.datetime(2026, 12, 30, 9)),
+            ("2 Tage vor morgen", datetime.datetime(2026, 12, 22, 9)),
+            ("2 Tage vor dem 5. Mai", datetime.datetime(2027, 5, 3, 10, 15)),
+            ("1 Woche vor Mai", datetime.datetime(2027, 4, 24, 10, 15)),
+            ("30 Minuten vor 17:00", datetime.datetime(2026, 12, 23, 16, 30)),
+            ("1 Tag und 2 Stunden vor Samstag", datetime.datetime(2026, 12, 25, 7)),
+            # no duration before it, or no date or time after it
+            ("vor Samstag", datetime.datetime(2026, 12, 26, 10, 15)),
+            ("10 Minuten vor Ort", datetime.datetime(2026, 12, 23, 10, 25)),
+            ("2 Stunden vor Ort am Samstag", datetime.datetime(2026, 12, 26, 12, 15)),
+            ("Samstag vor 2 Wochen", datetime.datetime(2026, 12, 9, 10, 15)),
+        ]:
+            with self.subTest(phrase=phrase):
+                result, _ = self.cal.parseDT(phrase, start)
+                self.assertEqual(result, expected)
+
     def testHourAfterUm(self):
         start = datetime.datetime(2026, 12, 23, 10, 15)
         for phrase, expected in [

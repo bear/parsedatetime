@@ -1205,6 +1205,7 @@ class Calendar:
 
         # Conjunctions joining quantities before the locale's word for "ago".
         joiners = self.ptc.locale.ignore + {
+            "vor": ("und",),
             "geleden": ("en",),
             "atrás": ("e",),
             "назад": ("и",),
@@ -1319,6 +1320,28 @@ class Calendar:
                 text = text[len(joiner) :].lstrip()
         return durations, text
 
+    def _isBefore(self, modifier, chunk1, chunk2):
+        """
+        Test if German "vor" means "before", as in "2 Tage vor Freitag", and not
+        "ago", as in "vor 2 Tagen": it is between a duration and a date or time.
+        """
+        if modifier != "vor" or self.ptc._cre_units.match(chunk2.lstrip()):
+            return False
+        end = len(chunk1.rstrip())
+        if all(m.end() != end for m in self.ptc._cre_units.finditer(chunk1)):
+            return False
+        text = re.sub(r"^\s*(?:de[mnr]\s+)?", "", chunk2)
+        return self._startsWithDate(text) or any(
+            pattern.match(text)
+            for pattern in (
+                self.ptc._cre_modifier,
+                self.ptc._cre_day,
+                self.ptc._cre_weekday,
+                self.ptc._cre_time,
+                self.ptc._cre_timehms,
+            )
+        )
+
     def _startsWithDate(self, text):
         """
         Test if C{text} starts with a date such as "May 1, 2026" or "5/1/2026".
@@ -1360,7 +1383,7 @@ class Calendar:
 
         # German "vor 4 Stunden" and Portuguese "há 4 horas" count back from
         # the source clock time.
-        if modifier in ("vor", "há"):
+        if modifier in ("vor", "há") and not self._isBefore(modifier, chunk1, chunk2):
             joiner = "und " if modifier == "vor" else "e "
             durations, chunk2 = self._leadingDurations(chunk2, joiner)
             for quantity, units in durations:
@@ -1779,7 +1802,7 @@ class Calendar:
                     if u in self.ptc.MonthOffsets:
                         # "before", "after", "from" and "prior" are relative to
                         # the date already set, so they must not move the year.
-                        if modifier not in ("before", "after", "from", "prior"):
+                        if modifier not in ("before", "after", "from", "prior", "vor"):
                             yr, mth, dy, hr, mn, sec, wd, yd, isdst = t
                             start = datetime.datetime(yr, mth, dy, hr, mn, sec)
                             t = self.inc(start, year=offset).timetuple()
@@ -1800,7 +1823,7 @@ class Calendar:
 
             chunk1 = chunk1.strip()
             compoundTime = None
-            if modifier in ("ago", "before", "geleden", "atrás", "назад"):
+            if modifier in ("ago", "before", "vor", "geleden", "atrás", "назад"):
                 compoundTime = self._evalCompoundDuration(chunk1, modifier, sourceTime)
             if compoundTime is not None:
                 chunk1 = ""
