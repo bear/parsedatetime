@@ -95,3 +95,28 @@ def test_nlp_counts_french_ago_back():
 def test_french_durations_ahead_stay_ahead(text, expected):
     result, _ = calendar("fr_FR").parseDT(text, sourceTime=SOURCE)
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    "locale, text",
+    [
+        ("de_DE", "vor 1 Stunde und 30 Minuten"),
+        ("pt_BR", "há 1 hora e 30 minutos"),
+    ],
+)
+def test_nlp_counts_the_whole_duration_back(locale, text):
+    ((result, _, start, end, matched),) = calendar(locale).nlp(text, sourceTime=SOURCE)
+    assert result == datetime(2026, 12, 25, 8, 30)
+    assert (start, end, matched) == (0, len(text), text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "vor 1 Stunde und 2 Stunden",
+        "vor 1 Stunde oder 30 Minuten",
+        "1 Stunde und 30 Minuten",
+    ],
+)
+def test_nlp_keeps_separate_durations(text):
+    assert len(calendar("de_DE").nlp(text, sourceTime=SOURCE)) == 2
