@@ -1059,7 +1059,7 @@ class Calendar:
 
             # In "25 - 31 December", both days use the month on the right.
             if rangeFlag == 8:
-                startStr = f"{endDate.group('mthname')} {startStr}"
+                startStr = f"{endDate.group('mthname')} {startStr.rstrip('.')}"
 
             # Resolve a missing year before parse() validates either day.
             startDate = self.ptc._cre_date3.search(startStr)
@@ -4123,7 +4123,14 @@ class Constants:
             **self.locale.re_values
         )
         rangeYear = r"(?:,\s*|\s+)\d{4}\b"
-        rangeDayFirst = rf"{rangeDay}\s+{rangeMonth}"
+        if self.locale.re_values["yearprefix"]:
+            # "5 de enero de 2027"
+            rangeYear = r"(?:,\s*|\s+(?:del?\s+)?)\d{4}\b"
+        # "5th of January", Spanish "5 de enero" and German "5. Januar"
+        rangeDayFirst = (
+            rf"{rangeDay}(?:\.|\s+(?:{self.locale.re_values['dayofmonth']})\b)?"
+            rf"\s+{rangeMonth}"
+        )
         self.RE_RDATE3 = (
             rf"(?:{rangeDayFirst}|{rangeMonth}(?:\s+{rangeDay})?)"
             rf"(?:{rangeYear})?"
@@ -4147,7 +4154,7 @@ class Constants:
         ).format(self.RE_RDATE3, rangeYear, rangeMonth, **self.locale.re_values)
 
         # "25 - 31 December"; the only named month belongs to both days.
-        self.DATERNG4 = r"{0}\s*{rangeseparator}\s*{1}(?:{2})?".format(
+        self.DATERNG4 = r"{0}\.?\s*{rangeseparator}\s*{1}(?:{2})?".format(
             rangeDay, rangeDayFirst, rangeYear, **self.locale.re_values
         )
 
