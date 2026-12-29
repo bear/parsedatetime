@@ -1474,11 +1474,7 @@ class Calendar:
             ctx.updateAccuracy(ctx.ACU_MONTH)
 
         elif unit in self.ptc.units["weeks"]:
-            if offset == 0:
-                start = datetime.datetime(yr, mth, dy, 17, 0, 0)
-                target = start + datetime.timedelta(days=(4 - wd))
-                sourceTime = target.timetuple()
-            elif offset == 2:
+            if offset == 2:
                 start = datetime.datetime(
                     yr, mth, dy, startHour, startMinute, startSecond
                 )
@@ -1492,7 +1488,16 @@ class Calendar:
                 # "Monday next week": the named day within the target week,
                 # which starts on Monday
                 m = self.ptc._cre_weekday.search(chunk1)
-                if m is not None:
+                if offset == 0 and modifier not in (
+                    "this",
+                    "diese",
+                    "dieser",
+                    "cette",
+                    "deze",
+                ):
+                    # "end of week" is always the Friday
+                    m = None
+                elif m is not None:
                     chunk1 = (chunk1[: m.start()] + chunk1[m.end() :]).strip()
                 else:
                     # "next week on Monday": only directly after the unit
@@ -1503,6 +1508,9 @@ class Calendar:
                 if m is not None:
                     wkdy = self.ptc.WeekdayOffsets[m.group()]
                     target += datetime.timedelta(days=wkdy - wd)
+                elif offset == 0:
+                    start = datetime.datetime(yr, mth, dy, 17, 0, 0)
+                    target = start + datetime.timedelta(days=(4 - wd))
                 sourceTime = target.timetuple()
             ctx.updateAccuracy(ctx.ACU_WEEK)
 
