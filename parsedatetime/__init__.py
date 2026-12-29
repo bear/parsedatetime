@@ -2130,6 +2130,20 @@ class Calendar:
 
         return re.sub(pattern, asTime, s)
 
+    def _shortYearsAfterComma(self, s):
+        """
+        Write the year of "Dec 25 '27" and "December '27" as in "Dec 25, 27",
+        or it is read as the day. The length of the text stays the same.
+        """
+        return re.sub(
+            rf"""(\b(?:{self.ptc.RE_MONTHNAME})
+                  (?:\s{{1,2}}\d\d?(?:{self.ptc.locale.re_values["daysuffix"]})?)?)
+                 (\s{{1,2}})'(\d\d)(?![\w'"]|[:.]\d)""",
+            r"\1,\2\3",
+            s,
+            flags=re.IGNORECASE | re.VERBOSE,
+        )
+
     def _halvesAsDecimals(self, s):
         """
         Write a duration such as "an hour and a half" as "1.5 hour".
@@ -2830,6 +2844,7 @@ class Calendar:
                 r"(\w)(?<!\b[apAP]\.[mM])\.(\s)", r"\1\2", datetimeString
             )
         if "'" in datetimeString or '"' in datetimeString:
+            datetimeString = self._shortYearsAfterComma(datetimeString)
             datetimeString = re.sub(r'(\w)[\'"](\s|$)', r"\1 \2", datetimeString)
             datetimeString = re.sub(r'(\s|^)[\'"](\w)', r"\1 \2", datetimeString)
 
@@ -3166,6 +3181,7 @@ class Calendar:
         # "İ".lower() is two characters long, which moves everything after it
         inputString = inputString.replace("İ", "I").lower()
         if "'" in inputString or '"' in inputString:
+            inputString = self._shortYearsAfterComma(inputString)
             inputString = re.sub(r'(\w)(\'|")(\s|$)', r"\1 \3", inputString)
             inputString = re.sub(r'(\s|^)(\'|")(\w)', r"\1 \3", inputString)
 
