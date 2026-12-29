@@ -219,3 +219,49 @@ def test_a_range_after_a_named_month_keeps_both_positions():
         (datetime(2017, 5, 23, 14), 3, 7, 29, "on 23rd May 2017 14:00"),
         (datetime(2017, 5, 23, 16), 2, 30, 35, "16:00"),
     )
+
+
+@pytest.mark.parametrize(
+    "text, locale, expected",
+    [
+        ("1 hour and 30 minutes ago", "en_US", datetime(2026, 12, 23, 8, 50, 30)),
+        ("1 hour, 30 minutes ago", "en_US", datetime(2026, 12, 23, 8, 50, 30)),
+        ("1h and 5m ago", "en_US", datetime(2026, 12, 23, 9, 15, 30)),
+        ("1 year and 2 months ago", "en_US", datetime(2025, 10, 23, 10, 20, 30)),
+        (
+            "2 Days, 3 hours and 5 minutes ago",
+            "en_US",
+            datetime(2026, 12, 21, 7, 15, 30),
+        ),
+        (
+            "2 days, 3 hours 5 minutes ago",
+            "en_US",
+            datetime(2026, 12, 21, 7, 15, 30),
+        ),
+        ("2 uur en 30 minuten geleden", "nl_NL", datetime(2026, 12, 23, 7, 50, 30)),
+        ("2 horas e 30 minutos atrás", "pt_BR", datetime(2026, 12, 23, 7, 50, 30)),
+        ("2 часа и 30 минут назад", "ru_RU", datetime(2026, 12, 23, 7, 50, 30)),
+    ],
+)
+def test_a_duration_before_ago_is_one_match(text, locale, expected):
+    assert nlp("? " + text + ", ok?", locale) == [(expected, text)]
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("1 hour, 2 hours ago", ["1 hour", "2 hours ago"]),
+        ("30 minutes and 1 hour ago", ["30 minutes", "1 hour ago"]),
+        ("1 hour or 30 minutes ago", ["1 hour", "30 minutes ago"]),
+        ("in 1 hour and 30 minutes ago", ["in 1 hour", "30 minutes ago"]),
+        ("-2 hours and 30 minutes ago", ["-2 hours", "30 minutes ago"]),
+        ("2 hours. 30 minutes ago", ["2 hours", "30 minutes ago"]),
+        ("5 days, 2 hours, 1 hour ago", ["5 days", "2 hours", "1 hour ago"]),
+        (
+            "1 hour and" + " and" * 400 + " 30 minutes ago",
+            ["1 hour", "30 minutes ago"],
+        ),
+    ],
+)
+def test_separate_durations_before_ago_stay_apart(text, expected):
+    assert [matched for _, matched in nlp(text)] == expected
