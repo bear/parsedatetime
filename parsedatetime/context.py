@@ -194,4 +194,6 @@ class pdtContext:
         return "pdtContext(%s)" % accuracy_repr
 
     def __eq__(self, ctx):
+        if not isinstance(ctx, pdtContext):
+            return NotImplemented
         return self.accuracy == ctx.accuracy
