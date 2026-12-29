@@ -2193,10 +2193,10 @@ class Calendar:
 
     def _halvesAsDecimals(self, s):
         """
-        Write a duration such as "an hour and a half" as "1.5 hour".
+        Write a duration such as "an hour and a half" as "1.5 hour", and "two
+        and a half hours" as "2.5 hours".
         """
-        # CRE_HALFDURATION ends with the "and a half" text, so look for that
-        # first
+        # CRE_HALFDURATION needs the "and a half" text, so look for that first
         if not self.ptc.RE_ANDAHALF or not self.ptc._cre_andahalf.search(s):
             return s
 
@@ -3997,17 +3997,28 @@ class Constants:
         # "an hour and a half". Not in "1 day and a half hour", where the half
         # belongs to the unit after it.
         self.RE_ANDAHALF = ""
+        # "two and a half hours". The unit must be plural: "a half hour" is a
+        # duration of its own, as in "Jan 5 and a half hour later".
+        numberHalf = ""
+        durationEnd = ""
         if self.locale.re_values.get("andahalf"):
             self.RE_ANDAHALF = (
                 r"\s+{andahalf}(?![\w-])(?!\s+(?:an?\s+)?(?:{units})\b)".format(
                     **self.locale.re_values
                 )
             )
+            numberHalf = r"(?P<half>\s+{andahalf}(?=\s+(?:{units})\b(?<=s)))?".format(
+                **self.locale.re_values
+            )
+            # only one half: after the number, or else after the unit
+            durationEnd = rf"(?(half)|{self.RE_ANDAHALF})"
         self.RE_HALFDURATION = (
             r"""(?<![\w.,:])
-                (?P<qty>\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)
-                (?P<units>\s*(?:{units}))\b""".format(**self.locale.re_values)
-            + self.RE_ANDAHALF
+                (?P<qty>\d*{decimal_mark}\d+|\d+|(?:{numbers})\b){numberhalf}
+                (?P<units>\s*(?:{units}))\b""".format(
+                numberhalf=numberHalf, **self.locale.re_values
+            )
+            + durationEnd
         )
 
         self.RE_UNITS = (
@@ -4015,7 +4026,7 @@ class Constants:
             + r"""(?P<qty>
                                 -?
                                 (?:
-                                    (?:\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)\s*
+                                    (?:\d*{decimal_mark}\d+|\d+|(?:{numbers})\b){numberhalf}\s*
                                     # no number: "the day after tomorrow"
                                     |(?=(?:second|minute|hour|day|week|month|year)
                                         \s+(?:before|after)
@@ -4027,7 +4038,7 @@ class Constants:
                                 (?:{half})?
                             )"""
             + qty_end
-        ).format(half=self.RE_ANDAHALF, **self.locale.re_values)
+        ).format(half=self.RE_ANDAHALF, numberhalf=numberHalf, **self.locale.re_values)
 
         # One \s after a number word, not \s+, because the \s* that follows takes
         # the rest of the run: with both, a long run of spaces could be split
@@ -4064,8 +4075,10 @@ class Constants:
         # or "an hour past due" it must not become a modifier in parse or nlp.
         past = ""
         if "last" in self.locale.Modifiers:
-            past = r"past(?=\s+(?:{number}\s*)?(?:{units})\b)|".format(
-                number=self.RE_NUMBER, **self.locale.re_values
+            past = r"past(?=\s+(?:{number}{numberhalf}\s*)?(?:{units})\b)|".format(
+                number=self.RE_NUMBER,
+                numberhalf=numberHalf,
+                **self.locale.re_values,
             )
 
         # Portuguese "há" also means "there is", so it is only read as "ago"
