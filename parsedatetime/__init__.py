@@ -4057,10 +4057,8 @@ class Constants:
             + qty_end
         ).format(**self.locale.re_values)
 
-        self.RE_QTY_JOINED = (
-            r"""\b(?:(?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d+(?:{decimal_mark}\d+|))(?:{units}|{qunits}))+\b""".format(
-                **self.locale.re_values
-            )
+        self.RE_QTY_JOINED = r"""\b(?:(?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d+(?:{decimal_mark}\d+|))(?:{units}|{qunits}))+\b""".format(
+            **self.locale.re_values
         )
 
         # "last day of next month" is the end of that month. It is only read
