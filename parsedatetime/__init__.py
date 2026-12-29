@@ -763,6 +763,14 @@ class Calendar:
         elif yr < 100:
             yr += 1900
 
+        # A yearless February 29 only exists in leap years, which can
+        # be up to eight years apart (2096 -> 2104), so keep rolling
+        # forward until the date exists. An explicit year is left
+        # alone so that an invalid one is still rejected below.
+        if v3 == -1 and mth == 2 and dy == 29:
+            while dy > self.ptc.daysInMonth(mth, yr) and yr < 9992:
+                yr += 1
+
         daysInCurrentMonth = self.ptc.daysInMonth(mth, yr)
         debug and logging.debug(f"parseDate: {yr} {mth} {dy} {daysInCurrentMonth}")
 
@@ -834,6 +842,14 @@ class Calendar:
             # if that day and month have already passed in this year,
             # then increment the year by 1
             yr += self.ptc.YearParseStyle
+
+        if m.group("year") is None and mth == 2 and dy == 29:
+            # A yearless February 29 only exists in leap years, which
+            # can be up to eight years apart (2096 -> 2104), so keep
+            # rolling forward until the date exists. An explicit
+            # year is left alone so an invalid one is still rejected.
+            while dy > self.ptc.daysInMonth(mth, yr) and yr < 9992:
+                yr += 1
 
         with self.context() as ctx:
             date = None
