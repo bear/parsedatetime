@@ -40,6 +40,13 @@ class test(unittest.TestCase):
         self.assertEqual(self.cal.parse("14/32/2015", self.start)[1], pdtContext(0))
         self.assertEqual(self.cal.parse("25:23", self.start)[1], pdtContext())
 
+    def testEqualityWithOtherTypes(self):
+        ctx = pdtContext(pdtContext.ACU_DAY)
+        self.assertEqual(ctx, pdtContext(pdtContext.ACU_DAY))
+        self.assertNotEqual(ctx, None)
+        self.assertNotEqual(ctx, pdtContext.ACU_DAY)
+        self.assertFalse(ctx == "day")
+
     def testSources(self):
         self.assertEqual(
             self.cal.parse("afternoon 5pm", self.start)[1],
