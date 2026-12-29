@@ -4224,11 +4224,19 @@ class Constants:
         )
 
         # "march 1rd -13th", but not "25-dec-27", which evalRanges() reads as
-        # "25 - dec - 27", and not the "dec-20" of "dec-2027"
+        # "25 - dec - 27", and not the "dec-20" of "dec-2027". The number in
+        # "dec 28 - 17:00", "28 dec - 5pm" or "28 dec - 17h" is not a day.
         self.DATERNG3 = (
             r"(?!(?<=\d\s-\s){2}\s-\s){0}\s*{rangeseparator}\s*(\d\d?)(?!\d)"
+            r"(?!{timeseparator}\d|\s*(?:{meridian}|{hours})\b)"
             r"(?:\s*(rd|st|nd|th))?(?:{1})?"
-        ).format(self.RE_RDATE3, rangeYear, rangeMonth, **self.locale.re_values)
+        ).format(
+            self.RE_RDATE3,
+            rangeYear,
+            rangeMonth,
+            hours=_re_alternation(self.locale.units["hours"]),
+            **dict(self.locale.re_values, meridian=meridian),
+        )
 
         # "25 - 31 December"; the only named month belongs to both days.
         self.DATERNG4 = r"{0}\.?\s*{rangeseparator}\s*{1}(?:{2})?".format(
