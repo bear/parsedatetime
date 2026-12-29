@@ -2734,7 +2734,7 @@ class Calendar:
     def _utcClockText(self, text):
         """Remove the zone after a clock, keeping any following date words."""
         suffixes = re.finditer(
-            r"(?:\s(?:utc|gmt)|(?<=[\d\s])z)(?=$|[\s,.;])", text, re.IGNORECASE
+            r"(?:\s(?:utc|gmt)|(?<=[\d\s])z)(?=$|[\s,.;!?)\]])", text, re.IGNORECASE
         )
         start = 0
         for suffix in suffixes:
