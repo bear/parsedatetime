@@ -173,6 +173,57 @@
     day of next month" (nlp() joins the time and the date), where the time
     was dropped and the result was 09:00 (#556, #557, thanks to
     @Kernel-Hunter).
+    Date ranges keep a year written after the second day: "jan 5, 2028 - 8"
+    ends on 8 January 2028, where it ended in 2027 (#552, thanks to
+    @leo2783).
+    Spanish reads "ayer", "hoy", "mañana", "anteayer" and "pasado mañana",
+    also with extra spaces, where it gave the source time. "esta mañana",
+    "la mañana" and "de mañana" are the morning (06:00), "mañana por la
+    mañana" is tomorrow morning, and "mañana a las 5pm" keeps the time.
+    BEHAVIOR CHANGE: Spanish "5pm" is 17:00 and "5:30 pm" is 17:30, where the
+    "pm" was ignored (10:00 and 05:30). "mañana por la noche", "mañana al
+    mediodía" and "ayer por la tarde" still give the day with no time of
+    day (#524, #555, thanks to @hunkyukang).
+    Portuguese (pt_BR) reads number words up to 999 by rule, in both genders:
+    "em três dias", "há vinte e cinco minutos", "cento e vinte minutos" and
+    "duzentos e cinco minutos atrás". "dez" is the number, not the month,
+    when a unit follows ("em dez dias" is in ten days, where it was 1
+    December); "10 dez" and "5 de dez de 2027" are still December.
+    BEHAVIOR CHANGE: English number words are no longer read in pt_BR, as in
+    fr_FR: "five dias" is not read, and "a semana" is no longer one week.
+    Not solved: "Informe uma hora válida" finds "uma hora" (the article), and
+    "às três horas" is three hours from now (#526, #559, thanks to
+    @BylerTeard).
+    en_GB reports uses24 as True, as ICU does. Nothing in the parser reads
+    the flag, so no text parses differently. The other differences with ICU
+    for en_AU and en_GB are waived with a reason (#529, #539, thanks to
+    @shreyanshverma7).
+    "feb 29", "29 feb" and "02/29" without a year are the next 29 February
+    that exists (2028 from 2026), where they gave the source time. "feb 29
+    2025" is still rejected (#560, thanks to @baimocn).
+    A range such as "5:15:30 - 5:15:10pm" starts at 05:15:30 on the same day,
+    where the seconds were ignored when choosing the start meridian and the
+    start was 17:15:30 with the end on the next day (#561, thanks to
+    @guobingke).
+    BEHAVIOR CHANGE: "Monday this week", "Thursday this week" and "this week
+    on Monday" are those days at 09:00, where they were Friday at 17:00, in
+    English, German, French and Dutch. "Friday this week" is 09:00 where it
+    was 17:00, as "this Friday" is. "this week" and "end of week" alone are
+    still Friday at 17:00 (#562, thanks to @loocnguyn).
+    evalRanges() reads "28th of December - 3rd of January" (28 December to 3
+    January, where it was 1 to 3 December of the next year), "5th - 8th of
+    January", German "5. Januar - 8. Januar", Portuguese "5 de janeiro - 8 de
+    janeiro" and Spanish "5 de enero de 2027 - 8 de enero de 2027" as ranges
+    of those days (#563, thanks to @loocnguyn).
+    German "2 Tage vor Samstag" is two days before Saturday, "2 Tage vor
+    morgen" is two days before tomorrow, and "30 Minuten vor 17:00" is
+    16:30. "vor 2 Tagen", "vor Samstag" and "10 Minuten vor Ort" are
+    unchanged (#564, thanks to @loocnguyn).
+    "Dec 25 '27" and "December '27" are read as the year 2027, where the 27
+    was taken as the day (27 December). "Dec 25, '27" was already right
+    (#565, thanks to @loocnguyn).
+    Comparing a pdtContext with None, a number or a string gives False, where
+    it raised AttributeError (#566, thanks to @Jelly-RayTian).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
