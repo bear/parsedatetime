@@ -860,8 +860,8 @@ class Calendar:
         start = self.ptc._cre_timehms2.search(startStr.strip() + self.ptc.meridian[idx])
 
         startTime, endTime = (
-            (int(m.group("hours")) % 12, int(m.group("minutes") or 0))
-            for m in (start, end)
+            (hour % 12, minute, second)
+            for hour, minute, second in map(_extract_time, (start, end))
         )
         if startTime > endTime:
             idx = 1 - idx
