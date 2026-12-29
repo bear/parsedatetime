@@ -167,7 +167,7 @@ re_values = {
     "specials": r"à|a|le|la|du|de",
     "timeseparator": r"(?:\:|h|\s*heures?\s*)",
     "rangeseparator": r"-",
-    "daysuffix": r"ième|ieme|ème|eme|ère|ere|nde",
+    "daysuffix": r"ième|ieme|ème|eme|ère|ere|er|e|nde",
     "meridian": r"",
     "qunits": r"h|m|s|j|sem",
     "now": [

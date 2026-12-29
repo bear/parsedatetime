@@ -135,7 +135,7 @@ re_values.update(
         "specials": "om",
         "timeseparator": ":",
         "rangeseparator": "-",
-        "daysuffix": " |de",
+        "daysuffix": " |de|ste|e",
         "qunits": "h|m|s|d|w|m|j",
         "now": ["nu"],
     }

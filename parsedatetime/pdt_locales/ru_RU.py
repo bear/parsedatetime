@@ -93,7 +93,7 @@ re_values.update(
         "specials": "om",
         "timeseparator": ":",
         "rangeseparator": "-",
-        "daysuffix": "ого|ой|ий|тье",
+        "daysuffix": "-?го|-?ое|-?е|ого|ой|ий|тье",
         "qunits": "д|мес|г|ч|н|м|с",
         "now": ["сейчас"],
     }
