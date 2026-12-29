@@ -6,7 +6,7 @@ from .base import *  # noqa
 # don't use an unicode string
 localeID = "es"
 dateSep = ["/"]
-usesMeridian = False
+usesMeridian = True
 uses24 = True
 decimal_mark = ","
 
@@ -72,6 +72,20 @@ timeFormats = {
 
 dp_order = ["d", "m", "y"]
 
+# Only unqualified "mañana" is tomorrow.
+morning = r"\b(?:(?:(?:por|de)\s+)?la|esta|por|de)\s+mañana\b"
+clockHour = r"\ba\s+las\s+(?P<hour>[01]?\d|2[0-3])\b(?!:\d|\s*[ap]\.?m\b)"
+clockHourFormat = "%s:00"
+
+dayOffsets = {
+    **dayOffsets,
+    "anteayer": -2,
+    "ayer": -1,
+    "hoy": 0,
+    "mañana": 1,
+    "pasado mañana": 2,
+}
+
 # "ago" is short for "agosto" here, not the English modifier
 Modifiers = {k: v for k, v in Modifiers.items() if k != "ago"}
 
@@ -79,6 +93,10 @@ Modifiers = {k: v for k, v in Modifiers.items() if k != "ago"}
 re_values = re_values.copy()
 re_values.update(
     {
+        "morning": morning,
+        "nlptime": f"{morning}|{clockHour}",
+        "timeconnector": ["a", "las"],
+        "meridian": r"am|pm|a\.m\.|p\.m\.",
         "dayofmonth": "of|de",
         "yearprefix": r"(?(mthname)(?:(?:de|del)\s+(?=\d{4}\b))?)",
     }
