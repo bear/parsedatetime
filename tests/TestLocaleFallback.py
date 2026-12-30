@@ -28,6 +28,13 @@ class test(unittest.TestCase):
 
         self.assertEqual(ptc.localeID, "en_AU")
 
+    def testFallbackSequenceIsCopiedBeforeAddingEnglish(self):
+        for locales in (["en_AU"], ("en_AU",)):
+            with self.subTest(locales=locales):
+                ptc = pdt.Constants(usePyICU=False, fallbackLocales=locales)
+                self.assertEqual(ptc.fallbackLocales, ["en_AU", "en_US"])
+                self.assertEqual(list(locales), ["en_AU"])
+
     def testNoWarningForAvailableOrDefaultLocale(self):
         with warnings.catch_warnings():
             warnings.simplefilter("error")
