@@ -20,7 +20,7 @@ elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn zwanz
 TENS = "dreißig vierzig fünfzig sechzig siebzig achtzig neunzig".split()
 WORDS = [
     *enumerate(UP_TO_TWENTY),
-    *zip(range(30, 100, 10), TENS),
+    *zip(range(30, 100, 10), TENS, strict=True),
     (30, "dreissig"),
     *((1, word) for word in ("ein", "einen", "einem", "einer", "eins")),
 ]
