@@ -3296,7 +3296,7 @@ class Calendar:
 
                         if (
                             m.start("qty") > 0
-                            and inputString[m.start("qty") - 1] == "-"
+                            and inputString[startpos + m.start("qty") - 1] == "-"
                         ):
                             leftmost_match[0] = leftmost_match[0] - 1
                             leftmost_match[2] = "-" + leftmost_match[2]
@@ -3320,7 +3320,7 @@ class Calendar:
 
                         if (
                             m.start("qty") > 0
-                            and inputString[m.start("qty") - 1] == "-"
+                            and inputString[startpos + m.start("qty") - 1] == "-"
                         ):
                             leftmost_match[0] = leftmost_match[0] - 1
                             leftmost_match[2] = "-" + leftmost_match[2]
@@ -3478,6 +3478,23 @@ class Calendar:
                     1,
                     "iso",
                 ]
+
+            # Only extend a duration's modifier. A standalone "now" in prose
+            # (including "from now on") is not an NLP match.
+            if (
+                leftmost_match[4] == "modifier"
+                and leftmost_match[2] in ("from", "before", "after")
+                and matches
+                and matches[-1][4] in ("units", "qunits")
+                and not inputString[matches[-1][1] : leftmost_match[0]].strip()
+            ):
+                now = _re_join(tuple(self.ptc.re_values["now"]))
+                suffix = re.match(rf"\s+(?:{now})\b", inputString[leftmost_match[1] :])
+                if suffix:
+                    leftmost_match[1] += suffix.end()
+                    leftmost_match[2] += suffix.group()
+                    leftmost_match[3] = 2
+                    leftmost_match[4] = "timeStr"
 
             # set the start position to the end pos of the leftmost match
             startpos = leftmost_match[1]
