@@ -40,7 +40,7 @@ class pdtContextStack:
         try:
             return self.__stack[-1]
         except IndexError:
-            raise RuntimeError("context stack is empty")
+            raise RuntimeError("context stack is empty") from None
 
     def isEmpty(self):
         return not self.__stack

@@ -98,9 +98,9 @@ def main(argv):
         for side, python in (("baseline", args.baseline), ("current", args.current)):
             result = out / ("%s.%s.json" % (name, side))
             jobs.append(
-                (name, side, result, start(python, corpus / filename, result, locales))
+                (name, side, start(python, corpus / filename, result, locales))
             )
-    for name, side, result, proc in jobs:
+    for name, side, proc in jobs:
         output = proc.communicate()[0].decode().strip()
         if proc.returncode:
             sys.exit("%s on %s failed:\n%s" % (name, side, output))

@@ -80,9 +80,9 @@ class test(unittest.TestCase):
 
     def testUnknownNameStillRaises(self):
         with self.assertRaises(AttributeError):
-            self.ptc.CRE_NOPE
+            _ = self.ptc.CRE_NOPE
         with self.assertRaises(AttributeError):
-            self.ptc._cre_nope
+            _ = self.ptc._cre_nope
 
     def testEveryReadWarns(self):
         # the public name is never stored on the instance, so a second read of
@@ -92,7 +92,7 @@ class test(unittest.TestCase):
 
     def testWarningNamesTheAttributeAndPointsAtTheCaller(self):
         with self.assertWarns(DeprecationWarning) as caught:
-            self.ptc.CRE_DATE3
+            _ = self.ptc.CRE_DATE3
         self.assertEqual(caught.filename, __file__)
         message = str(caught.warning)
         self.assertIn("Constants.CRE_DATE3", message)

@@ -556,6 +556,7 @@ class Calendar:
                 "Instead use the context style by instantiating `Calendar()` "
                 "with argument `version=parsedatetime.VERSION_CONTEXT_STYLE`.",
                 pdt20DeprecationWarning,
+                stacklevel=2,
             )
         self._ctxStack = pdtContextStack()
         # results of the nested parse() calls made during one outer call,
@@ -3692,9 +3693,9 @@ class Constants:
     parsedatetime 3.0.
     """
 
-    def __init__(self, localeID=None, usePyICU=True, fallbackLocales=["en_US"]):
+    def __init__(self, localeID=None, usePyICU=True, fallbackLocales=("en_US",)):
         self.localeID = localeID
-        self.fallbackLocales = fallbackLocales[:]
+        self.fallbackLocales = list(fallbackLocales)
 
         if "en_US" not in self.fallbackLocales:
             self.fallbackLocales.append("en_US")

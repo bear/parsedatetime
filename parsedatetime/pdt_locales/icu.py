@@ -27,7 +27,7 @@ def icu_object(mapping):
 
 def merge_weekdays(base_wd, icu_wd):
     result = []
-    for left, right in zip(base_wd, icu_wd):
+    for left, right in zip(base_wd, icu_wd, strict=False):
         if left == right:
             result.append(left)
             continue

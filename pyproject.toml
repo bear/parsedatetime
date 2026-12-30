@@ -52,7 +52,7 @@ dev = [
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "UP", "I"]
+select = ["E", "F", "W", "UP", "I", "B"]
 ignore = [
     "E501",    # line length is left to the formatter
     "UP031",   # printf-style formatting is converted by hand, not in this change
