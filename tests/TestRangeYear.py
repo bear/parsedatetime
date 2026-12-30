@@ -19,6 +19,7 @@ def ranges(text):
     "text",
     [
         "jan 5 - 8, 2028",
+        "jan 5 - 8,2028",
         "01/05 - 01/08/2028",
         "jan 5-8 2028",
         "january 5th - 8th, 2028",
@@ -47,6 +48,7 @@ def test_time_after_the_range():
         "12/28 - 1/5/2028",
         "12/28/27 - 1/5",
         "dec 28, 2027 - jan 5",
+        "dec 28,2027 - jan 5",
         "28 december - 5 january 2028",
     ],
 )
