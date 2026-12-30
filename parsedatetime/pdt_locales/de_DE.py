@@ -36,7 +36,7 @@ shortWeekdays = ["mo", "di", "mi", "do", "fr", "sa", "so"]
 Months = [
     "januar",
     "februar",
-    "märz",
+    "märz|maerz",
     "april",
     "mai",
     "juni",
@@ -50,7 +50,7 @@ Months = [
 shortMonths = [
     "jan",
     "feb",
-    "mrz",
+    "mrz|mär",
     "apr",
     "mai",
     "jun",
