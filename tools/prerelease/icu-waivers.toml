@@ -1,0 +1,38 @@
+# ICU differences that are accepted. An entry matches differences by key
+# (shell-style patterns work) and needs a reason: an issue or pull request
+# number, or one line on why our data is right. An entry that matches nothing
+# is reported so it can be deleted. See notes/ICU.md.
+#
+# The key is the one icu_drift.py prints: "locale:field:value".
+#
+# [[waiver]]
+# key = "fr_FR:shortMonths:janv"
+# reason = "we read the abbreviation without the period, as 'jan'"
+
+[[waiver]]
+key = "de_DE:shortMonths:märz"
+reason = "'märz' is already read as the full month name. Keep 'mrz' as the abbreviation."
+
+[[waiver]]
+key = "de_DE:shortMonths:juni"
+reason = "'juni' is already read as the full month name. Keep 'jun' as the abbreviation."
+
+[[waiver]]
+key = "de_DE:shortMonths:juli"
+reason = "'juli' is already read as the full month name. Keep 'jul' as the abbreviation."
+
+[[waiver]]
+key = "fr_FR:shortMonths:sept"
+reason = "'sept' is also the number 7, as in 'dans sept jours'"
+
+[[waiver]]
+key = "en_AU:shortMonths:june"
+reason = "'june' is read as the full month name; 'jun' is the abbreviation we want"
+
+[[waiver]]
+key = "en_AU:shortMonths:july"
+reason = "'july' is read as the full month name; 'jul' is the abbreviation we want"
+
+[[waiver]]
+key = "en_GB:usesMeridian:False"
+reason = "British English writes '5pm'; False would stop am and pm times being read (#432)"

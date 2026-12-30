@@ -23,13 +23,25 @@ env:
 
 jobs:
   test:
-    name: test (${{ matrix.python }})
+    name: test (${{ matrix.python }}, ${{ matrix.timezone }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        timezone: [UTC]
+        # Keep the full Python matrix in UTC. Use one Python version for the
+        # extra host zones to exercise zone differences without 24 test jobs.
+        include:
+          - python: "3.14"
+            timezone: Australia/Sydney
+          - python: "3.14"
+            timezone: America/New_York
+          - python: "3.14"
+            timezone: Pacific/Kiritimati
+    env:
+      TZ: ${{ matrix.timezone }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,11 +77,37 @@ jobs:
       - name: Lint, type-check and verify the sdist contents
         run: uv run --locked just check
 
+  # The bundled locales must not change when PyICU is installed (#515)
+  test-icu:
+    name: test with PyICU
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.14"
+          enable-cache: true
+          save-cache: ${{ github.event_name == 'push' }}
+      - name: Install the ICU headers
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libicu-dev pkg-config
+      - name: Install locked dependencies and PyICU
+        run: |
+          uv sync --locked
+          uv pip install PyICU
+      - name: Run tests
+        run: uv run --no-sync pytest
+
   # One stable name for branch protection to require, however the matrix changes.
   tests-passed:
     name: tests-passed
     if: always()
-    needs: [test, lint]
+    needs: [test, test-icu, lint]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded

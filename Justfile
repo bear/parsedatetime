@@ -23,9 +23,10 @@ clean:
     find . -name '*.pyo' -delete
     find . -name '*~' -delete
 
-# check style (flake8) and types (mypy)
+# check style (ruff) and types (mypy)
 lint: clean
-    {{uv}} flake8 parsedatetime
+    {{uv}} ruff format --check parsedatetime tests
+    {{uv}} ruff check parsedatetime tests tools
     {{uv}} mypy parsedatetime
 
 # run the tests
@@ -50,3 +51,11 @@ build: check
 # upload to PyPI by hand (releases normally use the publish workflow)
 upload: build
     {{uv}} twine upload dist/*
+
+# compare the working tree with a released version (see tools/prerelease)
+prerelease baseline:
+    cd tools/prerelease && {{uv}} --project ../.. just all {{baseline}}
+
+# the weekly checks (timing and ICU drift) against a release, or "latest"
+prerelease-weekly baseline="latest":
+    cd tools/prerelease && {{uv}} --project ../.. just weekly {{baseline}}

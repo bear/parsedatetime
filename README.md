@@ -29,7 +29,7 @@ just test
 PyICU is optional. Some locale tests use it when it is installed (`pip install PyICU`, which needs `icu4c`; on macOS: `brew install icu4c`) and otherwise fall back to the built-in locale data.
 
 # Using parsedatetime
-Detailed examples can be found in the `examples` directory.
+Detailed examples can be found in the [examples](https://github.com/bear/parsedatetime/tree/main/examples) directory of the source repository.
 
 as a time `tuple`
 ```python
@@ -54,6 +54,21 @@ from pytz import timezone
 
 cal = parsedatetime.Calendar()
 datetime_obj, _ = cal.parseDT(datetimeString="tomorrow", tzinfo=timezone("US/Pacific"))
+```
+
+with day-first dates
+
+Numeric dates such as `03/04/2026` are read month first (March 4) by default. To read them day first (April 3), use a built-in day-first locale such as `en_AU`:
+```python
+cal = parsedatetime.Calendar(parsedatetime.Constants("en_AU"))
+cal.parse("03/04/2026")
+```
+
+or keep the default locale and set the order yourself:
+```python
+cal = parsedatetime.Calendar()
+cal.ptc.dp_order = ["d", "m", "y"]
+cal.parse("03/04/2026")
 ```
 
 ## Documentation

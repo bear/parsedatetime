@@ -1,3 +1,6 @@
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Unit tests for parsedatetime
 
@@ -7,14 +10,3 @@ The tests can be run as a C{suite} by running::
 
 Requires Python 3.0 or later
 """
-import logging
-
-
-__author__ = 'Mike Taylor (bear@code-bear.com)'
-__copyright__ = 'Copyright (c) 2004 Mike Taylor'
-__license__ = 'Apache v2.0'
-__version__ = '1.0.0'
-__contributors__ = ['Darshana Chhajed',
-                    'Michael Lim (lim.ck.michael@gmail.com)',
-                    'Bernd Zeimetz (bzed@debian.org)',
-                    ]
