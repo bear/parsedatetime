@@ -938,6 +938,12 @@ class Calendar:
             rest = rest.replace(name.replace("-", " - "), joined)
         return rest
 
+    @staticmethod
+    def _withRangeYear(value, year):
+        """Recompute the weekday and day of year while keeping the clock and DST flag."""
+        date = datetime.datetime(year, *value[1:6])
+        return time.struct_time(date.timetuple()[:8] + (value[8],))
+
     def _nextDay(self, sourceTime):
         """
         The same clock time one day later, unless that day is past the end of
@@ -1131,6 +1137,16 @@ class Calendar:
             # there was no written date or the start is also midnight.
             if retFlag == 2 and ectx.endOfDay:
                 endDT = self._nextDay(endDT)
+
+            # In a yearless range, February 29 may have rolled forward
+            # several years. Keep that leap day and move the other end
+            # before the usual one-year adjustment can clip it to the 28th.
+            if retFlag == 1 and not (sctx.accuracy | ectx.accuracy) & sctx.ACU_YEAR:
+                crossesYear = startDT[1:3] > endDT[1:3]
+                if startDT[1:3] == (2, 29):
+                    endDT = self._withRangeYear(endDT, startDT[0] + crossesYear)
+                elif endDT[1:3] == (2, 29):
+                    startDT = self._withRangeYear(startDT, endDT[0] - crossesYear)
 
             if retFlag and startDT[:6] > endDT[:6]:
                 if retFlag == 2:
