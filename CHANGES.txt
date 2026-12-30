@@ -283,6 +283,34 @@
     "June,2010" are read with their year, where parse() gave the next 5
     January, 5 June or 1 June and nlp() left the year out of the match (#584,
     thanks to @guobingke).
+    BEHAVIOR CHANGE: Portuguese "duas horas e meia" is 2.5 hours and "um dia
+    e meio" is 1.5 days, where only the whole part was read. "ha cinco dias"
+    and "cinco dias atras", typed without the accents, are five days ago,
+    where they were five days from now, and "um mes atras" is read. "5 ha"
+    and "ha muito tempo" are still not dates (#587, thanks to
+    @MarcoBraanco).
+    Spanish "antes de ayer" and "antier" are two days ago, where "antes de
+    ayer" gave yesterday (#589, thanks to @leofratu).
+    German "Maerz" and "Mär." are read as March, so "15. Maerz 2024" is 15
+    March 2024, where it gave 20:24 on the source day (#590, thanks to
+    @leofratu).
+    Russian "две минуты назад", "одна минута назад" and "одну минуту назад"
+    are read, where the feminine forms of one and two were not found (#591,
+    thanks to @leofratu).
+    French "aujourd’hui" with a typographic apostrophe is read, as with
+    a straight one, and nlp() keeps the spelling in the match (#592, thanks
+    to @leofratu).
+    Portuguese "terca-feira" and "sabado", typed without the accents, are
+    read (#593, thanks to @leofratu).
+    "5 o'clock", "five o'clock pm" and "11 o'clock pm" are read in en_US,
+    en_AU and en_GB, including "oclock" and a typographic apostrophe, in
+    parse(), nlp() and evalRanges(). "5 o'clock" is 05:00, as "5:00" is, and
+    "13 o'clock" and "the o'clock news" are not times (#594, thanks to
+    @leofdezzz).
+    "end of the month", "end of the week", "end of the year" and "end of the
+    day tomorrow" are read, as "end of month" was. "the" is only accepted
+    before day, week, month or year, so "end of the road" is not a date
+    (#595, thanks to @leofdezzz).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
