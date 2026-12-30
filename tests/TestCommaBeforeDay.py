@@ -23,6 +23,8 @@ SOURCE = datetime(2026, 12, 23, 14, 30, 15)
         # after a month, a comma still comes before the year
         ("Jun 5, 10", datetime(2010, 6, 5, 14, 30, 15)),
         ("June, 2010", datetime(2010, 6, 1, 14, 30, 15)),
+        ("Jun 5,2010", datetime(2010, 6, 5, 14, 30, 15)),
+        ("5 Jun.,2010", datetime(2010, 6, 5, 14, 30, 15)),
     ],
 )
 def test_comma_before_day(text, expected):

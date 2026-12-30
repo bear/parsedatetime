@@ -34,6 +34,10 @@ def calendar(locale):
         ("ru_RU", "2 часа 15 минут назад", datetime(2026, 12, 25, 7, 45)),
         ("ru_RU", "1 день и 2 часа назад", datetime(2026, 12, 24, 8)),
         ("ru_RU", "2 часа назад", datetime(2026, 12, 25, 8)),
+        ("ru_RU", "две минуты назад", datetime(2026, 12, 25, 9, 58)),
+        ("ru_RU", "одну минуту назад", datetime(2026, 12, 25, 9, 59)),
+        ("ru_RU", "одна минута", datetime(2026, 12, 25, 10, 1)),
+        ("ru_RU", "два часа и две минуты назад", datetime(2026, 12, 25, 7, 58)),
         ("ru_RU", "2 часа 15 минут", datetime(2026, 12, 25, 12, 15)),
         ("fr_FR", "il y a 2 heures", datetime(2026, 12, 25, 8)),
         ("fr_FR", "il y a une heure", datetime(2026, 12, 25, 9)),
@@ -95,3 +99,28 @@ def test_nlp_counts_french_ago_back():
 def test_french_durations_ahead_stay_ahead(text, expected):
     result, _ = calendar("fr_FR").parseDT(text, sourceTime=SOURCE)
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    "locale, text",
+    [
+        ("de_DE", "vor 1 Stunde und 30 Minuten"),
+        ("pt_BR", "há 1 hora e 30 minutos"),
+    ],
+)
+def test_nlp_counts_the_whole_duration_back(locale, text):
+    ((result, _, start, end, matched),) = calendar(locale).nlp(text, sourceTime=SOURCE)
+    assert result == datetime(2026, 12, 25, 8, 30)
+    assert (start, end, matched) == (0, len(text), text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "vor 1 Stunde und 2 Stunden",
+        "vor 1 Stunde oder 30 Minuten",
+        "1 Stunde und 30 Minuten",
+    ],
+)
+def test_nlp_keeps_separate_durations(text):
+    assert len(calendar("de_DE").nlp(text, sourceTime=SOURCE)) == 2

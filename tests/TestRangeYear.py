@@ -19,6 +19,7 @@ def ranges(text):
     "text",
     [
         "jan 5 - 8, 2028",
+        "jan 5 - 8,2028",
         "01/05 - 01/08/2028",
         "jan 5-8 2028",
         "january 5th - 8th, 2028",
@@ -47,6 +48,7 @@ def test_time_after_the_range():
         "12/28 - 1/5/2028",
         "12/28/27 - 1/5",
         "dec 28, 2027 - jan 5",
+        "dec 28,2027 - jan 5",
         "28 december - 5 january 2028",
     ],
 )
@@ -54,6 +56,26 @@ def test_one_year_given_across_new_year(text):
     assert ranges(text) == (
         datetime(2027, 12, 28, 14, 30, 15),
         datetime(2028, 1, 5, 14, 30, 15),
+        1,
+    )
+
+
+@pytest.mark.parametrize(
+    "text, start, end",
+    [
+        ("feb 29 - mar 1", (2028, 2, 29), (2028, 3, 1)),
+        ("02/29 - 03/01", (2028, 2, 29), (2028, 3, 1)),
+        ("feb 28 - 29", (2028, 2, 28), (2028, 2, 29)),
+        ("dec 31 - feb 29", (2027, 12, 31), (2028, 2, 29)),
+        ("feb 29 - jan 2", (2028, 2, 29), (2029, 1, 2)),
+        ("feb 29, 2028 - mar 1, 2030", (2028, 2, 29), (2030, 3, 1)),
+    ],
+)
+def test_leap_day_in_date_range(text, start, end):
+    source = SOURCE.timetuple()[:8] + (0,)
+    assert pdt.Calendar().evalRanges(text, source) == (
+        datetime(*start, 14, 30, 15).timetuple()[:8] + (0,),
+        datetime(*end, 14, 30, 15).timetuple()[:8] + (0,),
         1,
     )
 

@@ -58,7 +58,7 @@ def alternatives(entry):
 
 
 def name_findings(locale, field, ours, theirs):
-    for index, (mine, icu_name) in enumerate(zip(ours, theirs), 1):
+    for index, (mine, icu_name) in enumerate(zip(ours, theirs, strict=False), 1):
         icu_name = norm(icu_name)
         if icu_name and icu_name not in alternatives(mine):
             yield {

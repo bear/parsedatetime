@@ -27,7 +27,7 @@ clean:
 lint: clean
     {{uv}} ruff format --check parsedatetime tests
     {{uv}} ruff check parsedatetime tests tools
-    {{uv}} mypy parsedatetime
+    {{uv}} mypy parsedatetime tests
 
 # run the tests
 test: clean

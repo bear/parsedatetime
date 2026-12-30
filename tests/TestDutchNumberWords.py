@@ -18,7 +18,11 @@ nul een twee drie vier vijf zes zeven acht negen tien
 elf twaalf dertien veertien vijftien zestien zeventien achttien negentien twintig
 """.split()
 TENS = "dertig veertig vijftig zestig zeventig tachtig negentig".split()
-WORDS = [*enumerate(UP_TO_TWENTY), *zip(range(30, 100, 10), TENS), (1, "één")]
+WORDS = [
+    *enumerate(UP_TO_TWENTY),
+    *zip(range(30, 100, 10), TENS, strict=True),
+    (1, "één"),
+]
 
 
 @pytest.fixture(scope="module")

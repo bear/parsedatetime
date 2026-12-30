@@ -556,6 +556,7 @@ class Calendar:
                 "Instead use the context style by instantiating `Calendar()` "
                 "with argument `version=parsedatetime.VERSION_CONTEXT_STYLE`.",
                 pdt20DeprecationWarning,
+                stacklevel=2,
             )
         self._ctxStack = pdtContextStack()
         # results of the nested parse() calls made during one outer call,
@@ -937,6 +938,12 @@ class Calendar:
             rest = rest.replace(name.replace("-", " - "), joined)
         return rest
 
+    @staticmethod
+    def _withRangeYear(value, year):
+        """Recompute the weekday and day of year while keeping the clock and DST flag."""
+        date = datetime.datetime(year, *value[1:6])
+        return time.struct_time(date.timetuple()[:8] + (value[8],))
+
     def _nextDay(self, sourceTime):
         """
         The same clock time one day later, unless that day is past the end of
@@ -958,6 +965,9 @@ class Calendar:
         """
         numeric = r"(?:\d{4}-\d\d?-\d\d?|\d\d?-\d\d?-(?:\d{4}|\d\d))"
         named = r"\d\d?-[^\W\d_]+-\d{4}"
+        # Russian "5-го января" is one day: write it as "5го января"
+        suffix = self.ptc.locale.re_values["daysuffix"]
+        s = re.sub(rf"(?<=\d)-(?=(?:{suffix})(?<=\w)\b)", "", s)
         dates = s
         for date, sep in ((numeric, "."), (named, " ")):
             dates = re.sub(
@@ -992,7 +1002,7 @@ class Calendar:
         rangeFlag = retFlag = 0
         startStr = endStr = ""
 
-        text = s = datetimeString.strip().lower()
+        text = s = self._twelveAsMidnight(datetimeString.strip().lower())
 
         if self.ptc.rangeSep in s:
             s = self._unhyphenDates(s)
@@ -1131,6 +1141,16 @@ class Calendar:
             if retFlag == 2 and ectx.endOfDay:
                 endDT = self._nextDay(endDT)
 
+            # In a yearless range, February 29 may have rolled forward
+            # several years. Keep that leap day and move the other end
+            # before the usual one-year adjustment can clip it to the 28th.
+            if retFlag == 1 and not (sctx.accuracy | ectx.accuracy) & sctx.ACU_YEAR:
+                crossesYear = startDT[1:3] > endDT[1:3]
+                if startDT[1:3] == (2, 29):
+                    endDT = self._withRangeYear(endDT, startDT[0] + crossesYear)
+                elif endDT[1:3] == (2, 29):
+                    startDT = self._withRangeYear(startDT, endDT[0] - crossesYear)
+
             if retFlag and startDT[:6] > endDT[:6]:
                 if retFlag == 2:
                     # "10pm - 2am" ends the next day
@@ -1206,12 +1226,32 @@ class Calendar:
         if not quantity:
             return 1.0
 
+        # A thousands separator ("1,000 days", or "1.000 Tage" where the
+        # decimal mark is a comma) is not part of the value.
+        decimal_mark = self.ptc.locale.decimal_mark
+        thousands_mark = "," if decimal_mark == "." else "."
+        if re.fullmatch(
+            r"-?\d{1,3}(?:%s\d{3})+(?:%s\d+)?"
+            % (re.escape(thousands_mark), re.escape(decimal_mark)),
+            quantity.strip(),
+        ):
+            quantity = quantity.replace(thousands_mark, "")
+
         try:
             return float(quantity.replace(",", "."))
         except ValueError:
             pass
 
         return float(self.ptc._numberValue(quantity) or 0)
+
+    # the words for "ago", and what else joins the durations before them
+    _ago_joiners = {
+        "ago": (),
+        "geleden": ("en",),
+        "atrás": ("e",),
+        "atras": ("e",),
+        "назад": ("и",),
+    }
 
     def _evalCompoundDuration(self, s, modifier, sourceTime):
         # Separate quantities written without a space: "1h30m" -> "1h 30m"
@@ -1220,12 +1260,9 @@ class Calendar:
         )
 
         # Conjunctions joining quantities before the locale's word for "ago".
-        joiners = self.ptc.locale.ignore + {
-            "vor": ("und",),
-            "geleden": ("en",),
-            "atrás": ("e",),
-            "назад": ("и",),
-        }.get(modifier, ())
+        joiners = self.ptc.locale.ignore + {"vor": ("und",), **self._ago_joiners}.get(
+            modifier, ()
+        )
 
         # Find the uninterrupted run of quantities and units before the modifier.
         patterns = (("units", self.ptc._cre_units), ("qunits", self.ptc._cre_qunits))
@@ -1322,6 +1359,8 @@ class Calendar:
         dates += self.ptc._cre_date.finditer(text)
         return any(m.start("date") <= number.start() < m.end("date") for m in dates)
 
+    _past_joiners = {"vor": "und", "há": "e", "ha": "e"}
+
     def _leadingDurations(self, text, joiner):
         """
         Split the durations that C{text} starts with, such as "2 hours and 30
@@ -1393,8 +1432,8 @@ class Calendar:
         if lastDayOf:
             modifier = "end of"
             ctx.updateAccuracy(ctx.ACU_DAY)
-        elif modifier.startswith("end of"):
-            # "end of the month"
+        if modifier.startswith("end"):
+            # "end of the"
             modifier = "end of"
         if modifier == "past":
             modifier = "last"
@@ -1402,8 +1441,10 @@ class Calendar:
 
         # German "vor 4 Stunden" and Portuguese "há 4 horas" count back from
         # the source clock time.
-        if modifier in ("vor", "há") and not self._isBefore(modifier, chunk1, chunk2):
-            joiner = "und " if modifier == "vor" else "e "
+        if modifier in self._past_joiners and not self._isBefore(
+            modifier, chunk1, chunk2
+        ):
+            joiner = self._past_joiners[modifier] + " "
             durations, chunk2 = self._leadingDurations(chunk2, joiner)
             for quantity, units in durations:
                 sourceTime = self._buildTime(sourceTime, quantity, modifier, units)
@@ -1425,10 +1466,13 @@ class Calendar:
 
         durations = []
         # these count the durations after them back; the value joins two of them
+        german_last = ("letzte", "letzten", "vergangene", "vergangenen")
+        german_last += ("vorherige", "vorherigen")
         joiner = {
             **dict.fromkeys(("last", "previous", "prev", "prior"), "and "),
             **dict.fromkeys(("il y a", "y a"), "et "),
             **dict.fromkeys(("laatste", "vorige", "vorig"), "en "),
+            **dict.fromkeys(german_last, "und "),
         }.get(modifier)
         if joiner:
             durations, rest = self._leadingDurations(chunk2, joiner)
@@ -1850,7 +1894,15 @@ class Calendar:
 
             chunk1 = chunk1.strip()
             compoundTime = None
-            if modifier in ("ago", "before", "vor", "geleden", "atrás", "назад"):
+            if modifier in (
+                "ago",
+                "before",
+                "vor",
+                "geleden",
+                "atrás",
+                "atras",
+                "назад",
+            ):
                 compoundTime = self._evalCompoundDuration(chunk1, modifier, sourceTime)
             if compoundTime is not None:
                 chunk1 = ""
@@ -2180,6 +2232,37 @@ class Calendar:
 
         return re.sub(pattern, asTime, s)
 
+    def _cardinalDayAsNumber(self, s):
+        """
+        Read "October thirteen 2015" or "thirteen October 2015" as a date.
+        Require the entire input to be a date with a four-digit year, so a
+        number in the surrounding text cannot become the day.
+        """
+        text = s.rstrip()
+        if not text[-4:].isdecimal():
+            return s
+        if self.ptc.localeID not in ("en_US", "en_GB", "en_AU"):
+            return s
+        words = text.lower().split()
+        if len(words) not in (3, 4) or len(words[-1]) != 4:
+            return s
+        year = words.pop()
+        # Keep leading-zero clocks such as "0830" as times.
+        if int(year) < 1000:
+            return s
+        if words[0] in self.ptc.MonthOffsets:
+            month = words.pop(0)
+        elif words[-1] in self.ptc.MonthOffsets:
+            month = words.pop()
+        else:
+            return s
+        word = " ".join(words)
+        day = self.ptc.numbers.get(word, 0)
+        if word in ("a", "an") or not 1 <= day <= 31:
+            return s
+        # Keep the year in place so nlp() returns the original span.
+        return f"{day} {month}".ljust(len(text) - 4) + year
+
     def _shortYearsAfterComma(self, s):
         """
         Write the year of "Dec 25 '27" and "December '27" as in "Dec 25, 27",
@@ -2194,12 +2277,25 @@ class Calendar:
             flags=re.IGNORECASE | re.VERBOSE,
         )
 
+    def _twelveAsMidnight(self, s):
+        """
+        Write "12:00 midnight" as "00:00 midnight", or it is read as noon.
+        """
+        if "12" not in s:
+            return s
+        sources = self.ptc.re_sources.items()
+        words = [word for word, source in sources if source["hr"] == 0]
+        if not words:
+            return s
+        clock = r"\b12(?=(?::\d\d){1,2}\s+(?:%s)\b)"
+        return re.sub(clock % "|".join(map(re.escape, words)), "00", s)
+
     def _halvesAsDecimals(self, s):
         """
-        Write a duration such as "an hour and a half" as "1.5 hour".
+        Write a duration such as "an hour and a half" as "1.5 hour", and "two
+        and a half hours" as "2.5 hours".
         """
-        # CRE_HALFDURATION ends with the "and a half" text, so look for that
-        # first
+        # CRE_HALFDURATION needs the "and a half" text, so look for that first
         if not self.ptc.RE_ANDAHALF or not self.ptc._cre_andahalf.search(s):
             return s
 
@@ -2737,7 +2833,7 @@ class Calendar:
     def _utcClockText(self, text):
         """Remove the zone after a clock, keeping any following date words."""
         suffixes = re.finditer(
-            r"(?:\s(?:utc|gmt)|(?<=[\d\s])z)(?=$|[\s,.;])", text, re.IGNORECASE
+            r"(?:\s(?:utc|gmt)|(?<=[\d\s])z)(?=$|[\s,.;!?)\]])", text, re.IGNORECASE
         )
         start = 0
         for suffix in suffixes:
@@ -2886,6 +2982,9 @@ class Calendar:
         debug and logging.debug("parse()")
 
         self._check_length(datetimeString, self.max_parse_length, "parse")
+        nested = getattr(self._nested, "parsing", False)
+        if not nested:
+            datetimeString = self._cardinalDayAsNumber(datetimeString)
 
         # each of these needs a period or a quote, so skip them without one
         if "." in datetimeString:
@@ -2918,7 +3017,6 @@ class Calendar:
         # duration of one outer call.
         # A call made by parse() itself also gets a piece of text that is
         # already prepared and may have lost the words that came before it.
-        nested = getattr(self._nested, "parsing", False)
         if not nested:
             self._nested.results = {}
         key = (datetimeString, tuple(sourceTime))
@@ -2936,6 +3034,7 @@ class Calendar:
                 s = re.sub(morning, "morning", s)
             if not nested:
                 s = self._halvesAsDecimals(self._clockHoursAsTimes(s))
+                s = self._twelveAsMidnight(s)
             debug and logging.debug(f"remainedString (before parsing): [{s}]")
 
             while s:
@@ -3147,22 +3246,71 @@ class Calendar:
                 groups[left] = (first_dt, *groups[left][1:])
                 groups[right] = (last_dt, *groups[right][1:])
 
-    def _continuesDuration(self, text, matches, first, index):
+    def _durationSize(self, match):
         """
-        Test if the match at C{index} belongs to the duration before it, as in
-        "in 2 hours and 30 minutes". Used by L{nlp()}, which gives its text, its
-        matches and the index of the first match of the current group.
+        Return the position of the unit of a duration found by L{nlp()} in the
+        units of the locale, which are ordered from seconds to years.
+        """
+        words = re.split(r"[\W\d_]+", re.sub(self.ptc.RE_ANDAHALF, "", match[2]))
+        for size, names in enumerate(self.ptc.units.values()):
+            if words[-1] in names:
+                return size
+        return None
+
+    def _findAgo(self, text, matches, first, index):
+        """
+        Return the index of the "ago" that ends the duration which goes on at
+        C{index}, as in "1 day, 2 hours and 30 minutes ago", or None. The
+        arguments are those of L{_continuesDuration()}.
+        """
+        joined = []
+        size = self._durationSize(matches[index - 1])
+        while index < len(matches) and matches[index][4] in ("units", "qunits"):
+            # "1 hour, 2 hours ago" is a list, not a duration
+            smaller = self._durationSize(matches[index])
+            if size is None or smaller is None or size <= smaller:
+                return None
+            size = smaller
+            joined += text[matches[index - 1][1] : matches[index][0]].split()
+            index += 1
+        if (
+            index == len(matches)
+            or text[matches[index - 1][1] : matches[index][0]].strip()
+        ):
+            return None
+        ago = matches[index][2]
+        if ago not in self._ago_joiners or any(
+            match[4] not in ("units", "qunits") or re.match(r"in\s|-", match[2])
+            for match in matches[first:index]
+        ):
+            return None
+        joiners = self.ptc.locale.ignore + self._ago_joiners[ago]
+        tokens = re.findall(r"\w+|\S", " ".join(joined).lower())
+        return index if all(token in joiners for token in tokens) else None
+
+    def _continuesAfterIn(self, text, matches, first, index):
+        """
+        Test if the match at C{index} belongs to the duration after "in". The
+        arguments are those of L{_continuesDuration()}.
         """
         gap = re.findall(
             r"\w+|\S", text[matches[index - 1][1] : matches[index][0]].lower()
         )
-        if (
-            matches[index][4] not in ("units", "qunits")
-            or re.match(r"in\s", matches[index][2])
-            or any(token not in self.ptc.locale.ignore for token in gap)
+        # "vor 1 Stunde und 30 Minuten" and "há 1 hora e 30 minutos"
+        # use the same conjunctions as _leadingDurations().
+        joiner = self._past_joiners.get(matches[first][2])
+        if joiner:
+            if gap != [joiner]:
+                return False
+        elif any(token not in self.ptc.locale.ignore for token in gap):
+            return False
+        if matches[index][4] not in ("units", "qunits") or re.match(
+            r"in\s", matches[index][2]
         ):
             return False
         for match in reversed(matches[first:index]):
+            if joiner and match is matches[first]:
+                break
             if match[4] not in ("units", "qunits"):
                 return False
             if re.match(r"in\s+[^\s-]", match[2]):
@@ -3171,26 +3319,36 @@ class Calendar:
             return False
 
         # "in 1 hour, 2 hours and 3 hours" is a list, not a duration
-        sizes = [
-            size
-            for match in matches[index - 1 : index + 1]
-            for size, names in enumerate(self.ptc.units.values())
-            if re.split(r"[\W\d_]+", re.sub(self.ptc.RE_ANDAHALF, "", match[2]))[-1]
-            in names
-        ]
-        if len(sizes) != 2 or sizes[0] <= sizes[1]:
+        size, smaller = map(self._durationSize, matches[index - 1 : index + 1])
+        if size is None or smaller is None or size <= smaller:
             return False
 
+        # "30 minutes before noon" has its own meaning
+        while (
+            index + 1 < len(matches)
+            and not text[matches[index][1] : matches[index + 1][0]].strip()
+        ):
+            index += 1
+            if matches[index][4] == "modifier":
+                return False
+        return True
+
+    def _continuesDuration(self, text, matches, first, index):
+        """
+        Test if the match at C{index} belongs to the duration before it, as in
+        "in 2 hours and 30 minutes". Used by L{nlp()}, which gives its text, its
+        matches and the index of the first match of the current group.
+        """
         # the last match that would be parsed together with this one
-        last = index
+        last = self._findAgo(text, matches, first, index)
+        if last is None and not self._continuesAfterIn(text, matches, first, index):
+            return False
+        last = last or index
         while (
             last + 1 < len(matches)
             and not text[matches[last][1] : matches[last + 1][0]].strip()
         ):
             last += 1
-        # "30 minutes before noon" has its own meaning
-        if any(match[4] == "modifier" for match in matches[index + 1 : last + 1]):
-            return False
         return (
             self.max_parse_length is None
             or matches[last][1] - matches[first][0] <= self.max_parse_length
@@ -3222,6 +3380,9 @@ class Calendar:
         self._check_length(inputString, self.max_nlp_length, "nlp")
 
         orig_inputstring = inputString
+        # Do not join matches into a date too long for parse().
+        if self.max_parse_length is None or len(inputString) <= self.max_parse_length:
+            inputString = self._cardinalDayAsNumber(inputString)
 
         # replace periods at the end of sentences w/ spaces
         # opposed to removing them altogether in order to
@@ -3299,7 +3460,7 @@ class Calendar:
 
                         if (
                             m.start("qty") > 0
-                            and inputString[m.start("qty") - 1] == "-"
+                            and inputString[startpos + m.start("qty") - 1] == "-"
                         ):
                             leftmost_match[0] = leftmost_match[0] - 1
                             leftmost_match[2] = "-" + leftmost_match[2]
@@ -3323,7 +3484,7 @@ class Calendar:
 
                         if (
                             m.start("qty") > 0
-                            and inputString[m.start("qty") - 1] == "-"
+                            and inputString[startpos + m.start("qty") - 1] == "-"
                         ):
                             leftmost_match[0] = leftmost_match[0] - 1
                             leftmost_match[2] = "-" + leftmost_match[2]
@@ -3481,6 +3642,23 @@ class Calendar:
                     1,
                     "iso",
                 ]
+
+            # Only extend a duration's modifier. A standalone "now" in prose
+            # (including "from now on") is not an NLP match.
+            if (
+                leftmost_match[4] == "modifier"
+                and leftmost_match[2] in ("from", "before", "after")
+                and matches
+                and matches[-1][4] in ("units", "qunits")
+                and not inputString[matches[-1][1] : leftmost_match[0]].strip()
+            ):
+                now = _re_join(tuple(self.ptc.re_values["now"]))
+                suffix = re.match(rf"\s+(?:{now})\b", inputString[leftmost_match[1] :])
+                if suffix:
+                    leftmost_match[1] += suffix.end()
+                    leftmost_match[2] += suffix.group()
+                    leftmost_match[3] = 2
+                    leftmost_match[4] = "timeStr"
 
             # set the start position to the end pos of the leftmost match
             startpos = leftmost_match[1]
@@ -3678,9 +3856,9 @@ class Constants:
     parsedatetime 3.0.
     """
 
-    def __init__(self, localeID=None, usePyICU=True, fallbackLocales=["en_US"]):
+    def __init__(self, localeID=None, usePyICU=True, fallbackLocales=("en_US",)):
         self.localeID = localeID
-        self.fallbackLocales = fallbackLocales[:]
+        self.fallbackLocales = list(fallbackLocales)
 
         if "en_US" not in self.fallbackLocales:
             self.fallbackLocales.append("en_US")
@@ -3833,6 +4011,9 @@ class Constants:
                 r"\ ", r"\s"
             )
             self.locale.re_values["decimal_mark"] = re.escape(self.locale.decimal_mark)
+            self.locale.re_values["thousands_mark"] = re.escape(
+                "," if self.locale.decimal_mark == "." else "."
+            )
 
             units = [
                 unit for units in self.locale.units.values() for unit in units
@@ -3946,14 +4127,17 @@ class Constants:
                                     (?P<mthname>
                                         {months}|{shortmonths}
                                     )\b
-                                    (?:\.(?=,?\s+{yearprefix}\d))?
+                                    (?:\.(?=,?\s+{yearprefix}\d|,\d{{4}}\b))?
                                     # "July the 4th", but not "in July the 2nd week"
                                     (?:\s+the(?=\s+(?:[1-9]|[12]\d|3[01])(?:{daysuffix})\b
                                                 (?!\s+(?:{units})\b)))?
                                     |
                                     # A comma only comes before the year if the month does too, so that
                                     # the 12 in "Closed, 12 Feb 2051" is the day.
-                                    (?:(?(mthname),?|)(?<!\s)\s+{yearprefix}|(?(day)(?<=[^\W\d])-|$-^))
+                                    # As in rangeYear, a four-digit year can touch the comma.
+                                    (?:(?(mthname),?|)(?<!\s)\s+{yearprefix}
+                                     |(?(mthname),(?=\d{{4}}\b)|$-^)
+                                     |(?(day)(?<=[^\W\d])-|$-^))
                                     (?P<year>\d\d(?:\d\d|))\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                 ){{1,3}}
@@ -3981,7 +4165,7 @@ class Constants:
                               )
                               \b""".format(**self.locale.re_values)
 
-        self.RE_NUMBER = r"(\b(?:{numbers})\b|\d+(?:{decimal_mark}\d+|)|(?<!\w){decimal_mark}\d+)".format(
+        self.RE_NUMBER = r"(\b(?:{numbers})\b|\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d+(?:{decimal_mark}\d+|)|(?<!\w){decimal_mark}\d+)".format(
             **self.locale.re_values
         )
 
@@ -3992,7 +4176,7 @@ class Constants:
         self.RE_UNITS_ONLY = r"""\b({units})\b""".format(**self.locale.re_values)
 
         # A quantity may be followed by the next one without a space, as in "1h30m"
-        qty_end = r"""(?:\b|(?=(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b))"""
+        qty_end = r"""(?:\b|(?=(?:(?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d+(?:{decimal_mark}\d+|))(?:{units}|{qunits}))+\b))"""
 
         # ".5 hours" has no word boundary in front of it
         qty_start = r"""(?:\b|(?<!\w)(?={decimal_mark}\d))"""
@@ -4000,17 +4184,28 @@ class Constants:
         # "an hour and a half". Not in "1 day and a half hour", where the half
         # belongs to the unit after it.
         self.RE_ANDAHALF = ""
+        # "two and a half hours". The unit must be plural: "a half hour" is a
+        # duration of its own, as in "Jan 5 and a half hour later".
+        numberHalf = ""
+        durationEnd = ""
         if self.locale.re_values.get("andahalf"):
             self.RE_ANDAHALF = (
                 r"\s+{andahalf}(?![\w-])(?!\s+(?:an?\s+)?(?:{units})\b)".format(
                     **self.locale.re_values
                 )
             )
+            numberHalf = r"(?P<half>\s+{andahalf}(?=\s+(?:{units})\b(?<=s)))?".format(
+                **self.locale.re_values
+            )
+            # only one half: after the number, or else after the unit
+            durationEnd = rf"(?(half)|{self.RE_ANDAHALF})"
         self.RE_HALFDURATION = (
             r"""(?<![\w.,:])
-                (?P<qty>\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)
-                (?P<units>\s*(?:{units}))\b""".format(**self.locale.re_values)
-            + self.RE_ANDAHALF
+                (?P<qty>\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d*{decimal_mark}\d+|\d+|(?:{numbers})\b){numberhalf}
+                (?P<units>\s*(?:{units}))\b""".format(
+                numberhalf=numberHalf, **self.locale.re_values
+            )
+            + durationEnd
         )
 
         self.RE_UNITS = (
@@ -4018,7 +4213,7 @@ class Constants:
             + r"""(?P<qty>
                                 -?
                                 (?:
-                                    (?:\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)\s*
+                                    (?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d*{decimal_mark}\d+|\d+|(?:{numbers})\b){numberhalf}\s*
                                     # no number: "the day after tomorrow"
                                     |(?=(?:second|minute|hour|day|week|month|year)
                                         \s+(?:before|after)
@@ -4030,7 +4225,7 @@ class Constants:
                                 (?:{half})?
                             )"""
             + qty_end
-        ).format(half=self.RE_ANDAHALF, **self.locale.re_values)
+        ).format(half=self.RE_ANDAHALF, numberhalf=numberHalf, **self.locale.re_values)
 
         # One \s after a number word, not \s+, because the \s* that follows takes
         # the rest of the run: with both, a long run of spaces could be split
@@ -4040,16 +4235,14 @@ class Constants:
             qty_start
             + r"""(?P<qty>
                                  -?
-                                 (?:\d*{decimal_mark}\d+|\d+|(?:{numbers})\s)\s*
+                                 (?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d*{decimal_mark}\d+|\d+|(?:{numbers})\s)\s*
                                  (?P<qunits>{qunits})
                              )"""
             + qty_end
         ).format(**self.locale.re_values)
 
-        self.RE_QTY_JOINED = (
-            r"""\b(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b""".format(
-                **self.locale.re_values
-            )
+        self.RE_QTY_JOINED = r"""\b(?:(?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d+(?:{decimal_mark}\d+|))(?:{units}|{qunits}))+\b""".format(
+            **self.locale.re_values
         )
 
         # "last day of next month" is the end of that month. It is only read
@@ -4061,18 +4254,22 @@ class Constants:
                 r"last\s+day\s+of(?:\s+the)?"
                 r"(?=\s+(?:(?:this|next|last|previous|prev)\s+)?"
                 r"(?:month|year|{months}|{shortmonths})\b)|"
-                # "end of the month", but not "end of the meeting",
-                # "end of the month of March" or "end of the week after next"
-                r"end\ of\s+the(?=\s+(?:(?:next|last|previous|prev)\s+)?"
-                r"(?:day|week|month|year)\b(?!\s+(?:of|after|before)\b))|"
+                # "end of the month", but not "end of the road",
+                # "end of the month of March" or "end of the month before last"
+                r"end\s+of\s+the"
+                r"(?=\s+(?:(?:this|next|last|previous|prev)\s+)?"
+                r"(?:day|week|month|year)\b"
+                r"(?!\s+(?:of|(?:after|before)\s+(?:next|last))\b))|"
             ).format(**self.locale.re_values)
 
         # Only treat "past" as "last" before a duration. In "past noon"
         # or "an hour past due" it must not become a modifier in parse or nlp.
         past = ""
         if "last" in self.locale.Modifiers:
-            past = r"past(?=\s+(?:{number}\s*)?(?:{units})\b)|".format(
-                number=self.RE_NUMBER, **self.locale.re_values
+            past = r"past(?=\s+(?:{number}{numberhalf}\s*)?(?:{units})\b)|".format(
+                number=self.RE_NUMBER,
+                numberhalf=numberHalf,
+                **self.locale.re_values,
             )
 
         # Portuguese "há" also means "there is", so it is only read as "ago"
@@ -4080,11 +4277,11 @@ class Constants:
         ago = ""
         modifiers = self.locale.re_values["modifiers"]
         if "há" in self.locale.Modifiers:
-            ago = r"há(?=\s+{number}\s*(?:{units})\b)|".format(
+            ago = r"h[áa](?=\s+{number}\s*(?:{units})\b)|".format(
                 number=self.RE_NUMBER, **self.locale.re_values
             )
             modifiers = "|".join(
-                re.escape(m) for m in self.locale.Modifiers if m != "há"
+                re.escape(m) for m in self.locale.Modifiers if m not in ("há", "ha")
             )
 
         self.RE_MODIFIER = r"""\b(?:
@@ -4231,11 +4428,19 @@ class Constants:
         )
 
         # "march 1rd -13th", but not "25-dec-27", which evalRanges() reads as
-        # "25 - dec - 27", and not the "dec-20" of "dec-2027"
+        # "25 - dec - 27", and not the "dec-20" of "dec-2027". The number in
+        # "dec 28 - 17:00", "28 dec - 5pm" or "28 dec - 17h" is not a day.
         self.DATERNG3 = (
             r"(?!(?<=\d\s-\s){2}\s-\s){0}\s*{rangeseparator}\s*(\d\d?)(?!\d)"
+            r"(?!{timeseparator}\d|\s*(?:{meridian}|{hours})\b)"
             r"(?:\s*(rd|st|nd|th))?(?:{1})?"
-        ).format(self.RE_RDATE3, rangeYear, rangeMonth, **self.locale.re_values)
+        ).format(
+            self.RE_RDATE3,
+            rangeYear,
+            rangeMonth,
+            hours=_re_alternation(self.locale.units["hours"]),
+            **dict(self.locale.re_values, meridian=meridian),
+        )
 
         # "25 - 31 December"; the only named month belongs to both days.
         self.DATERNG4 = r"{0}\.?\s*{rangeseparator}\s*{1}(?:{2})?".format(

@@ -39,6 +39,9 @@ class test(unittest.TestCase):
                         " AND  A HALF",
                         " and a half of it",
                         " and a half-day",
+                        " e meia",
+                        " E  MEIO",
+                        " e meia-noite",
                     ),
                 ):
                     text = f"in {number} {unit}{tail} please".lower()
@@ -57,3 +60,4 @@ class test(unittest.TestCase):
         cal = pdt.Calendar(pdt.Constants("en_US", usePyICU=False))
         self.assertEqual(cal._halvesAsDecimals("in 2 hours and a half"), "in 2.5 hours")
         self.assertEqual(cal._halvesAsDecimals("in 1 day and a half"), "in 1.5 day")
+        self.assertEqual(cal._halvesAsDecimals("in 2 and a half hours"), "in 2.5 hours")

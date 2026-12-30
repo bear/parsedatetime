@@ -39,3 +39,54 @@ def test_nlp_includes_the_day():
 
 def test_ordinal_without_a_month_is_not_a_day():
     assert pdt.Calendar().nlp("the second of three talks", SOURCE) is None
+
+
+@pytest.mark.parametrize(
+    "text, numeric",
+    [
+        ("thirteen october 2015", "13 october 2015"),
+        ("October Thirteen 2015", "October 13 2015"),
+        ("twenty-nine February 2024", "29 February 2024"),
+        ("December thirty one 2015", "December 31 2015"),
+        ("February twenty nine 2019", "February 29 2019"),
+        ("April twenty  two 2024  ", "April 22 2024"),
+    ],
+)
+def test_cardinal_day_with_year(text, numeric):
+    cal = pdt.Calendar()
+    expected, context = cal.parseDT(numeric, SOURCE)
+    assert cal.parseDT(text, SOURCE) == (expected, context)
+    (match,) = cal.nlp(text, SOURCE)
+    assert match == (expected, context, 0, len(text.rstrip()), text.rstrip())
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("a November 2015", "November 2015"),
+        ("thirty two October 2015", "October 2015"),
+        ("thirteenish October 2015", "October 2015"),
+        ("thirteen October", "October"),
+        ("item thirteen October 2015", "October 2015"),
+        ("thirteen. October 2015", "October 2015"),
+    ],
+)
+def test_number_not_part_of_a_date(text, expected):
+    cal = pdt.Calendar()
+    assert cal.parseDT(text, SOURCE) == cal.parseDT(expected, SOURCE)
+    (match,) = cal.nlp(text, SOURCE)
+    assert match[4].strip(" .") == expected
+
+
+@pytest.mark.parametrize("clock", ["0830", "０８３０"])
+def test_leading_zero_clock_is_not_a_year(clock):
+    result, context = pdt.Calendar().parseDT(f"October thirteen {clock}", SOURCE)
+    assert context.hasTime
+    assert (result.hour, result.minute) == (8, 30)
+
+
+def test_cardinal_day_respects_parse_length():
+    cal = pdt.Calendar()
+    cal.max_parse_length = 16
+    matches = cal.nlp("October thirteen 2015", SOURCE)
+    assert [m[4] for m in matches] == ["October", "2015"]

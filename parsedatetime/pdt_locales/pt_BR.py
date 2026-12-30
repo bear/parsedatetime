@@ -12,11 +12,11 @@ decimal_mark = ","
 
 Weekdays = [
     "segunda-feira",
-    "terça-feira",
+    "terça-feira|terca-feira",
     "quarta-feira",
     "quinta-feira",
     "sexta-feira",
-    "sábado",
+    "sábado|sabado",
     "domingo",
 ]
 shortWeekdays = [
@@ -145,8 +145,12 @@ number_hundreds = (
 re_values = re_values.copy()
 re_values.update(
     {
+        # "1º de janeiro", also typed as "1o de janeiro"
+        "daysuffix": r"rd|st|nd|th|\.?º|o",
         "dayofmonth": "of|de",
         "qunits": "h|m|s|d",
+        # "duas horas e meia", "um dia e meio"
+        "andahalf": r"e\s+mei[ao]",
         "now": [*re_values["now"], "agora", "agora mesmo"],
         "yearprefix": r"(?(mthname)(?:de\s+(?=\d{4}\b))?)",
     }
@@ -154,8 +158,9 @@ re_values.update(
 
 # "ago" is short for "agosto" here, not the English modifier
 Modifiers = {k: v for k, v in Modifiers.items() if k != "ago"}
-# "3 dias atrás" and "há 3 dias" both mean three days ago
-Modifiers.update({"atrás": -1, "há": -1})
+# "3 dias atrás" and "há 3 dias" both mean three days ago, also typed without
+# the accents
+Modifiers.update({"atrás": -1, "atras": -1, "há": -1, "ha": -1})
 
 dayOffsets = {
     **dayOffsets,
@@ -195,6 +200,6 @@ units = {
     "hours": ["hora", "horas", "h"],
     "days": ["dia", "dias", "d"],
     "weeks": ["semana", "semanas"],
-    "months": ["mês", "meses"],
+    "months": ["mês", "mes", "meses"],
     "years": ["ano", "anos"],
 }

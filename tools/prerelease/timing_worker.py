@@ -16,6 +16,7 @@ import json
 import statistics
 import sys
 import time
+from functools import partial
 
 clock = time.perf_counter
 
@@ -78,15 +79,19 @@ def calls(sample):
 
     result = {"import_ms": imported * 1e3, "first_use_ms": first_use * 1e3}
     for text in NAMED_PHRASES:
-        result["parse: " + text] = best_of(lambda: cal.parse(text), 7, 100) * 1e6
+        result["parse: " + text] = best_of(partial(cal.parse, text), 7, 100) * 1e6
     result["nlp: long sentence"] = best_of(lambda: cal.nlp(LONG_SENTENCE), 7, 20) * 1e6
     for method in ("parse", "nlp"):
         call = getattr(cal, method)
-        times = [best_of(lambda: call(text), 2, 10) for text in sample]
+        times = [best_of(partial(call, text), 2, 10) for text in sample]
         result["median %s over %d phrases" % (method, len(sample))] = (
             statistics.median(times) * 1e6
         )
     return result
+
+
+def time_limit(call, make, size, rounds):
+    return best_of(lambda: call(make(size)), rounds)
 
 
 def limits():
@@ -97,8 +102,8 @@ def limits():
     for name, method, make, small, full in LIMIT_CASES:
         call = getattr(cal, method)
         call(make(10))  # warm up: compile the patterns first
-        quick = best_of(lambda: call(make(small)), 3)
-        slow = best_of(lambda: call(make(full)), 2)
+        quick = time_limit(call, make, small, 3)
+        slow = time_limit(call, make, full, 2)
         result[name] = {"small": quick, "full": slow, "sizes": [small, full]}
     return result
 

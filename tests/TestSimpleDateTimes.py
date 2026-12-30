@@ -821,6 +821,33 @@ class test(unittest.TestCase):
             (target, pdtContext(pdtContext.ACU_HALFDAY)),
         )
 
+    def testTwelveMidnight(self):
+        start = datetime.datetime(2026, 12, 23, 10, 15)
+
+        for text, day in (
+            ("12:00 midnight", 23),
+            ("12:00:00 midnight", 23),
+            ("12:00 midnight tomorrow", 24),
+            ("friday 12:00 midnight", 25),
+        ):
+            target = datetime.datetime(2026, 12, day)
+            with self.subTest(text=text):
+                self.assertEqual(self.cal.parseDT(text, start)[0], target)
+                (match,) = self.cal.nlp(text, start)
+                self.assertEqual((match[0], match[4]), (target, text))
+
+        first, last, flag = self.cal.evalRanges("8:00 - 12:00 midnight", start)
+        self.assertEqual((first[:5], flag), ((2026, 12, 23, 8, 0), 2))
+        self.assertEqual(last[:5], (2026, 12, 24, 0, 0))
+
+        for text, hour in (("12:00 noon", 12), ("12:00", 12), ("midnight 1:00", 1)):
+            for source in (start, datetime.datetime(2026, 12, 23)):
+                with self.subTest(text=text, source=source):
+                    self.assertEqual(
+                        self.cal.parseDT(text, source)[0],
+                        datetime.datetime(2026, 12, 23, hour),
+                    )
+
     def testMidnight(self):
         start = datetime.datetime(
             self.yr, self.mth, self.dy, self.hr, self.mn, self.sec
