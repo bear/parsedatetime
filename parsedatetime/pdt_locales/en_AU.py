@@ -8,6 +8,11 @@ localeID = "en_AU"
 dateSep = ["-", "/"]
 uses24 = False
 
+clockHour = oclock
+clockHourFormat = "%s:00"
+re_values = re_values.copy()
+re_values["nlptime"] = rf"{oclock}(?:\s*(?:{re_values['meridian']})(?!\w))?"
+
 dateFormats = {
     "full": "EEEE, d MMMM yyyy",
     "long": "d MMMM yyyy",

@@ -307,3 +307,9 @@ magnitude = {
 }
 
 ignore = ("and", ",")
+
+# "5 o'clock" and "five o'clock", used by the English locales
+oclock = (
+    r"\b(?P<hour>0?[1-9]|1[0-2]|one|two|three|four|five|six|seven|eight|nine|ten"
+    r"|eleven|twelve)\s+o['\u2019]?\s?clock\b"
+)
