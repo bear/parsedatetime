@@ -1433,7 +1433,7 @@ class Calendar:
             modifier = "end of"
             ctx.updateAccuracy(ctx.ACU_DAY)
         if modifier.startswith("end"):
-            # "end of the"
+            # "end of the" or "end of the month of"
             modifier = "end of"
         if modifier == "past":
             modifier = "last"
@@ -4254,8 +4254,12 @@ class Constants:
                 r"last\s+day\s+of(?:\s+the)?"
                 r"(?=\s+(?:(?:this|next|last|previous|prev)\s+)?"
                 r"(?:month|year|{months}|{shortmonths})\b)|"
-                # "end of the month", but not "end of the road",
-                # "end of the month of March" or "end of the month before last"
+                # "end of the month of March"
+                r"end\s+of\s+(?:the\s+)?month\s+of"
+                r"(?=\s+(?:(?:this|next|last|previous|prev)\s+)?"
+                r"(?:{months}|{shortmonths})\b)|"
+                # "end of the month", but not "end of the road" or
+                # "end of the month before last"
                 r"end\s+of\s+the"
                 r"(?=\s+(?:(?:this|next|last|previous|prev)\s+)?"
                 r"(?:day|week|month|year)\b"

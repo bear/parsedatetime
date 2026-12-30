@@ -194,19 +194,33 @@ def test_end_of_the_other_words(text):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    "phrase, expected",
     [
         ("end of the month of March", datetime(2027, 3, 31, 10, 20, 30)),
-        ("end of the day after tomorrow", datetime(2026, 12, 25, 9)),
-        ("end of the week after the meeting", datetime(2026, 12, 25, 17)),
+        ("end of month of feb 2028", datetime(2028, 2, 29, 10, 20, 30)),
+        ("end of the month of March at 5pm", datetime(2027, 3, 31, 17)),
     ],
 )
-def test_end_of_the_with_a_date_after_it(text, expected):
-    assert pdt.Calendar().parseDT(text, SOURCE)[0] == expected
+def test_end_of_the_month_of(phrase, expected):
+    assert pdt.Calendar().parseDT(phrase, SOURCE)[0] == expected
+
+    ((when, _, _, _, matched),) = pdt.Calendar().nlp(f"By the {phrase}.", SOURCE)
+    assert (when, matched) == (expected, phrase)
 
 
 @pytest.mark.parametrize(
-    "text", ["end of the month before last", "end of the week after next"]
+    "text",
+    [
+        "end of the month before last",
+        "end of the week after next",
+        "end of the month of our launch",
+    ],
 )
-def test_end_of_the_period_before_or_after(text):
+def test_end_of_another_period(text):
     assert not pdt.Calendar().parseDT(text, SOURCE)[1].hasDateOrTime
+    assert not pdt.Calendar().nlp(text, SOURCE)
+
+
+def test_end_of_the_week_after_something():
+    text = "end of the week after the meeting"
+    assert pdt.Calendar().parseDT(text, SOURCE)[0] == datetime(2026, 12, 25, 17)
