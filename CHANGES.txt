@@ -311,6 +311,11 @@
     day tomorrow" are read, as "end of month" was. "the" is only accepted
     before day, week, month or year, so "end of the road" is not a date
     (#595, thanks to @leofdezzz).
+    A yearless range that starts on 29 February stays in the leap year while
+    it is in progress: on 1 March 2028, "feb 29 - mar 2" is 29 February to 2
+    March 2028, where it was 2032, and "feb 29 - jan 2" is that day to 2
+    January 2029 until it ends. Once "feb 29 - mar 2" has ended, from 3 March
+    2028, it is still 2032 (#598, thanks to @guobingke).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)

@@ -1147,7 +1147,13 @@ class Calendar:
             if retFlag == 1 and not (sctx.accuracy | ectx.accuracy) & sctx.ACU_YEAR:
                 crossesYear = startDT[1:3] > endDT[1:3]
                 if startDT[1:3] == (2, 29):
-                    endDT = self._withRangeYear(endDT, startDT[0] + crossesYear)
+                    # The range may still be in progress even though parsing
+                    # February 29 alone has advanced to the next leap year.
+                    year = endDT[0] - crossesYear
+                    if 0 < year < startDT[0] and calendar.isleap(year):
+                        startDT = self._withRangeYear(startDT, year)
+                    else:
+                        endDT = self._withRangeYear(endDT, startDT[0] + crossesYear)
                 elif endDT[1:3] == (2, 29):
                     startDT = self._withRangeYear(startDT, endDT[0] - crossesYear)
 

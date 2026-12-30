@@ -80,6 +80,21 @@ def test_leap_day_in_date_range(text, start, end):
     )
 
 
+@pytest.mark.parametrize(
+    "text, source, start, end",
+    [
+        ("feb 29 - mar 2", (2028, 3, 1), (2028, 2, 29), (2028, 3, 2)),
+        ("02/29 - 03/02", (2028, 3, 2), (2028, 2, 29), (2028, 3, 2)),
+        ("feb 29 - jan 2", (2029, 1, 1), (2028, 2, 29), (2029, 1, 2)),
+        ("feb 29 - mar 2", (2028, 3, 3), (2032, 2, 29), (2032, 3, 2)),
+    ],
+)
+def test_range_starting_on_leap_day_in_progress(text, source, start, end):
+    reference = datetime(*source, 14, 30, 15).timetuple()
+    left, right, flag = pdt.Calendar().evalRanges(text, reference)
+    assert (left[:3], right[:3], flag) == (start, end, 1)
+
+
 def test_infer_year_before_validating_leap_day():
     assert ranges("feb 29 - jan 2, 2029") == (
         datetime(2028, 2, 29, 14, 30, 15),
