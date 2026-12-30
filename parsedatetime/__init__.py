@@ -2166,7 +2166,7 @@ class Calendar:
             else:
                 hr, mn, sec = _extract_time(m)
 
-            if hr == 24:
+            if (hr, mn, sec) == (24, 0, 0):
                 hr = 0
 
             meridian = m.group("meridian").lower()
@@ -2201,7 +2201,7 @@ class Calendar:
             hr, mn, sec = _extract_time(m)
         # parse() moves "24:00" to the next day if a date is written
         self.currentContext.endOfDay = (hr, mn, sec) == (24, 0, 0)
-        if hr == 24:
+        if self.currentContext.endOfDay:
             hr = 0
 
         # time validation
