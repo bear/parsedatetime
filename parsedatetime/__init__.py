@@ -1828,8 +1828,9 @@ class Calendar:
                         # the date already set, so they must not move the year.
                         if modifier not in ("before", "after", "from", "prior", "vor"):
                             yr, mth, dy, hr, mn, sec, wd, yd, isdst = t
-                            start = datetime.datetime(yr, mth, dy, hr, mn, sec)
-                            t = self.inc(start, year=offset).timetuple()
+                            if not (offset > 0 and yr > sourceTime[0]):
+                                start = datetime.datetime(yr, mth, dy, hr, mn, sec)
+                                t = self.inc(start, year=offset).timetuple()
                     elif u in self.ptc.Weekdays:
                         t = t + datetime.timedelta(weeks=offset)
                 elif (

@@ -356,10 +356,8 @@ class test(unittest.TestCase):
         # (this used to fail on February 28th of a leap year, see #282).
         self._checkNextMonth(datetime.datetime(2026, 3, 15, 10, 15, 0))
 
-    @unittest.expectedFailure
     def testNextMonthFromLeapDay(self):
-        # "next February 28" from February 29th lands two years ahead, not one
-        # (#282). Remove expectedFailure when that is fixed.
+        # "next February 28" from February 29th lands one year ahead (#282).
         self._checkNextMonth(datetime.datetime(2028, 2, 29, 10, 15, 0))
 
     def testSpecials(self):
