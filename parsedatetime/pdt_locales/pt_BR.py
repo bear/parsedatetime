@@ -145,6 +145,8 @@ number_hundreds = (
 re_values = re_values.copy()
 re_values.update(
     {
+        # "1º de janeiro", also typed as "1o de janeiro"
+        "daysuffix": r"rd|st|nd|th|\.?º|o",
         "dayofmonth": "of|de",
         "qunits": "h|m|s|d",
         "now": [*re_values["now"], "agora", "agora mesmo"],

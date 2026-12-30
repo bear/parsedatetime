@@ -97,6 +97,8 @@ re_values.update(
         "nlptime": f"{morning}|{clockHour}",
         "timeconnector": ["a", "las"],
         "meridian": r"am|pm|a\.m\.|p\.m\.",
+        # "1º de enero", "1.º de enero" and "1ro de enero"
+        "daysuffix": r"rd|st|nd|th|\.?º|ro",
         "dayofmonth": "of|de",
         "yearprefix": r"(?(mthname)(?:(?:de|del)\s+(?=\d{4}\b))?)",
     }

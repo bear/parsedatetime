@@ -965,6 +965,9 @@ class Calendar:
         """
         numeric = r"(?:\d{4}-\d\d?-\d\d?|\d\d?-\d\d?-(?:\d{4}|\d\d))"
         named = r"\d\d?-[^\W\d_]+-\d{4}"
+        # Russian "5-го января" is one day: write it as "5го января"
+        suffix = self.ptc.locale.re_values["daysuffix"]
+        s = re.sub(rf"(?<=\d)-(?=(?:{suffix})(?<=\w)\b)", "", s)
         dates = s
         for date, sep in ((numeric, "."), (named, " ")):
             dates = re.sub(
