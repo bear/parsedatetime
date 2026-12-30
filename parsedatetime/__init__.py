@@ -2194,6 +2194,37 @@ class Calendar:
 
         return re.sub(pattern, asTime, s)
 
+    def _cardinalDayAsNumber(self, s):
+        """
+        Read "October thirteen 2015" or "thirteen October 2015" as a date.
+        Require the entire input to be a date with a four-digit year, so a
+        number in the surrounding text cannot become the day.
+        """
+        text = s.rstrip()
+        if not text[-4:].isdecimal():
+            return s
+        if self.ptc.localeID not in ("en_US", "en_GB", "en_AU"):
+            return s
+        words = text.lower().split()
+        if len(words) not in (3, 4) or len(words[-1]) != 4:
+            return s
+        year = words.pop()
+        # Keep leading-zero clocks such as "0830" as times.
+        if int(year) < 1000:
+            return s
+        if words[0] in self.ptc.MonthOffsets:
+            month = words.pop(0)
+        elif words[-1] in self.ptc.MonthOffsets:
+            month = words.pop()
+        else:
+            return s
+        word = " ".join(words)
+        day = self.ptc.numbers.get(word, 0)
+        if word in ("a", "an") or not 1 <= day <= 31:
+            return s
+        # Keep the year in place so nlp() returns the original span.
+        return f"{day} {month}".ljust(len(text) - 4) + year
+
     def _shortYearsAfterComma(self, s):
         """
         Write the year of "Dec 25 '27" and "December '27" as in "Dec 25, 27",
@@ -2913,6 +2944,9 @@ class Calendar:
         debug and logging.debug("parse()")
 
         self._check_length(datetimeString, self.max_parse_length, "parse")
+        nested = getattr(self._nested, "parsing", False)
+        if not nested:
+            datetimeString = self._cardinalDayAsNumber(datetimeString)
 
         # each of these needs a period or a quote, so skip them without one
         if "." in datetimeString:
@@ -2945,7 +2979,6 @@ class Calendar:
         # duration of one outer call.
         # A call made by parse() itself also gets a piece of text that is
         # already prepared and may have lost the words that came before it.
-        nested = getattr(self._nested, "parsing", False)
         if not nested:
             self._nested.results = {}
         key = (datetimeString, tuple(sourceTime))
@@ -3250,6 +3283,9 @@ class Calendar:
         self._check_length(inputString, self.max_nlp_length, "nlp")
 
         orig_inputstring = inputString
+        # Do not join matches into a date too long for parse().
+        if self.max_parse_length is None or len(inputString) <= self.max_parse_length:
+            inputString = self._cardinalDayAsNumber(inputString)
 
         # replace periods at the end of sentences w/ spaces
         # opposed to removing them altogether in order to
