@@ -273,6 +273,16 @@
     The deprecation warning for the flag-style Calendar() points at the
     caller's line, and Constants(fallbackLocales=...) takes a tuple as well
     as a list (#579, thanks to @leofratu).
+    A number before "and a half" is read: "two and a half hours", "1 and a
+    half days", "2 and a half hours ago" and "in 1,000 and a half days" are
+    2.5 hours, 1.5 days, 2.5 hours back and 1000.5 days. "an hour and a half"
+    and "a day and a half" were already read. The first four gave the source
+    time before, and nlp() found nothing (#575, thanks to @LucaCardoni).
+    A four-digit year that touches the comma is kept: "Jan 5 - 8,2028" is 5
+    to 8 January 2028, where it was 2027, and "Jan 5,2028", "5 Jun.,2010" and
+    "June,2010" are read with their year, where parse() gave the next 5
+    January, 5 June or 1 June and nlp() left the year out of the match (#584,
+    thanks to @guobingke).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
