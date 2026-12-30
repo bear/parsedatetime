@@ -163,3 +163,28 @@ def test_not_read(cal, text):
 def test_article_is_not_a_number(cal, text):
     # "a" is "the" in Portuguese, not the English "a"
     assert cal.nlp(text, SOURCE) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("duas horas e meia", datetime(2026, 12, 23, 12, 45)),
+        ("há duas horas e meia", datetime(2026, 12, 23, 7, 45)),
+        ("2 horas e meia atrás", datetime(2026, 12, 23, 7, 45)),
+        ("um dia e meio", datetime(2026, 12, 24, 22, 15)),
+        # typed without the accents
+        ("ha cinco dias", datetime(2026, 12, 18, 10, 15)),
+        ("cinco dias atras", datetime(2026, 12, 18, 10, 15)),
+        ("ha 1 hora e 30 minutos", datetime(2026, 12, 23, 8, 45)),
+        ("1 hora e 30 minutos atras", datetime(2026, 12, 23, 8, 45)),
+        ("um mes atrás", datetime(2026, 11, 23, 10, 15)),
+    ],
+)
+def test_halves_and_missing_accents(cal, text, expected):
+    assert cal.parseDT(text, SOURCE)[0] == expected
+    assert [(m[0], m[4]) for m in cal.nlp(text, SOURCE)] == [(expected, text)]
+
+
+@pytest.mark.parametrize("text", ["5 ha", "ha muito tempo"])
+def test_ha_without_a_duration(cal, text):
+    assert cal.nlp(text, SOURCE) is None

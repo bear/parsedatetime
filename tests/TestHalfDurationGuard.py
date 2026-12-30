@@ -39,6 +39,9 @@ class test(unittest.TestCase):
                         " AND  A HALF",
                         " and a half of it",
                         " and a half-day",
+                        " e meia",
+                        " E  MEIO",
+                        " e meia-noite",
                     ),
                 ):
                     text = f"in {number} {unit}{tail} please".lower()
