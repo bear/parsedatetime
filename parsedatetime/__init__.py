@@ -993,7 +993,7 @@ class Calendar:
         rangeFlag = retFlag = 0
         startStr = endStr = ""
 
-        text = s = datetimeString.strip().lower()
+        text = s = self._twelveAsMidnight(datetimeString.strip().lower())
 
         if self.ptc.rangeSep in s:
             s = self._unhyphenDates(s)
@@ -2192,6 +2192,19 @@ class Calendar:
             flags=re.IGNORECASE | re.VERBOSE,
         )
 
+    def _twelveAsMidnight(self, s):
+        """
+        Write "12:00 midnight" as "00:00 midnight", or it is read as noon.
+        """
+        if "12" not in s:
+            return s
+        sources = self.ptc.re_sources.items()
+        words = [word for word, source in sources if source["hr"] == 0]
+        if not words:
+            return s
+        clock = r"\b12(?=(?::\d\d){1,2}\s+(?:%s)\b)"
+        return re.sub(clock % "|".join(map(re.escape, words)), "00", s)
+
     def _halvesAsDecimals(self, s):
         """
         Write a duration such as "an hour and a half" as "1.5 hour".
@@ -2934,6 +2947,7 @@ class Calendar:
                 s = re.sub(morning, "morning", s)
             if not nested:
                 s = self._halvesAsDecimals(self._clockHoursAsTimes(s))
+                s = self._twelveAsMidnight(s)
             debug and logging.debug(f"remainedString (before parsing): [{s}]")
 
             while s:
