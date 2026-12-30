@@ -224,6 +224,7 @@ dayOffsets = {
     "apres demain": 2,
     "demain": 1,
     "aujourd'hui": 0,
+    "aujourd’hui": 0,
     "hier": -1,
     "avant-hier": -2,
     "avant hier": -2,

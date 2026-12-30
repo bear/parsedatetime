@@ -43,6 +43,16 @@ class test(unittest.TestCase):
                 "Locale not set to fr_FR - check if PyICU is installed"
             )
 
+    def testTodayApostrophes(self):
+        source = datetime.datetime(2026, 12, 23, 12)
+        for text in ("aujourd'hui", "aujourd’hui"):
+            with self.subTest(text=text):
+                result, status = self.cal.parseDT(text, source)
+                self.assertTrue(status.hasDate)
+                self.assertEqual(result.date(), source.date())
+                matches = self.cal.nlp(f"Pour {text}.", source)
+                self.assertEqual([m[4] for m in matches], [text])
+
     def testClockHours(self):
         start = datetime.datetime(2026, 12, 23, 9, 0, 0).timetuple()
 
