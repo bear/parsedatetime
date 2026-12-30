@@ -1446,10 +1446,13 @@ class Calendar:
 
         durations = []
         # these count the durations after them back; the value joins two of them
+        german_last = ("letzte", "letzten", "vergangene", "vergangenen")
+        german_last += ("vorherige", "vorherigen")
         joiner = {
             **dict.fromkeys(("last", "previous", "prev", "prior"), "and "),
             **dict.fromkeys(("il y a", "y a"), "et "),
             **dict.fromkeys(("laatste", "vorige", "vorig"), "en "),
+            **dict.fromkeys(german_last, "und "),
         }.get(modifier)
         if joiner:
             durations, rest = self._leadingDurations(chunk2, joiner)
