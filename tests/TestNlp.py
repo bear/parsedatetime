@@ -222,11 +222,12 @@ class test(unittest.TestCase):
                 self.assertEqual(
                     [
                         (match[0], match[2], found and match[4])
-                        for match, (_, _, found) in zip(result or (), check)
+                        for match, (_, _, found) in zip(
+                            result or (), check, strict=True
+                        )
                     ],
                     check,
                 )
-                self.assertEqual(len(result), len(check))
 
     def testFalsePositives(self):
         # negative testing - no matches should return None

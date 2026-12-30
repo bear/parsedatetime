@@ -62,6 +62,7 @@ def test_half_of_something_else_is_left_alone(text, expected):
         ("last two and a half hours", datetime(2026, 12, 25, 7, 30)),
         ("past two and a half hours", datetime(2026, 12, 25, 7, 30)),
         ("in 2 days and one and a half hours", datetime(2026, 12, 27, 11, 30)),
+        ("in 1,000 and a half days", datetime(2029, 9, 20, 22)),
     ],
 )
 def test_number_and_a_half(text, expected):
