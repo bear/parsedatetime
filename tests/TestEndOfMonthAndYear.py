@@ -157,3 +157,37 @@ def test_nlp_keeps_a_dated_time_apart_from_the_end_of_a_period(phrase):
     matches = pdt.Calendar().nlp(phrase, SOURCE)
 
     assert [match[0].hour for match in matches] == [17, 9]
+
+
+@pytest.mark.parametrize(
+    "phrase, expected",
+    [
+        ("end of the month", datetime(2026, 12, 31, 9)),
+        ("end of the next month", datetime(2027, 1, 31, 9)),
+        ("5pm end of the month", datetime(2026, 12, 31, 17)),
+        ("end of the month at 5pm", datetime(2026, 12, 31, 17)),
+        ("end of the year", datetime(2026, 12, 31, 10, 20, 30)),
+        ("End of the Week", datetime(2026, 12, 25, 17)),
+        ("end of the day", datetime(2026, 12, 23, 17)),
+        ("end of the day tomorrow", datetime(2026, 12, 24, 17)),
+        ("friday end of the day", datetime(2026, 12, 25, 17)),
+    ],
+)
+def test_end_of_the(phrase, expected):
+    result, context = pdt.Calendar().parseDT(phrase, SOURCE)
+
+    assert result == expected
+    assert context.hasDate
+
+    text = f"Send it by the {phrase}, please"
+    ((when, _, start, end, matched),) = pdt.Calendar().nlp(text, SOURCE)
+    assert (when, matched) == (expected, phrase)
+    assert text[start:end] == matched
+
+
+@pytest.mark.parametrize("text", ["end of the road", "end of the monthly report"])
+def test_end_of_the_other_words(text):
+    result, context = pdt.Calendar().parseDT(text, SOURCE)
+
+    assert result == SOURCE
+    assert not context.hasDateOrTime

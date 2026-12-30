@@ -1432,6 +1432,9 @@ class Calendar:
         if lastDayOf:
             modifier = "end of"
             ctx.updateAccuracy(ctx.ACU_DAY)
+        if modifier.startswith("end"):
+            # "end of the"
+            modifier = "end of"
         if modifier == "past":
             modifier = "last"
         offset = self.ptc.Modifiers[modifier]
@@ -4251,6 +4254,10 @@ class Constants:
                 r"last\s+day\s+of(?:\s+the)?"
                 r"(?=\s+(?:(?:this|next|last|previous|prev)\s+)?"
                 r"(?:month|year|{months}|{shortmonths})\b)|"
+                # "end of the month", but not "end of the road"
+                r"end\s+of\s+the"
+                r"(?=\s+(?:(?:this|next|last|previous|prev)\s+)?"
+                r"(?:day|week|month|year)\b)|"
             ).format(**self.locale.re_values)
 
         # Only treat "past" as "last" before a duration. In "past noon"
