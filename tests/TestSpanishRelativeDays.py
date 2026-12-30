@@ -9,6 +9,9 @@ import parsedatetime as pdt
     ("text", "expected"),
     [
         ("anteayer", date(2024, 2, 28)),
+        ("antes de ayer", date(2024, 2, 28)),
+        ("antes  de ayer", date(2024, 2, 28)),
+        ("antier", date(2024, 2, 28)),
         ("ayer", date(2024, 2, 29)),
         ("hoy", date(2024, 3, 1)),
         ("mañana", date(2024, 3, 2)),
