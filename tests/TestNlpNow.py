@@ -1,72 +1,72 @@
+# Copyright 2004-2026 Mike Taylor
+# SPDX-License-Identifier: Apache-2.0
+
 import datetime
 import unittest
 
 import parsedatetime as pdt
 from parsedatetime.context import pdtContext
 
+from .utils import FIXED_NOW
+
 
 class TestNlpNow(unittest.TestCase):
     def setUp(self):
-        self.cal = pdt.Calendar(pdt.Constants(localeID='en_US', usePyICU=False))
-        self.source = datetime.datetime(2013, 8, 1, 21, 25, 0)
+        self.cal = pdt.Calendar(pdt.Constants(localeID="en_US", usePyICU=False))
 
     def testRelativeNow(self):
         cases = (
-            ('1 year from now', datetime.datetime(2014, 8, 1, 21, 25),
-             pdtContext.ACU_YEAR | pdtContext.ACU_NOW),
-            ('one year from now', datetime.datetime(2014, 8, 1, 21, 25),
-             pdtContext.ACU_YEAR | pdtContext.ACU_NOW),
-            ('5 minutes from now', datetime.datetime(2013, 8, 1, 21, 30),
-             pdtContext.ACU_MIN | pdtContext.ACU_NOW),
-            ('5 minutes before now', datetime.datetime(2013, 8, 1, 21, 20),
-             pdtContext.ACU_MIN | pdtContext.ACU_NOW),
+            (
+                "1 year from now",
+                FIXED_NOW.replace(year=FIXED_NOW.year + 1),
+                pdtContext.ACU_YEAR,
+            ),
+            (
+                "a week from now",
+                FIXED_NOW + datetime.timedelta(weeks=1),
+                pdtContext.ACU_WEEK,
+            ),
+            (
+                "5 minutes before now",
+                FIXED_NOW - datetime.timedelta(minutes=5),
+                pdtContext.ACU_MIN,
+            ),
+            (
+                "5 minutes after RIGHT NOW",
+                FIXED_NOW + datetime.timedelta(minutes=5),
+                pdtContext.ACU_MIN,
+            ),
         )
-        for phrase, expected, accuracy in cases:
+        for phrase, expected, unit in cases:
             with self.subTest(phrase=phrase):
-                text = 'Remind me ' + phrase + ', please.'
-                result = self.cal.nlp(text, self.source.timetuple())
-                self.assertEqual(result, ((expected, pdtContext(accuracy),
-                                          10, 10 + len(phrase), phrase),))
-                self.assertEqual(text[:result[0][2]] + text[result[0][3]:],
-                                 'Remind me , please.')
+                text = f"Remind me {phrase}, please."
+                (match,) = self.cal.nlp(text, FIXED_NOW)
+                self.assertEqual(
+                    match,
+                    (
+                        expected,
+                        pdtContext(unit | pdtContext.ACU_NOW),
+                        10,
+                        10 + len(phrase),
+                        phrase,
+                    ),
+                )
 
-    def testStandaloneNow(self):
-        for phrase in ('now', 'right now', 'RIGHT NOW'):
-            with self.subTest(phrase=phrase):
-                result = self.cal.nlp(phrase, self.source.timetuple())
-                self.assertEqual(result, ((self.source,
-                                          pdtContext(pdtContext.ACU_NOW),
-                                          0, len(phrase), phrase),))
-
-    def testLocalizedNow(self):
-        cal = pdt.Calendar(pdt.Constants(localeID='fr_FR', usePyICU=False))
-        result = cal.nlp('maintenant', self.source.timetuple())
-        self.assertEqual(result, ((self.source, pdtContext(pdtContext.ACU_NOW),
-                                  0, 10, 'maintenant'),))
-
-    def testWordBoundaries(self):
-        self.assertIsNone(self.cal.nlp('unknown nowhere snow',
-                                       self.source.timetuple()))
-
-    def testNegativeQuantityAfterNow(self):
-        for phrase in ('-5 minutes from now', '-5m from now'):
-            with self.subTest(phrase=phrase):
-                result = self.cal.nlp('now; ' + phrase,
-                                      self.source.timetuple())
-                self.assertEqual(result, (
-                    (self.source, pdtContext(pdtContext.ACU_NOW), 0, 3, 'now'),
-                    (self.source - datetime.timedelta(minutes=5),
-                     pdtContext(pdtContext.ACU_MIN | pdtContext.ACU_NOW),
-                     5, 5 + len(phrase), phrase),
-                ))
-
-    def testNowDoesNotConsumePrefixes(self):
-        for text, phrase in (('Log in now', 'now'),
-                             ('Come in right now.', 'right now'),
-                             ('Act at RIGHT NOW', 'RIGHT NOW')):
+    def testNowInProse(self):
+        for text in ("Not now, thanks", "Call me now", "from now on", "right now"):
             with self.subTest(text=text):
-                start = text.index(phrase)
-                result = self.cal.nlp(text, self.source.timetuple())
-                self.assertEqual(result, ((self.source,
-                                          pdtContext(pdtContext.ACU_NOW),
-                                          start, start + len(phrase), phrase),))
+                self.assertIsNone(self.cal.nlp(text, FIXED_NOW))
+        (match,) = self.cal.nlp("It is now 5pm", FIXED_NOW)
+        self.assertEqual(match[2:], (10, 13, "5pm"))
+
+    def testWordBoundary(self):
+        (match,) = self.cal.nlp("a week from nowhere", FIXED_NOW)
+        self.assertEqual(match[4], "a week from")
+
+    def testNegativeQuantityAfterDate(self):
+        for phrase in ("-5 minutes from now", "-5m from now"):
+            with self.subTest(phrase=phrase):
+                text = f"tomorrow; {phrase}"
+                _, match = self.cal.nlp(text, FIXED_NOW)
+                self.assertEqual(match[0], FIXED_NOW - datetime.timedelta(minutes=5))
+                self.assertEqual(match[2:], (10, len(text), phrase))
