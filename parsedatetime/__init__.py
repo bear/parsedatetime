@@ -1245,7 +1245,13 @@ class Calendar:
         return float(self.ptc._numberValue(quantity) or 0)
 
     # the words for "ago", and what else joins the durations before them
-    _ago_joiners = {"ago": (), "geleden": ("en",), "atrás": ("e",), "назад": ("и",)}
+    _ago_joiners = {
+        "ago": (),
+        "geleden": ("en",),
+        "atrás": ("e",),
+        "atras": ("e",),
+        "назад": ("и",),
+    }
 
     def _evalCompoundDuration(self, s, modifier, sourceTime):
         # Separate quantities written without a space: "1h30m" -> "1h 30m"
@@ -1353,7 +1359,7 @@ class Calendar:
         dates += self.ptc._cre_date.finditer(text)
         return any(m.start("date") <= number.start() < m.end("date") for m in dates)
 
-    _past_joiners = {"vor": "und", "há": "e"}
+    _past_joiners = {"vor": "und", "há": "e", "ha": "e"}
 
     def _leadingDurations(self, text, joiner):
         """
@@ -1885,7 +1891,15 @@ class Calendar:
 
             chunk1 = chunk1.strip()
             compoundTime = None
-            if modifier in ("ago", "before", "vor", "geleden", "atrás", "назад"):
+            if modifier in (
+                "ago",
+                "before",
+                "vor",
+                "geleden",
+                "atrás",
+                "atras",
+                "назад",
+            ):
                 compoundTime = self._evalCompoundDuration(chunk1, modifier, sourceTime)
             if compoundTime is not None:
                 chunk1 = ""
@@ -4254,11 +4268,11 @@ class Constants:
         ago = ""
         modifiers = self.locale.re_values["modifiers"]
         if "há" in self.locale.Modifiers:
-            ago = r"há(?=\s+{number}\s*(?:{units})\b)|".format(
+            ago = r"h[áa](?=\s+{number}\s*(?:{units})\b)|".format(
                 number=self.RE_NUMBER, **self.locale.re_values
             )
             modifiers = "|".join(
-                re.escape(m) for m in self.locale.Modifiers if m != "há"
+                re.escape(m) for m in self.locale.Modifiers if m not in ("há", "ha")
             )
 
         self.RE_MODIFIER = r"""\b(?:
