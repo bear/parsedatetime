@@ -4110,14 +4110,17 @@ class Constants:
                                     (?P<mthname>
                                         {months}|{shortmonths}
                                     )\b
-                                    (?:\.(?=,?\s+{yearprefix}\d))?
+                                    (?:\.(?=,?\s+{yearprefix}\d|,\d{{4}}\b))?
                                     # "July the 4th", but not "in July the 2nd week"
                                     (?:\s+the(?=\s+(?:[1-9]|[12]\d|3[01])(?:{daysuffix})\b
                                                 (?!\s+(?:{units})\b)))?
                                     |
                                     # A comma only comes before the year if the month does too, so that
                                     # the 12 in "Closed, 12 Feb 2051" is the day.
-                                    (?:(?(mthname),?|)(?<!\s)\s+{yearprefix}|(?(day)(?<=[^\W\d])-|$-^))
+                                    # As in rangeYear, a four-digit year can touch the comma.
+                                    (?:(?(mthname),?|)(?<!\s)\s+{yearprefix}
+                                     |(?(mthname),(?=\d{{4}}\b)|$-^)
+                                     |(?(day)(?<=[^\W\d])-|$-^))
                                     (?P<year>\d\d(?:\d\d|))\b
                                     (?!\s*{notdatesep}(?:{timecomponents}))
                                 ){{1,3}}
