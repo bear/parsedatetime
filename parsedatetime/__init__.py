@@ -1226,6 +1226,17 @@ class Calendar:
         if not quantity:
             return 1.0
 
+        # A thousands separator ("1,000 days", or "1.000 Tage" where the
+        # decimal mark is a comma) is not part of the value.
+        decimal_mark = self.ptc.locale.decimal_mark
+        thousands_mark = "," if decimal_mark == "." else "."
+        if re.fullmatch(
+            r"-?\d{1,3}(?:%s\d{3})+(?:%s\d+)?"
+            % (re.escape(thousands_mark), re.escape(decimal_mark)),
+            quantity.strip(),
+        ):
+            quantity = quantity.replace(thousands_mark, "")
+
         try:
             return float(quantity.replace(",", "."))
         except ValueError:
@@ -3983,6 +3994,9 @@ class Constants:
                 r"\ ", r"\s"
             )
             self.locale.re_values["decimal_mark"] = re.escape(self.locale.decimal_mark)
+            self.locale.re_values["thousands_mark"] = re.escape(
+                "," if self.locale.decimal_mark == "." else "."
+            )
 
             units = [
                 unit for units in self.locale.units.values() for unit in units
@@ -4131,7 +4145,7 @@ class Constants:
                               )
                               \b""".format(**self.locale.re_values)
 
-        self.RE_NUMBER = r"(\b(?:{numbers})\b|\d+(?:{decimal_mark}\d+|)|(?<!\w){decimal_mark}\d+)".format(
+        self.RE_NUMBER = r"(\b(?:{numbers})\b|\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d+(?:{decimal_mark}\d+|)|(?<!\w){decimal_mark}\d+)".format(
             **self.locale.re_values
         )
 
@@ -4142,7 +4156,7 @@ class Constants:
         self.RE_UNITS_ONLY = r"""\b({units})\b""".format(**self.locale.re_values)
 
         # A quantity may be followed by the next one without a space, as in "1h30m"
-        qty_end = r"""(?:\b|(?=(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b))"""
+        qty_end = r"""(?:\b|(?=(?:(?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d+(?:{decimal_mark}\d+|))(?:{units}|{qunits}))+\b))"""
 
         # ".5 hours" has no word boundary in front of it
         qty_start = r"""(?:\b|(?<!\w)(?={decimal_mark}\d))"""
@@ -4158,7 +4172,7 @@ class Constants:
             )
         self.RE_HALFDURATION = (
             r"""(?<![\w.,:])
-                (?P<qty>\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)
+                (?P<qty>\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)
                 (?P<units>\s*(?:{units}))\b""".format(**self.locale.re_values)
             + self.RE_ANDAHALF
         )
@@ -4168,7 +4182,7 @@ class Constants:
             + r"""(?P<qty>
                                 -?
                                 (?:
-                                    (?:\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)\s*
+                                    (?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d*{decimal_mark}\d+|\d+|(?:{numbers})\b)\s*
                                     # no number: "the day after tomorrow"
                                     |(?=(?:second|minute|hour|day|week|month|year)
                                         \s+(?:before|after)
@@ -4190,16 +4204,14 @@ class Constants:
             qty_start
             + r"""(?P<qty>
                                  -?
-                                 (?:\d*{decimal_mark}\d+|\d+|(?:{numbers})\s)\s*
+                                 (?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d*{decimal_mark}\d+|\d+|(?:{numbers})\s)\s*
                                  (?P<qunits>{qunits})
                              )"""
             + qty_end
         ).format(**self.locale.re_values)
 
-        self.RE_QTY_JOINED = (
-            r"""\b(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b""".format(
-                **self.locale.re_values
-            )
+        self.RE_QTY_JOINED = r"""\b(?:(?:\d{{1,3}}(?:{thousands_mark}\d{{3}})+(?:{decimal_mark}\d+)?|\d+(?:{decimal_mark}\d+|))(?:{units}|{qunits}))+\b""".format(
+            **self.locale.re_values
         )
 
         # "last day of next month" is the end of that month. It is only read
