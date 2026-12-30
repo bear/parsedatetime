@@ -80,6 +80,8 @@ clockHourFormat = "%s:00"
 dayOffsets = {
     **dayOffsets,
     "anteayer": -2,
+    "antes de ayer": -2,
+    "antier": -2,
     "ayer": -1,
     "hoy": 0,
     "mañana": 1,
