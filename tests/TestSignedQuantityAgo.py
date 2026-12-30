@@ -31,9 +31,7 @@ class test(unittest.TestCase):
         self.assertEqual(
             self.parse("+5 days ago"), datetime.datetime(2026, 12, 25, 12, 0)
         )
-        self.assertEqual(
-            self.parse("-5 days"), datetime.datetime(2026, 12, 25, 12, 0)
-        )
+        self.assertEqual(self.parse("-5 days"), datetime.datetime(2026, 12, 25, 12, 0))
         self.assertEqual(
             self.parse("in -5 days"), datetime.datetime(2026, 12, 25, 12, 0)
         )
