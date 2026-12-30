@@ -224,6 +224,55 @@
     (#565, thanks to @loocnguyn).
     Comparing a pdtContext with None, a number or a string gives False, where
     it raised AttributeError (#566, thanks to @Jelly-RayTian).
+    nlp() keeps "now" in the match when it ends a relative phrase: "1 year
+    from now", "a week from now" and "5 minutes before now" are whole matches,
+    where "now" was left out. "Not now, thanks", "Call me now" and "from now
+    on" still find nothing, and "It is now 5pm" is still just "5pm". A minus
+    sign after an earlier match is kept, so "tomorrow; -2 hours from now" is
+    two hours back, where the minus was lost and it went forward (#93, #304,
+    thanks to @wozhenbang2004).
+    Dutch "5e januari", French "2e mai" and "1er mai", Spanish "1º de mayo"
+    and "1ro de mayo", Portuguese "1º de maio" and Russian "5-го января" are
+    read as those days, where the ending was ignored and nl, fr and ru gave
+    the 1st. nlp() keeps the ending in the match, and evalRanges() reads "28
+    avril - 1er mai" as a range (#568, thanks to @loocnguyn).
+    German number words from "null" to "zwanzig" and the tens are read, as
+    in "in zwei Tagen", "vor drei Monaten", "in zwanzig Minuten" and "vor
+    dreißig Minuten". "letzten 5 Stunden" goes back in time, where it went
+    forward. Compounds such as "einundzwanzig" are not read yet (#569, thanks
+    to @loocnguyn).
+    BEHAVIOR CHANGE: evalRanges() no longer reads a clock time as the end of
+    a range: "28 dec 2026 - 17:00" and "28 dec - 5pm" are not ranges, where
+    they ended on 17 December or on 5 December of the next year. "dec 28 - 30
+    17:00" is still a range (#570, thanks to @loocnguyn).
+    BEHAVIOR CHANGE: "12:00 midnight" is 00:00, where it was noon (#571,
+    thanks to @loocnguyn).
+    nlp() keeps "1 hour and 30 minutes ago" as one match in English, Dutch,
+    Portuguese and Russian, where it gave two matches (#572, thanks to
+    @loocnguyn).
+    A UTC clock followed by "?", "!", ")" or "]" is converted, as with a
+    comma: "Meet at 18:00 UTC?" is read as UTC, where the clock was taken as
+    local time (#573, thanks to @guobingke).
+    BEHAVIOR CHANGE: A thousands separator is part of a quantity: "in 1,000
+    days" and German "in 1.000 Tagen" are 1000 days from now, where they were
+    0 days. A comma before a single digit, as in "1,5 days", is not changed
+    (#574, thanks to @baimocn).
+    nlp() keeps German "vor 1 Stunde und 30 Minuten" and Portuguese "há 1
+    hora e 30 minutos" as one match, where it gave two. "vor 1 Stunde oder
+    30 Minuten" is still two (#576, thanks to @hunkyukang).
+    evalRanges() keeps 29 February in a range without a year: "Feb 29 - Mar
+    1" is 29 February to 1 March 2028, where it was 28 February 2027 to 1
+    March 2027, and "feb 28 - 29" ends on 29 February 2028 instead of a year
+    later. "dec 31 - feb 29" starts on 31 December 2027, the year before the
+    leap day, where it started in 2026 and spanned over a year (#577, thanks
+    to @wycoding).
+    "October thirteen 2015" and "thirteen october 2015" are 13 October 2015,
+    where the day was lost or "2015" was read as 20:15. This is for English
+    text that is only a month, a day in words and a four-digit year; "0830"
+    is still a clock time (#144, #578, thanks to @BylerTeard).
+    The deprecation warning for the flag-style Calendar() points at the
+    caller's line, and Constants(fallbackLocales=...) takes a tuple as well
+    as a list (#579, thanks to @leofratu).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
