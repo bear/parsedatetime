@@ -1230,6 +1230,9 @@ class Calendar:
 
         return float(self.ptc._numberValue(quantity) or 0)
 
+    # the words for "ago", and what else joins the durations before them
+    _ago_joiners = {"ago": (), "geleden": ("en",), "atrás": ("e",), "назад": ("и",)}
+
     def _evalCompoundDuration(self, s, modifier, sourceTime):
         # Separate quantities written without a space: "1h30m" -> "1h 30m"
         s = self.ptc._cre_qty_joined.sub(
@@ -1237,12 +1240,9 @@ class Calendar:
         )
 
         # Conjunctions joining quantities before the locale's word for "ago".
-        joiners = self.ptc.locale.ignore + {
-            "vor": ("und",),
-            "geleden": ("en",),
-            "atrás": ("e",),
-            "назад": ("и",),
-        }.get(modifier, ())
+        joiners = self.ptc.locale.ignore + {"vor": ("und",), **self._ago_joiners}.get(
+            modifier, ()
+        )
 
         # Find the uninterrupted run of quantities and units before the modifier.
         patterns = (("units", self.ptc._cre_units), ("qunits", self.ptc._cre_qunits))
@@ -3208,11 +3208,52 @@ class Calendar:
                 groups[left] = (first_dt, *groups[left][1:])
                 groups[right] = (last_dt, *groups[right][1:])
 
-    def _continuesDuration(self, text, matches, first, index):
+    def _durationSize(self, match):
         """
-        Test if the match at C{index} belongs to the duration before it, as in
-        "in 2 hours and 30 minutes". Used by L{nlp()}, which gives its text, its
-        matches and the index of the first match of the current group.
+        Return the position of the unit of a duration found by L{nlp()} in the
+        units of the locale, which are ordered from seconds to years.
+        """
+        words = re.split(r"[\W\d_]+", re.sub(self.ptc.RE_ANDAHALF, "", match[2]))
+        for size, names in enumerate(self.ptc.units.values()):
+            if words[-1] in names:
+                return size
+        return None
+
+    def _findAgo(self, text, matches, first, index):
+        """
+        Return the index of the "ago" that ends the duration which goes on at
+        C{index}, as in "1 day, 2 hours and 30 minutes ago", or None. The
+        arguments are those of L{_continuesDuration()}.
+        """
+        joined = []
+        size = self._durationSize(matches[index - 1])
+        while index < len(matches) and matches[index][4] in ("units", "qunits"):
+            # "1 hour, 2 hours ago" is a list, not a duration
+            smaller = self._durationSize(matches[index])
+            if size is None or smaller is None or size <= smaller:
+                return None
+            size = smaller
+            joined += text[matches[index - 1][1] : matches[index][0]].split()
+            index += 1
+        if (
+            index == len(matches)
+            or text[matches[index - 1][1] : matches[index][0]].strip()
+        ):
+            return None
+        ago = matches[index][2]
+        if ago not in self._ago_joiners or any(
+            match[4] not in ("units", "qunits") or re.match(r"in\s|-", match[2])
+            for match in matches[first:index]
+        ):
+            return None
+        joiners = self.ptc.locale.ignore + self._ago_joiners[ago]
+        tokens = re.findall(r"\w+|\S", " ".join(joined).lower())
+        return index if all(token in joiners for token in tokens) else None
+
+    def _continuesAfterIn(self, text, matches, first, index):
+        """
+        Test if the match at C{index} belongs to the duration after "in". The
+        arguments are those of L{_continuesDuration()}.
         """
         gap = re.findall(
             r"\w+|\S", text[matches[index - 1][1] : matches[index][0]].lower()
@@ -3232,26 +3273,36 @@ class Calendar:
             return False
 
         # "in 1 hour, 2 hours and 3 hours" is a list, not a duration
-        sizes = [
-            size
-            for match in matches[index - 1 : index + 1]
-            for size, names in enumerate(self.ptc.units.values())
-            if re.split(r"[\W\d_]+", re.sub(self.ptc.RE_ANDAHALF, "", match[2]))[-1]
-            in names
-        ]
-        if len(sizes) != 2 or sizes[0] <= sizes[1]:
+        size, smaller = map(self._durationSize, matches[index - 1 : index + 1])
+        if size is None or smaller is None or size <= smaller:
             return False
 
+        # "30 minutes before noon" has its own meaning
+        while (
+            index + 1 < len(matches)
+            and not text[matches[index][1] : matches[index + 1][0]].strip()
+        ):
+            index += 1
+            if matches[index][4] == "modifier":
+                return False
+        return True
+
+    def _continuesDuration(self, text, matches, first, index):
+        """
+        Test if the match at C{index} belongs to the duration before it, as in
+        "in 2 hours and 30 minutes". Used by L{nlp()}, which gives its text, its
+        matches and the index of the first match of the current group.
+        """
         # the last match that would be parsed together with this one
-        last = index
+        last = self._findAgo(text, matches, first, index)
+        if last is None and not self._continuesAfterIn(text, matches, first, index):
+            return False
+        last = last or index
         while (
             last + 1 < len(matches)
             and not text[matches[last][1] : matches[last + 1][0]].strip()
         ):
             last += 1
-        # "30 minutes before noon" has its own meaning
-        if any(match[4] == "modifier" for match in matches[index + 1 : last + 1]):
-            return False
         return (
             self.max_parse_length is None
             or matches[last][1] - matches[first][0] <= self.max_parse_length
