@@ -55,14 +55,13 @@ target-version = "py310"
 select = ["E", "F", "W", "UP", "I"]
 ignore = [
     "E501",    # line length is left to the formatter
-    "F403",    # star imports are how the locale modules extend base
-    "F405",
     "UP031",   # printf-style formatting is converted by hand, not in this change
     "UP032",
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"parsedatetime/pdt_locales/*" = ["F401"]
+# Locale modules extend their base by importing its public names.
+"parsedatetime/pdt_locales/*" = ["F401", "F405"]
 
 [tool.uv]
 # the library has no runtime dependencies; only the dev group is locked
