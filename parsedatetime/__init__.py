@@ -1339,6 +1339,8 @@ class Calendar:
         dates += self.ptc._cre_date.finditer(text)
         return any(m.start("date") <= number.start() < m.end("date") for m in dates)
 
+    _past_joiners = {"vor": "und", "há": "e"}
+
     def _leadingDurations(self, text, joiner):
         """
         Split the durations that C{text} starts with, such as "2 hours and 30
@@ -1416,8 +1418,10 @@ class Calendar:
 
         # German "vor 4 Stunden" and Portuguese "há 4 horas" count back from
         # the source clock time.
-        if modifier in ("vor", "há") and not self._isBefore(modifier, chunk1, chunk2):
-            joiner = "und " if modifier == "vor" else "e "
+        if modifier in self._past_joiners and not self._isBefore(
+            modifier, chunk1, chunk2
+        ):
+            joiner = self._past_joiners[modifier] + " "
             durations, chunk2 = self._leadingDurations(chunk2, joiner)
             for quantity, units in durations:
                 sourceTime = self._buildTime(sourceTime, quantity, modifier, units)
@@ -3258,13 +3262,21 @@ class Calendar:
         gap = re.findall(
             r"\w+|\S", text[matches[index - 1][1] : matches[index][0]].lower()
         )
-        if (
-            matches[index][4] not in ("units", "qunits")
-            or re.match(r"in\s", matches[index][2])
-            or any(token not in self.ptc.locale.ignore for token in gap)
+        # "vor 1 Stunde und 30 Minuten" and "há 1 hora e 30 minutos"
+        # use the same conjunctions as _leadingDurations().
+        joiner = self._past_joiners.get(matches[first][2])
+        if joiner:
+            if gap != [joiner]:
+                return False
+        elif any(token not in self.ptc.locale.ignore for token in gap):
+            return False
+        if matches[index][4] not in ("units", "qunits") or re.match(
+            r"in\s", matches[index][2]
         ):
             return False
         for match in reversed(matches[first:index]):
+            if joiner and match is matches[first]:
+                break
             if match[4] not in ("units", "qunits"):
                 return False
             if re.match(r"in\s+[^\s-]", match[2]):
