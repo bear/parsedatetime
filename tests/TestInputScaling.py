@@ -60,6 +60,31 @@ class test(unittest.TestCase):
     def testNlpWhitespaceRunBeforeMonth(self):
         self.assertScalesLinearly(self.cal.nlp, lambda n: "a" + " " * n + "b june", 250)
 
+    def testEvalRangesWhitespaceRun(self):
+        # RE_RTIMEHMS and RE_RTIMEHMS2 used to start with (\s*|^), so every
+        # space in a run retried the pattern (#476).
+        self.assertScalesLinearly(
+            self.cal.evalRanges, lambda n: "a" + " " * n + "b - c", 1000
+        )
+
+    def testTimerngWhitespaceRunsAreLinear(self):
+        ptc = self.cal.ptc
+        for name, make in (
+            ("_cre_rtimehms", lambda n: "a" + " " * n + "b"),
+            ("_cre_rtimehms2", lambda n: "a" + " " * n + "b"),
+            ("_cre_timerng1", lambda n: "5pm - " + " " * n + "x"),
+            ("_cre_timerng2", lambda n: "5:00 - " + " " * n + "x"),
+            ("_cre_timerng2", lambda n: "5:00 - 6:00 " + " " * n + "pm"),
+            ("_cre_timerng3", lambda n: "5:00 - " + " " * n + "x"),
+            ("_cre_timerng4", lambda n: "5:00 - " + " " * n + "x"),
+            ("_cre_timerng4", lambda n: "5:00 " + " " * n + "- x"),
+        ):
+            cre = getattr(ptc, name)
+            with self.subTest(pattern=name, sample=make(1)):
+                self.assertScalesLinearly(
+                    lambda text, _now, c=cre: c.search(text), make, 500
+                )
+
     def assertFasterThan(self, method, text, seconds):
         took = self._best(method, text, 2)
         self.assertLess(

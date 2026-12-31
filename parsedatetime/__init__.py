@@ -4382,23 +4382,25 @@ class Constants:
         self.RE_REMAINING = r"\s+"
 
         # Regex for date/time ranges
-        self.RE_RTIMEHMS = r"""(\s*|^)
-                               (\d\d?){timeseparator}
-                               (\d\d)
-                               ({timeseparator}(\d\d))?
-                               (\s*|$)""".format(**self.locale.re_values)
+        # (?<!\s) lets a match start only at the first space of a whitespace run;
+        # starting in the middle can match nothing the first space does not cover.
+        rtime_body = r"""(\d\d?){timeseparator}
+                         (\d\d)
+                         ({timeseparator}(\d\d))?""".format(**self.locale.re_values)
+        self.RE_RTIMEHMS = r"((?<!\s)\s*)" + rtime_body + r"(\s*|$)"
 
-        self.RE_RTIMEHMS2 = r"""(\s*|^)
-                                 (\d\d?)
-                                 ({timeseparator}(\d\d?))?
-                                 ({timeseparator}(\d\d?))?""".format(
-            **self.locale.re_values
-        )
+        rtime2_body = r"""(\d\d?)
+                          ({timeseparator}(\d\d?))?
+                          ({timeseparator}(\d\d?))?""".format(**self.locale.re_values)
 
         # French has no am or pm. An empty pattern would match after any number,
         # so that "1/2 - 5/2" was a range of times, and (?!) never matches.
         meridian = self.locale.re_values.get("meridian") or r"(?!)"
-        self.RE_RTIMEHMS2 += rf"\s*({meridian})(?!\w)"
+        rtime2_body += rf"\s*({meridian})(?!\w)"
+        self.RE_RTIMEHMS2 = r"((?<!\s)\s*)" + rtime2_body
+        # Keep the empty group so numbered groups match RE_RTIMEHMS2 while the
+        # \s* after rangeseparator owns all whitespace between the two sides.
+        rtime2_rhs = r"()" + rtime2_body
 
         self.RE_RDATE = r"(\d+([%s]\d+)+)" % dateSeps
         rangeMonth = r"\b(?:{months}|{shortmonths})\b\.?".format(
@@ -4452,26 +4454,35 @@ class Constants:
         )
 
         # "4:00:55 pm - 5:90:44 am", '4p-5p'
-        self.TIMERNG1 = r"{0}\s*{rangeseparator}\s*{0}".format(
-            self.RE_RTIMEHMS2, **self.locale.re_values
+        # The right side drops (?<!\s) and its \s* (and left sides of TIMERNG2/4
+        # drop the extra \s* before rangeseparator) so whitespace around the
+        # separator is never split across adjacent \s* quantifiers.
+        self.TIMERNG1 = r"{0}\s*{rangeseparator}\s*{1}".format(
+            self.RE_RTIMEHMS2, rtime2_rhs, **self.locale.re_values
         )
 
-        self.TIMERNG2 = r"{0}\s*{rangeseparator}\s*{0}".format(
-            self.RE_RTIMEHMS, **self.locale.re_values
+        # "5:15 - 5:45pm" is for TIMERNG4. Check meridian before (\s*|$) so a
+        # long run of spaces ending in am/pm is rejected in one scan instead of
+        # backtracking across every split.
+        rtime_rhs_end = (
+            r"()"
+            + rtime_body
+            + r"(?!\s*(?:{meridian})\b)(\s*|$)(?!{timeseparator})".format(
+                **dict(self.locale.re_values, meridian=meridian)
+            )
         )
-        # "5:15 - 5:45pm" is for TIMERNG4
-        self.TIMERNG2 += r"(?!{timeseparator}|\s*(?:{meridian})\b)".format(
-            **dict(self.locale.re_values, meridian=meridian)
+        self.TIMERNG2 = r"{0}{rangeseparator}\s*{1}".format(
+            self.RE_RTIMEHMS, rtime_rhs_end, **self.locale.re_values
         )
 
         # "4-5pm "
         self.TIMERNG3 = r"\d\d?\s*{rangeseparator}\s*{0}".format(
-            self.RE_RTIMEHMS2, **self.locale.re_values
+            rtime2_rhs, **self.locale.re_values
         )
 
         # "4:30-5pm "
-        self.TIMERNG4 = r"{0}\s*{rangeseparator}\s*{1}".format(
-            self.RE_RTIMEHMS, self.RE_RTIMEHMS2, **self.locale.re_values
+        self.TIMERNG4 = r"{0}{rangeseparator}\s*{1}".format(
+            self.RE_RTIMEHMS, rtime2_rhs, **self.locale.re_values
         )
 
         self._re_option = re.IGNORECASE + re.VERBOSE
