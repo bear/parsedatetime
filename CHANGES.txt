@@ -316,6 +316,40 @@
     March 2028, where it was 2032, and "feb 29 - jan 2" is that day to 2
     January 2029 until it ends. Once "feb 29 - mar 2" has ended, from 3 March
     2028, it is still 2032 (#598, thanks to @guobingke).
+    "end of the month of March" is 31 March, where it was 1 March, and nlp()
+    returns the whole phrase. "end of the month before last" and "end of the
+    week after next" are not read as the end of the current month or week
+    (#596, thanks to @LucaCardoni).
+    BEHAVIOR CHANGE: "24:01", "24:00:01" and "24:01 pm" are not times and
+    keep the source time, where they were read as 00:01, 00:00:01 and 12:01.
+    Only "24:00" is midnight at the end of the day (#600, thanks to
+    @arynull).
+    BEHAVIOR CHANGE: "twenty second of March" is 22 March, where it was 1
+    March plus 20 seconds. "twenty  first of March", with two spaces, a tab
+    or a no-break space, is 21 March, where the tab and the no-break space
+    raised ValueError. Bare "twenty second" is still 20 seconds (#601, thanks
+    to @guobingke).
+    Spanish "miercoles" and "sabado", without accents, are read as Wednesday
+    and Saturday. The short forms "mie" and "sab" are not (#602, thanks to
+    @otavioturatti).
+    BEHAVIOR CHANGE: Dutch "volgend" is read as "volgende" is, so "volgend
+    jaar" is next year, where it was ignored. "3 dagen volgend op 5 januari"
+    is 8 January, where it was 5 January (#603, thanks to @otavioturatti).
+    BEHAVIOR CHANGE: evalRanges() returns the source time for both ends, with
+    the invalid flag 0, when one end of a range does not parse, as in "1/5 -
+    1/32" and "25:00 - 9am". It returned the end that did parse. parse() and
+    nlp() are unchanged (#604, thanks to @deadmigisnow).
+    Time ranges with a long run of spaces around the dash, such as "10:00",
+    thousands of spaces, "-", thousands of spaces, "11:00 pm", no longer take
+    quadratic time. One such input took 27 seconds and now takes a few
+    milliseconds. Matches and results are unchanged (#605, thanks to
+    @pritpatel2412).
+    BEHAVIOR CHANGE: "before", "after" and "from" no longer move a named time
+    to another day. "before noon" and "after lunch" are on the day of the
+    source time, where they were the day before and the day after, and "after
+    midnight" is 00:00 on that day, as "midnight" and "past midnight" are.
+    The same holds for the Dutch, French and Russian words. "last night" and
+    "next morning" still move the day (#606, thanks to @matrixlolz).
 
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
