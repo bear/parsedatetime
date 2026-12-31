@@ -999,6 +999,7 @@ class Calendar:
         @rtype:  tuple
         @return: tuple of: start datetime, end datetime and the invalid flag
         """
+        origSource = sourceTime
         rangeFlag = retFlag = 0
         startStr = endStr = ""
 
@@ -1134,6 +1135,7 @@ class Calendar:
             endDT, ectx = self.parse(endStr, sourceTime, VERSION_CONTEXT_STYLE)
 
             if not sctx.hasDateOrTime or not ectx.hasDateOrTime:
+                startDT = endDT = self.parse("", origSource)[0]
                 retFlag = 0
 
             # A range ending at "24:00" ends on the next day, even when
