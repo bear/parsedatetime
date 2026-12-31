@@ -13,10 +13,10 @@ decimal_mark = ","
 Weekdays = [
     "lunes",
     "martes",
-    "miércoles",
+    "miércoles|miercoles",
     "jueves",
     "viernes",
-    "sábado",
+    "sábado|sabado",
     "domingo",
 ]
 shortWeekdays = [

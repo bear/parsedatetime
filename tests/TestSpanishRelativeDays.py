@@ -30,6 +30,25 @@ def test_spanish_relative_day_words(text, expected):
 
 
 @pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("miércoles", datetime(2024, 3, 6, 12)),
+        ("miercoles", datetime(2024, 3, 6, 12)),
+        ("sábado", datetime(2024, 3, 2, 12)),
+        ("sabado", datetime(2024, 3, 2, 12)),
+    ],
+)
+def test_spanish_weekdays_without_accents(text, expected):
+    cal = pdt.Calendar(pdt.Constants("es", usePyICU=False))
+    source = datetime(2024, 3, 1, 12)
+    result, status = cal.parseDT(text, source)
+    assert result == expected
+    assert status.hasDate and not status.hasTime
+    matches = cal.nlp(text, source)
+    assert [(m[0], m[4]) for m in matches or ()] == [(expected, text)]
+
+
+@pytest.mark.parametrize(
     ("text", "day", "hour"),
     [
         ("esta mañana", 1, 6),
