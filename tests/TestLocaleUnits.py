@@ -105,6 +105,8 @@ def test_modifier_that_means_in(locale, text, source, expected):
         ("nl_NL", "1 minuut geleden", datetime(2026, 12, 24, 9, 59)),
         ("nl_NL", "1 week geleden", datetime(2026, 12, 17, 10)),
         ("nl_NL", "volgende week", datetime(2026, 12, 31, 9)),
+        ("nl_NL", "volgend jaar", datetime(2027, 1, 1, 9)),
+        ("nl_NL", "25 december volgend jaar", datetime(2027, 12, 25, 9)),
         ("pt_BR", "30 segundos", datetime(2026, 12, 24, 10, 0, 30)),
         ("pt_BR", "há 5 minutos", datetime(2026, 12, 24, 9, 55)),
         ("ru_RU", "1 секунду назад", datetime(2026, 12, 24, 9, 59, 59)),
