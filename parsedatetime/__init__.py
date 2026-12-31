@@ -360,10 +360,10 @@ def __closure_parse_date_w3dtf():
 _parse_date_w3dtf, _W3DTF_RX, _w3dtf_offset = __closure_parse_date_w3dtf()
 del __closure_parse_date_w3dtf
 
-# Recognize the same extended date/time form in prose, without matching a
-# prefix of a longer malformed timestamp or an identifier.
+# Recognize both date/time forms in prose, without matching a prefix of a
+# longer malformed timestamp or an identifier.
 _W3DTF_TOKEN_RX = re.compile(
-    r"(?<![\w+-])(?=\d{4}-\d{2}-\d{2}T\d{2}:)"
+    r"(?<![\w+-])(?=\d{4}(?:-\d{2}-\d{2}T\d{2}:|\d{4}T\d{4}))"
     + _W3DTF_RX.pattern
     + r"(?![\w:+-]|[.,]\d)",
     _W3DTF_RX.flags,
@@ -372,13 +372,13 @@ _W3DTF_TOKEN_RX = re.compile(
 
 def _w3dtf_match(s):
     """
-    Return the match for a whole date and time in the extended ISO 8601 form,
-    such as "2020-12-13T15:45:25Z", or None for any other text.
+    Match a whole ISO 8601 date and time in basic or extended form, such as
+    "20201213T154525Z" or "2020-12-13T15:45:25Z".
     """
     m = _W3DTF_RX.fullmatch(s)
     if m is None or not m.group("hours") or not m.group("day"):
         return None
-    if m.group("dsep") != "-" or m.group("tsep") != ":":
+    if (m.group("dsep"), m.group("tsep")) not in (("-", ":"), ("", "")):
         return None
     return m
 
@@ -3445,11 +3445,10 @@ class Calendar:
         matches = []
         # Scan for ISO timestamps once rather than searching the remaining
         # prose for them again after each ordinary date or time match.
-        iso_matches = (
-            _W3DTF_TOKEN_RX.finditer(inputString)
-            if "-" in inputString and "t" in inputString and ":" in inputString
-            else iter(())
-        )
+        if "t" in inputString:
+            iso_matches = _W3DTF_TOKEN_RX.finditer(inputString)
+        else:
+            iso_matches = iter(())
         iso_match = next(iso_matches, None)
 
         # Match localized phrases before parse() expands them, keeping NLP offsets.

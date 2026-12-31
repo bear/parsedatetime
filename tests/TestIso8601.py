@@ -31,6 +31,9 @@ def offset(hours, minutes=0):
         "2020-12-13T15:45:25,5",
         "2020-12-13t15:45:25z",
         "  2020-12-13T15:45:25Z  ",
+        "20201213T154525",
+        "20201213T154525Z",
+        "  20201213t154525,5z  ",
     ],
 )
 def test_parse_keeps_the_date_and_time_as_written(text):
@@ -38,8 +41,9 @@ def test_parse_keeps_the_date_and_time_as_written(text):
     assert datetime(*time_struct[:6]) == WRITTEN
 
 
-def test_parse_without_seconds():
-    time_struct, _ = calendar().parse("2020-12-13T15:45Z", sourceTime=REFERENCE)
+@pytest.mark.parametrize("text", ["2020-12-13T15:45Z", "20201213T1545Z"])
+def test_parse_without_seconds(text):
+    time_struct, _ = calendar().parse(text, sourceTime=REFERENCE)
     assert datetime(*time_struct[:6]) == datetime(2020, 12, 13, 15, 45)
 
 
@@ -73,6 +77,9 @@ def test_flag_style_result_is_a_date_and_time():
         ("2020-12-13T15:45:25-00:59", offset(0, -59)),
         ("2020-12-13T15:45:25+01", offset(1)),
         ("2020-12-13T15:45:25.123Z", timezone.utc),
+        ("20201213T154525Z", timezone.utc),
+        ("20201213t154525+0230", offset(2, 30)),
+        ("20201213T154525.123-0059", offset(0, -59)),
     ],
 )
 def test_parseDT_uses_the_offset_in_the_string(text, expected_offset):
@@ -125,7 +132,9 @@ def test_in_another_locale():
         "2020-12-13T",
         "2020-12-13T15",
         "2020-12-13T15:45:25Z and more",
-        "20201213T154525Z",
+        "20201213T154525Z and more",
+        "2020-12-13T154525Z",
+        "20201213T15:45:25Z",
     ],
 )
 def test_text_that_is_not_a_whole_iso_8601_string_is_left_alone(text):
@@ -141,6 +150,7 @@ def test_text_that_is_not_a_whole_iso_8601_string_is_left_alone(text):
     [
         "2020-12-13T24:00",
         "2020-12-13T24:00:00Z",
+        "20201213T240000Z",
         "2020-12-13 24:00",
         "december 13 2020 at 24:00",
         "24:00 december 13 2020",
@@ -279,6 +289,8 @@ def test_2400_without_a_written_date_is_read_as_0000(text):
         "2020-12-13T15:45:25Z",
         "2020-12-13T15:45:25.123+05:30",
         "2020-12-13t15:45:25-0500",
+        "20201213T1545",
+        "20201213t154525-0500",
     ],
 )
 def test_nlp_keeps_an_iso_timestamp_as_one_match(stamp):
@@ -296,8 +308,8 @@ def test_nlp_keeps_an_iso_timestamp_as_one_match(stamp):
     )
 
 
-def test_nlp_keeps_adjacent_iso_timestamps_separate():
-    first = "2027-01-02T09:30"
+@pytest.mark.parametrize("first", ["2027-01-02T09:30", "20270102T0930"])
+def test_nlp_keeps_adjacent_iso_timestamps_separate(first):
     second = "2027-02-03T11:00Z"
     text = f"{first} {second}"
     matches = calendar("en_AU").nlp(text, REFERENCE)
@@ -308,7 +320,15 @@ def test_nlp_keeps_adjacent_iso_timestamps_separate():
     assert all(text[m[2] : m[3]] == m[4] for m in matches)
 
 
-@pytest.mark.parametrize("text", ["x2020-12-13T15:45", "2020-12-13T15:45+05:3"])
-def test_nlp_does_not_take_a_partial_iso_timestamp(text):
+@pytest.mark.parametrize(
+    "text, stamp",
+    [
+        ("x2020-12-13T15:45", "2020-12-13T15:45"),
+        ("2020-12-13T15:45+05:3", "2020-12-13T15:45"),
+        ("x20201213T1545", "20201213T1545"),
+        ("20201213T1545+05:3", "20201213T1545"),
+    ],
+)
+def test_nlp_does_not_take_a_partial_iso_timestamp(text, stamp):
     matches = calendar().nlp(text, REFERENCE) or ()
-    assert all(match[4] != "2020-12-13T15:45" for match in matches)
+    assert all(match[4] != stamp for match in matches)
