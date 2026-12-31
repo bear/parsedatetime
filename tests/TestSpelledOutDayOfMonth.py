@@ -30,6 +30,24 @@ def test_spelled_out_day(text, expected):
     assert context.hasDate
 
 
+@pytest.mark.parametrize("separator", [" ", "  ", "\t", "\u00a0"])
+@pytest.mark.parametrize("ordinal, day", [("first", 21), ("second", 22)])
+def test_compound_ordinal_keeps_the_whole_day(separator, ordinal, day):
+    cal = pdt.Calendar()
+    text = f"twenty{separator}{ordinal} of March"
+    expected = datetime(2027, 3, day, 14, 30, 15)
+
+    assert cal.parseDT(text, SOURCE)[0] == expected
+    (match,) = cal.nlp(f"Due {text} please", SOURCE)
+    assert match[0] == expected
+    assert match[4].strip() == text
+
+
+def test_twenty_second_without_a_month_remains_a_duration():
+    result, _ = pdt.Calendar().parseDT("twenty second", SOURCE)
+    assert result == datetime(2026, 12, 23, 14, 30, 35)
+
+
 def test_nlp_includes_the_day():
     (match,) = pdt.Calendar().nlp("Due second of november please", SOURCE)
 

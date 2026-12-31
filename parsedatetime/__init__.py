@@ -823,7 +823,7 @@ class Calendar:
         accuracy.append("month")
 
         if m.group("day") is not None:
-            day = m.group("day")
+            day = " ".join(m.group("day").split())
             dy = self.ptc.ordinals.get(day) or int(day)
             accuracy.append("day")
         else:
@@ -2314,6 +2314,13 @@ class Calendar:
         return self.ptc._cre_halfduration.sub(asDecimal, s)
 
     def _UnitsTrapped(self, s, m, key):
+        # "twenty second of March" names a day, not a duration of 20 seconds.
+        qty = m.group("qty")
+        if " ".join(qty.lower().split()) in self.ptc.ordinals:
+            date = self.ptc._cre_date3.match(s[m.start("qty") :])
+            if date and date.end("day") == len(qty):
+                return True
+
         # check if a day suffix got trapped by a unit match
         # for example Dec 31st would match for 31s (aka 31 seconds)
         # Dec 31st
@@ -4014,7 +4021,7 @@ class Constants:
             self.locale.re_values["numbers"] = _number_words_pattern(self.locale)
             self._number_parts = ""
             self.locale.re_values["ordinals"] = re_join(self.locale.ordinals).replace(
-                r"\ ", r"\s"
+                r"\ ", r"\s+"
             )
             self.locale.re_values["decimal_mark"] = re.escape(self.locale.decimal_mark)
             self.locale.re_values["thousands_mark"] = re.escape(
@@ -4370,14 +4377,11 @@ class Constants:
                        """.format(**self.locale.re_values)
 
         # Explicit days before a relative month, e.g. "7th", "7 of" or "first day of".
-        day_ordinals = self.locale.re_values["ordinals"].replace(r"\s", r"\s+")
         self.RE_DAYOFMONTH = r"""\b(?:
                                      (?P<day>0?[1-9]|[12]\d|3[01])
                                      (?:(?=\w)(?:{daysuffix})(?:\s+of)?|\s+of)
-                                    |(?P<ordinal>{day_ordinals})\s+day\s+of
-                                 )$""".format(
-            day_ordinals=day_ordinals, **self.locale.re_values
-        )
+                                    |(?P<ordinal>{ordinals})\s+day\s+of
+                                 )$""".format(**self.locale.re_values)
 
         self.RE_TIME = r"""\b
                            (?:
