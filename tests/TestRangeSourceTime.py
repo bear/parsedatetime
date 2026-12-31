@@ -47,3 +47,34 @@ def test_text_without_a_range_or_source_returns_the_local_time():
     start, end, flag = pdt.Calendar().evalRanges("hello world")
     assert before[:6] <= start[:6] <= time.localtime()[:6]
     assert (end, flag) == (start, 0)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1/5 - 1/32",
+        "1/32 - 1/5",
+        "feb 30 - mar 2",
+        "feb 28 - feb 30",
+        "2026-01-05 - 2026-02-30",
+        "2026-02-30 - 2026-03-02",
+        "10:00 - 10:60",
+        "10:60 - 11:00",
+        "25:00 - 9am",
+        "tomorrow 1/5 - 1/32",
+        "tomorrow 25:00 - 9am",
+    ],
+)
+@pytest.mark.parametrize(
+    "source", [SOURCE, SOURCE.timetuple(), tuple(SOURCE.timetuple())]
+)
+def test_range_with_invalid_endpoint_returns_the_source_time(text, source):
+    start, end, flag = pdt.Calendar().evalRanges(text, source)
+    assert (datetime(*start[:6]), datetime(*end[:6]), flag) == (SOURCE, SOURCE, 0)
+
+
+def test_range_with_invalid_endpoint_and_no_source_returns_the_local_time():
+    before = time.localtime()
+    start, end, flag = pdt.Calendar().evalRanges("1/5 - 1/32")
+    assert before[:6] <= start[:6] <= time.localtime()[:6]
+    assert (end, flag) == (start, 0)
