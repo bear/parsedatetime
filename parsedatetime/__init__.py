@@ -1775,6 +1775,28 @@ class Calendar:
                 unit, sourceTime, VERSION_CONTEXT_STYLE
             )
 
+            # "last night" and "next morning" are on another day, "before noon"
+            # and "after lunch" are on the day of the source time
+            if modifier in (
+                "before",
+                "after",
+                "from",
+                # nl_NL
+                "vanaf",
+                "voor",
+                "na",
+                # fr_FR
+                "depuis",
+                "à partir",
+                "a partir",
+                "avant",
+                "après",
+                "apres",
+                # ru_RU
+                "после",
+            ):
+                offset = 0
+
             start = datetime.datetime(yr, mth, dy, hr, mn, sec)
             target = start + datetime.timedelta(days=offset)
             sourceTime = target.timetuple()
