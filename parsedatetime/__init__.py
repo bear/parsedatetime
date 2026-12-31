@@ -1712,6 +1712,7 @@ class Calendar:
                     # nl_NL
                     "deze",
                     "volgende",
+                    "volgend",
                     "vorige",
                     "vorig",
                     "laatste",

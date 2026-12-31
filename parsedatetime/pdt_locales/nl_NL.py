@@ -152,6 +152,7 @@ Modifiers = {
     "prev": -1,
     "laatste": -1,
     "volgende": 1,
+    "volgend": 1,
     "deze": 0,
     "heden": 0,
     "vorige": -1,
