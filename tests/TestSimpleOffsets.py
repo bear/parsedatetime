@@ -372,7 +372,11 @@ class test(unittest.TestCase):
             (datetime.datetime(2026, 12, 29, 10, 15), "last June", (2026, 6, 1)),
             (datetime.datetime(2026, 12, 29, 10, 15), "this June", (2027, 6, 1)),
             # Explicit year still applies the modifier offset
-            (datetime.datetime(2028, 2, 29, 10, 15), "next February 28 2030", (2031, 2, 28)),
+            (
+                datetime.datetime(2028, 2, 29, 10, 15),
+                "next February 28 2030",
+                (2031, 2, 28),
+            ),
         ]
         for s, phrase, expected in cases:
             with self.subTest(start=s.date(), phrase=phrase):
