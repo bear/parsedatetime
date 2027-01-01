@@ -77,6 +77,7 @@ class test(unittest.TestCase):
                         meth(text, self.start)
                         took = time.perf_counter() - began
                         self.assertLess(took, 1, "took %.3fs" % took)
+
     def testEvalRangesAtLimitIsAccepted(self):
         text = "5pm - 6pm" + " " * (self.cal.max_nlp_length - 9)
         self.assertEqual(len(text), self.cal.max_nlp_length)
