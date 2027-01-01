@@ -1,3 +1,29 @@
+31 Dec 2026 - bear
+    v2.8.1 release, with security fixes only.
+
+    SECURITY: GHSA-44fv-cq8g-8gq3 - exponential-time denial of service.
+    Calendar.parse(), parseDT() and nlp() took time exponential in the number
+    of joined quantities such as "1m1m1m...1mx" (the form of "1h30m"): the
+    unit list and the list of units that follow a number share words such as
+    "m", and a text that failed the closing word boundary was tried in every
+    way of reading each one. 22 repeats took about 4 seconds and 26 took
+    over 25 seconds, far inside the length limits. The words are now listed
+    once. Affects 2.8; 2.7 and earlier are not affected. Reported by
+    FullerPing.
+
+    SECURITY: GHSA-v2f2-779g-ghcj - quadratic-time denial of service.
+    Calendar.evalRanges() had no length limit and took time quadratic in a
+    long run of digits: 32,000 digits took 16 seconds. It now raises
+    ValueError for input longer than Calendar.max_nlp_length (5000
+    characters), as nlp() does. The limit can be raised or set to None.
+    Affects 2.7 and 2.8. Reported by Zahrean001.
+
+    SECURITY: GHSA-pr4m-c66j-pfph - quadratic-time denial of service (low).
+    Calendar.nlp() took time quadratic in a run of whitespace within
+    max_nlp_length: 5000 spaces took 12 seconds. A date match now starts
+    only at the first space of a run, and the date pattern is skipped when
+    the text has no month name. Affects 2.7 and 2.8. Reported by FullerPing.
+
 26 Dec 2026 - bear
     Start 2.8 development (version 2.8.dev0)
     BREAKING: Python 3.9 (end of life) is no longer supported; parsedatetime
