@@ -1796,6 +1796,15 @@ class Calendar:
                         # an hour off across a daylight-saving change
                         then = datetime.datetime(*t[:6])
                         delta = then - datetime.datetime(*sourceTime[:6])
+                        if not self.ptc._cre_modifier.search(chunk2):
+                            # the time in "2 hours before friday 5pm" belongs to
+                            # the weekday, so it has to be set before the delta
+                            t, subctx = self.parse(
+                                chunk2, target.timetuple(), VERSION_CONTEXT_STYLE
+                            )
+                            if subctx.hasTime and not subctx.hasDate:
+                                target = datetime.datetime(*t[:6])
+                                chunk2 = ""
                         target = target + delta * offset
                         chunk1 = ""
 
