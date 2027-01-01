@@ -103,3 +103,30 @@ class test(unittest.TestCase):
         start = time.time()
         self.cal.evalRanges("9" * half + "-" + "9" * half, self.start)
         self.assertLess(time.time() - start, 5)
+
+    def testWhitespaceRunAtTheLimitIsFast(self):
+        # CRE_DATE3 was tried from every space of a run of whitespace, and it is
+        # skipped without a month name. Before, a run of spaces at the limit
+        # took 12 s in nlp() and 0.7 s in parse() on 2.8 (GHSA-pr4m-c66j-pfph).
+        for meth, limit, seconds in (
+            (self.cal.nlp, self.cal.max_nlp_length, 1),
+            (self.cal.parse, self.cal.max_parse_length, 0.2),
+        ):
+            for text in (" " * limit, "a" + " " * (limit - 2) + "b"):
+                began = time.perf_counter()
+                meth(text, self.start)
+                took = time.perf_counter() - began
+                self.assertLess(took, seconds, "%s took %.3fs" % (meth.__name__, took))
+
+    def testWhitespaceRunBeforeMonthAtTheLimitIsFast(self):
+        # with a month name the pattern still runs: a match may only start at
+        # the first space of the run, not at each of them
+        for meth, limit, seconds in (
+            (self.cal.nlp, self.cal.max_nlp_length, 3),
+            (self.cal.parse, self.cal.max_parse_length, 0.3),
+        ):
+            text = "a" + " " * (limit - 8) + "b june"
+            began = time.perf_counter()
+            meth(text, self.start)
+            took = time.perf_counter() - began
+            self.assertLess(took, seconds, "%s took %.3fs" % (meth.__name__, took))
