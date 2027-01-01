@@ -1369,6 +1369,20 @@ class Calendar:
         dates += self.ptc._cre_date.finditer(text)
         return any(m.start("date") <= number.start() < m.end("date") for m in dates)
 
+    def _pastAsFrom(self, s):
+        """
+        Read "past" between a duration and a date or time as "from", as in "5
+        minutes past noon". The two words are equally long, so that the
+        positions in the text stay the same for L{nlp()}.
+        """
+        if "past" not in s or self.ptc.localeID not in ("en_US", "en_GB", "en_AU"):
+            return s
+        durations = (self.ptc._cre_units, self.ptc._cre_qty_joined)
+        ends = {m.end() for pattern in durations for m in pattern.finditer(s)}
+        return self.ptc._cre_past.sub(
+            lambda m: m.group("space") + "from" if m.start() in ends else m.group(), s
+        )
+
     _past_joiners = {"vor": "und", "há": "e", "ha": "e"}
 
     def _leadingDurations(self, text, joiner):
@@ -3095,6 +3109,7 @@ class Calendar:
             if morning:
                 s = re.sub(morning, "morning", s)
             if not nested:
+                s = self._pastAsFrom(s)
                 s = self._halvesAsDecimals(self._clockHoursAsTimes(s))
                 s = self._twelveAsMidnight(s)
             debug and logging.debug(f"remainedString (before parsing): [{s}]")
@@ -3460,6 +3475,7 @@ class Calendar:
             inputString = self._shortYearsAfterComma(inputString)
             inputString = re.sub(r'(\w)(\'|")(\s|$)', r"\1 \3", inputString)
             inputString = re.sub(r'(\s|^)(\'|")(\w)', r"\1 \3", inputString)
+        inputString = self._pastAsFrom(inputString)
 
         startpos = 0  # the start position in the inputString during the loop
         hasMonth = True  # false once no month name is left in the text
@@ -4367,6 +4383,18 @@ class Constants:
             **dict(self.locale.re_values, modifiers=modifiers),
         )
 
+        # "past" in front of a date or time, which is read as "from" when a
+        # duration comes before it: "5 minutes past noon", "2 days past friday".
+        self.RE_PAST = r"""(?<!\s)(?P<space>\s+)past
+                           (?=\s+(?:(?:this|next|last)\s+)?(?:
+                               {sources}|{dayoffsets}|{days}|{shortdays}
+                               |{months}|{shortmonths}
+                               |\d\d?{timeseparator}\d\d|\d\d?/\d\d?
+                               |\d\d?\s*(?:{meridian})
+                           )\b)""".format(
+            **{"meridian": "(?!)", **self.locale.re_values}
+        )
+
         self.RE_TIMEHMS = r"""([\s(\["'-]|^)
                               (?P<hours>\d\d?)
                               (?P<tsep>{timeseparator}|)
@@ -4563,6 +4591,7 @@ class Constants:
             "CRE_QUNITS": self.RE_QUNITS,
             "CRE_QTY_JOINED": self.RE_QTY_JOINED,
             "CRE_MODIFIER": self.RE_MODIFIER,
+            "CRE_PAST": self.RE_PAST,
             "CRE_TIMEHMS": self.RE_TIMEHMS,
             "CRE_TIMEHMS2": self.RE_TIMEHMS2,
             "CRE_DATE": self.RE_DATE,
@@ -4766,6 +4795,7 @@ _CRE_NAMES = (
     "CRE_QUNITS",
     "CRE_QTY_JOINED",
     "CRE_MODIFIER",
+    "CRE_PAST",
     "CRE_TIMEHMS",
     "CRE_TIMEHMS2",
     "CRE_DATE",
