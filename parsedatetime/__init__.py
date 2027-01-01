@@ -3266,6 +3266,15 @@ class Constants:
             ]  # flatten
             units.sort(key=len, reverse=True)  # longest first
             self.locale.re_values["units"] = re_join(units)
+            # "{units}|{qunits}" repeated, as in "1h30m", matches the same text
+            # in several ways when the two lists share a word, such as "m", and
+            # a failed match tries them all: time doubled with every quantity.
+            # Each word is listed once.
+            qunits = [
+                w for w in self.locale.re_values.get("qunits", "").split("|") if w
+            ]
+            all_units = sorted(dict.fromkeys(units + qunits), key=len, reverse=True)
+            self.locale.re_values["all_units"] = re_join(all_units)
             self.locale.re_values["modifiers"] = re_join(self.locale.Modifiers)
             self.locale.re_values["sources"] = re_join(self.locale.re_sources)
 
@@ -3401,7 +3410,7 @@ class Constants:
         self.RE_UNITS_ONLY = r"""\b({units})\b""".format(**self.locale.re_values)
 
         # A quantity may be followed by the next one without a space, as in "1h30m"
-        qty_end = r"""(?:\b|(?=(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b))"""
+        qty_end = r"""(?:\b|(?=(?:\d+(?:{decimal_mark}\d+|)(?:{all_units}))+\b))"""
 
         # ".5 hours" has no word boundary in front of it
         qty_start = r"""(?:\b|(?<!\w)(?={decimal_mark}\d))"""
@@ -3452,7 +3461,7 @@ class Constants:
         ).format(**self.locale.re_values)
 
         self.RE_QTY_JOINED = (
-            r"""\b(?:\d+(?:{decimal_mark}\d+|)(?:{units}|{qunits}))+\b""".format(
+            r"""\b(?:\d+(?:{decimal_mark}\d+|)(?:{all_units}))+\b""".format(
                 **self.locale.re_values
             )
         )
