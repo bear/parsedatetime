@@ -143,7 +143,7 @@ def get_icu(locale):
 
     o = result["icu_df"]["short"]
     s = o.format(datetime.datetime(2003, 10, 30, 11, 45))
-    s = s.replace("10", "").replace("30", "").replace("03", "").replace("2003", "")
+    s = s.replace("2003", "").replace("10", "").replace("30", "").replace("03", "")
 
     if len(s) > 0:
         ds = s[0]
