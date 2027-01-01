@@ -138,3 +138,22 @@ def test_pt_br_units():
 
     result, _ = calendar.parseDT("1 ano", SOURCE)
     assert result == datetime(2027, 12, 24, 10)
+
+
+def test_es_units():
+    calendar = pdt.Calendar(pdt.Constants("es", usePyICU=False))
+
+    result, _ = calendar.parseDT("5 minutos", SOURCE)
+    assert result == datetime(2026, 12, 24, 10, 5)
+
+    result, _ = calendar.parseDT("2 horas", SOURCE)
+    assert result == datetime(2026, 12, 24, 12)
+
+    result, _ = calendar.parseDT("3 días", SOURCE)
+    assert result == datetime(2026, 12, 27, 10)
+
+    result, _ = calendar.parseDT("2 semanas", SOURCE)
+    assert result == datetime(2027, 1, 7, 10)
+
+    result, _ = calendar.parseDT("1 año", SOURCE)
+    assert result == datetime(2027, 12, 24, 10)

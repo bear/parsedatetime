@@ -102,6 +102,17 @@ re_values.update(
         # "1º de enero", "1.º de enero" and "1ro de enero"
         "daysuffix": r"rd|st|nd|th|\.?º|ro",
         "dayofmonth": "of|de",
+        "qunits": "h|m|s|d",
         "yearprefix": r"(?(mthname)(?:(?:de|del)\s+(?=\d{4}\b))?)",
     }
 )
+
+units = {
+    "seconds": ["segundo", "segundos", "seg", "s"],
+    "minutes": ["minuto", "minutos", "min", "m"],
+    "hours": ["hora", "horas", "h"],
+    "days": ["día", "días", "dia", "dias", "d"],
+    "weeks": ["semana", "semanas"],
+    "months": ["mes", "meses"],
+    "years": ["año", "años", "ano", "anos"],
+}
