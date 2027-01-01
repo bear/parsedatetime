@@ -2407,6 +2407,26 @@ class Calendar:
         else:
             return False
 
+    def _searchModifier(self, text):
+        """
+        Find the first modifier in C{text}. The "après" of "après-demain" and
+        "après midi" is a part of the day or time, but behind a duration, as in
+        "2 heures après midi", it is a modifier.
+        """
+        for m in self.ptc._cre_modifier.finditer(text):
+            start = m.start()
+            word = self.ptc._cre_day.match(text, start) or self.ptc._cre_time.match(
+                text, start
+            )
+            if word is None or word.end() <= m.end():
+                return m
+            before = text[:start]
+            if self.ptc._cre_units.search(before) or self.ptc._cre_qunits.search(
+                before
+            ):
+                return m
+        return None
+
     def _partialParseModifier(self, s, sourceTime):
         """
         test if giving C{s} matched CRE_MODIFIER, used by L{parse()}
@@ -2439,7 +2459,7 @@ class Calendar:
             )
 
         # Modifier like next/prev/from/after/prior..
-        m = self.ptc._cre_modifier.search(s)
+        m = self._searchModifier(s)
         if m is not None:
             if m.group() != s:
                 # capture remaining string
@@ -3504,7 +3524,7 @@ class Calendar:
             leftmost_match = [0, 0, None, 0, None]
 
             # Modifier like next\prev..
-            m = self.ptc._cre_modifier.search(inputString[startpos:])
+            m = self._searchModifier(inputString[startpos:])
             if m is not None:
                 if leftmost_match[1] == 0 or leftmost_match[0] > m.start() + startpos:
                     leftmost_match[0] = m.start() + startpos
