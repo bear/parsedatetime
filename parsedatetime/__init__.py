@@ -2426,6 +2426,11 @@ class Calendar:
 
         return s, sourceTime, bool(parseStr)
 
+    def _hasUnitToken(self, s):
+        """Fast guard to skip CRE_UNITS/CRE_QUNITS when no unit word appears."""
+        low = s.lower()
+        return any(u.lower() in low for vals in self.ptc.units.values() for u in vals)
+
     def _partialParseUnits(self, s, sourceTime):
         """
         test if giving C{s} matched CRE_UNITS, used by L{parse()}
@@ -2440,6 +2445,9 @@ class Calendar:
                  an boolean value to describe if matched or not
 
         """
+        if not self._hasUnitToken(s):
+            return s, sourceTime, False
+
         parseStr = None
         chunk1 = chunk2 = ""
 
@@ -2485,6 +2493,9 @@ class Calendar:
                  an boolean value to describe if matched or not
 
         """
+        if not self._hasUnitToken(s):
+            return s, sourceTime, False
+
         parseStr = None
         chunk1 = chunk2 = ""
 
