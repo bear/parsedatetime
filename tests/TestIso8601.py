@@ -20,6 +20,48 @@ def offset(hours, minutes=0):
 
 
 @pytest.mark.parametrize(
+    "stamp, day",
+    [
+        ("2020-347", datetime(2020, 12, 12, 12)),
+        ("2020-060", datetime(2020, 2, 29, 12)),
+        ("1900-060", datetime(1900, 3, 1, 12)),
+        ("2020-366", datetime(2020, 12, 31, 12)),
+        ("2021-001", datetime(2021, 1, 1, 12)),
+    ],
+)
+def test_ordinal_date_keeps_the_reference_clock(stamp, day):
+    cal = calendar()
+    result, ctx = cal.parseDT(stamp, REFERENCE)
+    assert result == day
+    assert ctx == cal.parseDT(day.date().isoformat(), REFERENCE)[1]
+    parsed, flag = cal.parse(stamp, REFERENCE, version=1)
+    assert flag == 1
+    assert parsed.tm_yday == int(stamp[-3:])
+
+
+@pytest.mark.parametrize("stamp", ["2020-000", "2021-366", "9999-367", "0000-001"])
+def test_invalid_ordinal_date_does_not_roll_over(stamp):
+    result, ctx = calendar().parseDT(stamp, REFERENCE)
+    assert result == REFERENCE
+    assert not ctx.hasDateOrTime
+
+
+@pytest.mark.parametrize(
+    "text", ["x2020-347", "id-2020-347", "2020-347-12", "2020-347.5", "2020-3478"]
+)
+def test_nlp_does_not_take_a_partial_ordinal_date(text):
+    matches = calendar().nlp(text, REFERENCE) or ()
+    assert all(match[4] != "2020-347" for match in matches)
+
+
+def test_nlp_keeps_an_ordinal_date_and_a_clock_together():
+    text = "Meet 2020-347 at 15:45."
+    (match,) = calendar("en_AU").nlp(text, REFERENCE)
+    assert match[0] == datetime(2020, 12, 12, 15, 45)
+    assert text[match[2] : match[3]] == match[4] == "2020-347 at 15:45"
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "2020-12-13T15:45:25",
