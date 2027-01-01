@@ -1990,10 +1990,18 @@ class Calendar:
                     m = numbers[-1]
                     debug and logging.debug("CRE_NUMBER matched")
                     qty = self._quantityToReal(m.group()) * offset
+                    start = m.start()
+                    # An explicit sign is part of the quantity: "-5 days"
+                    # and "in -5 days" count back, so "-5 days ago" counts
+                    # forward instead of dropping the sign.
+                    if chunk1[start - 1 : start] in ("-", "+"):
+                        if chunk1[start - 1] == "-":
+                            qty = -qty
+                        start -= 1
                     # written back as the locale reads it, or "-3.0" is lost
                     # where the decimal mark is a comma
                     qty = str(qty).replace(".", self.ptc.locale.decimal_mark)
-                    chunk1 = "%s%s%s" % (chunk1[: m.start()], qty, chunk1[m.end() :])
+                    chunk1 = "%s%s%s" % (chunk1[:start], qty, chunk1[m.end() :])
                 t, subctx = self.parse(chunk1, sourceTime, VERSION_CONTEXT_STYLE)
 
                 chunk1 = ""
