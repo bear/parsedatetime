@@ -1924,6 +1924,9 @@ class Calendar:
                 if subctx.hasDateOrTime:
                     sourceTime = t
                     chunk2 = ""
+                elif self.ptc._cre_modifier.match(unit):
+                    # parse() above already walked unit and chunk2 when unit is a modifier.
+                    chunk2 = ""
 
             chunk1 = chunk1.strip()
             compoundTime = None
