@@ -218,34 +218,25 @@ def _number_words_pattern(locale):
     )
 
 
+_ORDINAL_DATE = r"\d{4}-\d{3}"
+
+
+def _ordinal_date(year, day):
+    """Return the calendar date for a one-based day within the given year."""
+    if year == 0 or not 1 <= day <= 365 + calendar.isleap(year):
+        return None
+    date = datetime.date(year, 1, 1) + datetime.timedelta(days=day - 1)
+    return date.year, date.month, date.day
+
+
 def _extract_date(m):
     year = int(m.group("year"))
+    if m.group("julian"):
+        return _ordinal_date(year, int(m.group("julian"))) or (0, 0, 0)
     if year < 100:
         year = 100 * int(time.gmtime()[0] / 100) + int(year)
     if year < 1000:
         return 0, 0, 0
-    julian = m.group("julian")
-    if julian:
-        julian = int(julian)
-        month = julian / 30 + 1
-        day = julian % 30 + 1
-        jday = None
-        while jday != julian:
-            t = time.mktime((year, month, day, 0, 0, 0, 0, 0, 0))
-            jday = time.gmtime(t)[-2]
-            diff = abs(jday - julian)
-            if jday > julian:
-                if diff < day:
-                    day = day - diff
-                else:
-                    month = month - 1
-                    day = 31
-            elif jday < julian:
-                if day + diff < 28:
-                    day = day + diff
-                else:
-                    month = month + 1
-        return year, month, day
     month = m.group("month")
     day = 1
     if month is None:
@@ -691,7 +682,7 @@ class Calendar:
         """
         Parse short-form date strings::
 
-            '05/28/2006' or '04.21'
+            '05/28/2006', '04.21' or '2020-347' (day of year)
 
         @type  dateString: string
         @param dateString: text to convert to a C{datetime}
@@ -705,6 +696,18 @@ class Calendar:
             yr, mth, dy, hr, mn, sec, wd, yd, isdst = time.localtime()
         else:
             yr, mth, dy, hr, mn, sec, wd, yd, isdst = sourceTime
+
+        if re.fullmatch(_ORDINAL_DATE, dateString):
+            year, day = map(int, dateString.split("-"))
+            date = _ordinal_date(year, day)
+            with self.context() as ctx:
+                return _exact_date_result(
+                    date,
+                    (hr, mn, sec, isdst),
+                    sourceTime,
+                    ctx,
+                    (ctx.ACU_YEAR, ctx.ACU_MONTH, ctx.ACU_DAY),
+                )
 
         # values pulled from regex's will be stored here and later
         # assigned to mth, dy, yr based on information from the locale
@@ -4444,8 +4447,10 @@ class Constants:
                                 \d\d?[{0}]\d\d?(?:[{0}]\d\d(?:\d\d)?)?
                                 |
                                 \d{{4}}[{0}]\d\d?[{0}]\d\d?
+                                |
+                                (?<!-){ordinal}(?![+-]|[.,:]\d)
                             )
-                           \b""".format(dateSeps)
+                           \b""".format(dateSeps, ordinal=_ORDINAL_DATE)
 
         self.RE_DATE2 = r"[{}]".format(dateSeps)
 
