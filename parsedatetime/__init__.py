@@ -1418,6 +1418,24 @@ class Calendar:
         m = self.ptc._cre_date.search(text)
         return m is not None and m.start("date") == 0
 
+    def _dayBeforeDuration(self, text, offset, sourceTime):
+        """
+        Move C{sourceTime} to a day such as "tomorrow" that C{text} has in front
+        of a duration, as in "tomorrow 2 hours before noon". Evaluated after the
+        duration, the day would set the time to the start of the day. Returns
+        the text without the day and the moved time.
+        """
+        day = self.ptc._cre_day.search(text)
+        if day is None or not self.ptc._cre_units.search(text, day.end()):
+            return text, sourceTime
+        date = self._evalDayStr(day.group(), sourceTime)
+        target = datetime.datetime(*date[:3], *sourceTime[3:6])
+        if offset < 0 and target.time() == datetime.time.min:
+            # "tomorrow 1 hour before midnight" is late on that day, as
+            # "friday 1 hour before midnight" is
+            target = target + datetime.timedelta(days=1)
+        return text[: day.start()] + text[day.end() :], target.timetuple()
+
     def _evalModifier(self, modifier, chunk1, chunk2, sourceTime):
         """
         Evaluate the C{modifier} string and following text (passed in
@@ -1924,6 +1942,10 @@ class Calendar:
                 if subctx.hasDateOrTime:
                     sourceTime = t
                     chunk2 = ""
+                if subctx.hasTime and not subctx.hasDate:
+                    chunk1, sourceTime = self._dayBeforeDuration(
+                        chunk1, offset, sourceTime
+                    )
 
             chunk1 = chunk1.strip()
             compoundTime = None
