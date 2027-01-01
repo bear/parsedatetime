@@ -24,3 +24,8 @@ def test_english_without_icu_has_no_foreign_number_words():
     pdt.Constants("fr_FR", usePyICU=True)
     numbers = pdt.Constants("en_US", usePyICU=False).locale.numbers
     assert "cinq" not in numbers
+
+
+def test_icu_sv_se_date_separator():
+    locale = get_icu("sv_SE")
+    assert locale.dateSep == ["-"]
