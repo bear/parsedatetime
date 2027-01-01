@@ -149,3 +149,24 @@ class test(unittest.TestCase):
             meth(text, self.start)
             took = time.perf_counter() - began
             self.assertLess(took, seconds, "%s took %.3fs" % (meth.__name__, took))
+
+    def testJoinedQuantitiesThatFailToMatchAreFast(self):
+        # A quantity glued to the next one, as in "1h30m", was matched through
+        # "{units}|{qunits}", and the two lists share words such as "m". A text
+        # that failed the closing word boundary, as "1m1m1m...x" does, tried
+        # every way of reading each "m", so the time doubled with every quantity
+        # (tripled in de_DE and nl_NL, where "m" is listed twice): 22 repeats
+        # took 3.4 s in en_US and 26 took over 25 s. Each word is listed once now.
+        for locale in ("en_US", "de_DE", "nl_NL", "fr_FR", "ru_RU", "pt_BR", "es"):
+            ptc = pdt.Constants(locale, usePyICU=False)
+            cal = pdt.Calendar(ptc)
+            words = [w for w in ptc.locale.re_values["qunits"].split("|") if w]
+            for word in words:
+                for meth, limit in (
+                    (cal.parse, cal.max_parse_length),
+                    (cal.nlp, cal.max_nlp_length),
+                ):
+                    one = "1" + word
+                    text = one * (limit // len(one) - 1) + "x"
+                    with self.subTest(locale=locale, word=word, method=meth.__name__):
+                        self.assertFasterThan(meth, text, 1)
