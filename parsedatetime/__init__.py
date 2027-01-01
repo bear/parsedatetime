@@ -354,8 +354,8 @@ class Calendar:
 
     Parsing time grows quadratically with input length, so to bound the cost
     of untrusted input L{parse()} / L{parseDT()} reject text longer than
-    C{max_parse_length} characters and L{nlp()} rejects text longer than
-    C{max_nlp_length} characters, raising C{ValueError}. Both are plain class
+    C{max_parse_length} characters and L{nlp()} / L{evalRanges()} reject text
+    longer than C{max_nlp_length} characters, raising C{ValueError}. Both are plain class
     attributes: set them on the class or on an instance to raise or lower the
     limits, or to C{None} to disable the check.
     """
@@ -363,11 +363,12 @@ class Calendar:
     max_parse_length = 1000
     max_nlp_length = 5000
 
-    def _check_length(self, text, limit, name):
+    def _check_length(self, text, limit, name, limitName=None):
         if limit is not None and len(text) > limit:
             raise ValueError(
                 "%s input is %d characters, exceeding the limit of %d; "
-                "see Calendar.max_%s_length" % (name, len(text), limit, name)
+                "see Calendar.max_%s_length"
+                % (name, len(text), limit, limitName or name)
             )
 
     def __init__(self, constants=None, version=VERSION_CONTEXT_STYLE):
@@ -737,6 +738,7 @@ class Calendar:
         @rtype:  tuple
         @return: tuple of: start datetime, end datetime and the invalid flag
         """
+        self._check_length(datetimeString, self.max_nlp_length, "evalRanges", "nlp")
         rangeFlag = retFlag = 0
         startStr = endStr = ""
         dateWritten = False

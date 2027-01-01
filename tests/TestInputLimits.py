@@ -77,3 +77,29 @@ class test(unittest.TestCase):
                         meth(text, self.start)
                         took = time.perf_counter() - began
                         self.assertLess(took, 1, "took %.3fs" % took)
+    def testEvalRangesAtLimitIsAccepted(self):
+        text = "5pm - 6pm" + " " * (self.cal.max_nlp_length - 9)
+        self.assertEqual(len(text), self.cal.max_nlp_length)
+        self.cal.evalRanges(text, self.start)
+
+    def testEvalRangesOverLimitRaises(self):
+        text = "x" * (self.cal.max_nlp_length + 1)
+        with self.assertRaises(ValueError) as caught:
+            self.cal.evalRanges(text, self.start)
+        self.assertIn("evalRanges input", str(caught.exception))
+        self.assertIn("Calendar.max_nlp_length", str(caught.exception))
+
+    def testEvalRangesLimitIsConfigurable(self):
+        text = "5pm - 6pm" + " " * 5100
+        with self.assertRaises(ValueError):
+            self.cal.evalRanges(text, self.start)
+        self.cal.max_nlp_length = None
+        self.cal.evalRanges(text, self.start)
+
+    def testEvalRangesWorstCaseInputIsBounded(self):
+        # a long run of digits on each side of the dash took quadratic time:
+        # 16,000 digits took 4 s and 32,000 took 16 s before the limit
+        half = self.cal.max_nlp_length // 2 - 1
+        start = time.time()
+        self.cal.evalRanges("9" * half + "-" + "9" * half, self.start)
+        self.assertLess(time.time() - start, 5)
