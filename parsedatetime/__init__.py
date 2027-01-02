@@ -219,6 +219,7 @@ def _number_words_pattern(locale):
 
 
 _ORDINAL_DATE = r"\d{4}-\d{3}"
+_BASIC_DATE = r"[0-9]{8}"
 
 
 def _ordinal_date(year, day):
@@ -685,7 +686,7 @@ class Calendar:
         """
         Parse short-form date strings::
 
-            '05/28/2006', '04.21' or '2020-347' (day of year)
+            '05/28/2006', '04.21', '20201213' or '2020-347' (day of year)
 
         @type  dateString: string
         @param dateString: text to convert to a C{datetime}
@@ -703,6 +704,24 @@ class Calendar:
         if re.fullmatch(_ORDINAL_DATE, dateString):
             year, day = map(int, dateString.split("-"))
             date = _ordinal_date(year, day)
+            with self.context() as ctx:
+                return _exact_date_result(
+                    date,
+                    (hr, mn, sec, isdst),
+                    sourceTime,
+                    ctx,
+                    (ctx.ACU_YEAR, ctx.ACU_MONTH, ctx.ACU_DAY),
+                )
+
+        if re.fullmatch(_BASIC_DATE, dateString):
+            try:
+                calendar_date = datetime.date(
+                    int(dateString[:4]), int(dateString[4:6]), int(dateString[6:])
+                )
+            except ValueError:
+                date = None
+            else:
+                date = (calendar_date.year, calendar_date.month, calendar_date.day)
             with self.context() as ctx:
                 return _exact_date_result(
                     date,
@@ -4538,8 +4557,12 @@ class Constants:
                                 \d{{4}}[{0}]\d\d?[{0}]\d\d?
                                 |
                                 (?<!-){ordinal}(?![+-]|[.,:]\d)
+                                |
+                                (?<![+-]){basic}(?![\w:+-]|[.,]\d)
                             )
-                           \b""".format(dateSeps, ordinal=_ORDINAL_DATE)
+                           \b""".format(
+            dateSeps, ordinal=_ORDINAL_DATE, basic=_BASIC_DATE
+        )
 
         self.RE_DATE2 = r"[{}]".format(dateSeps)
 
