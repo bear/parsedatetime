@@ -138,6 +138,10 @@ numbers = {
     "nineteen": 19,
     "half a": 0.5,
     "half an": 0.5,
+    "quarter of a": 0.25,
+    "quarter of an": 0.25,
+    "three quarters of a": 0.75,
+    "three quarters of an": 0.75,
 }
 for _tens, _word in enumerate(
     ("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"),
