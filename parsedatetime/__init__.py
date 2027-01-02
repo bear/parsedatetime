@@ -2426,11 +2426,6 @@ class Calendar:
 
         return s, sourceTime, bool(parseStr)
 
-    def _hasUnitToken(self, s):
-        """Fast guard to skip CRE_UNITS/CRE_QUNITS when no unit word appears."""
-        low = s.lower()
-        return any(u.lower() in low for vals in self.ptc.units.values() for u in vals)
-
     def _partialParseUnits(self, s, sourceTime):
         """
         test if giving C{s} matched CRE_UNITS, used by L{parse()}
@@ -2445,7 +2440,7 @@ class Calendar:
                  an boolean value to describe if matched or not
 
         """
-        if not self._hasUnitToken(s):
+        if not self.ptc._cre_unit_token.search(s):
             return s, sourceTime, False
 
         parseStr = None
@@ -2493,7 +2488,7 @@ class Calendar:
                  an boolean value to describe if matched or not
 
         """
-        if not self._hasUnitToken(s):
+        if not self.ptc._cre_unit_token.search(s):
             return s, sourceTime, False
 
         parseStr = None
@@ -4583,6 +4578,22 @@ class Constants:
             "CRE_NLP_PREFIX": self.RE_NLP_PREFIX,
         }
         self._cre_keys = set(self._cre_source.keys())
+
+        # Minimal pattern matching any unit token substring so
+        # _partialParseUnits/_partialParseQUnits can skip heavy regexes cheaply.
+        units_all = sorted(
+            {u.lower() for vals in self.units.values() for u in vals}, key=len
+        )
+        minimal = []
+        for u in units_all:
+            if not any(m in u for m in minimal):
+                minimal.append(u)
+        singles = [u for u in minimal if len(u) == 1]
+        parts = []
+        if singles:
+            parts.append("[" + "".join(re.escape(c) for c in singles) + "]")
+        parts.extend(re.escape(u) for u in minimal if len(u) > 1)
+        self._cre_unit_token = re.compile("|".join(parts), re.IGNORECASE)
 
     def _numberValue(self, words):
         """
