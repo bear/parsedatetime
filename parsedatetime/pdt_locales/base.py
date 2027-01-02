@@ -308,14 +308,8 @@ magnitude = {
 
 ignore = ("and", ",")
 
-# A bare hour after "at" must end the phrase, so "at 5 hours" stays a
-# duration. Without "at", require a 12-hour time followed by "o'clock".
-_hour12 = (
-    r"(?:0?[1-9]|1[0-2]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
-)
-_hour24 = r"(?:[01]?\d|2[0-3])"
-englishClockHour = (
-    r"\b(?P<at>at\s+)?"
-    rf"(?P<hour>(?(at){_hour24}|{_hour12}))"
-    r"(?(at)(?=[.!?]?\s*$)|\s+o['\u2019]?\s?clock\b)"
+# "5 o'clock" and "five o'clock", used by the English locales
+oclock = (
+    r"\b(?P<hour>0?[1-9]|1[0-2]|one|two|three|four|five|six|seven|eight|nine|ten"
+    r"|eleven|twelve)\s+o['\u2019]?\s?clock\b"
 )
