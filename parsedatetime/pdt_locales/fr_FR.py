@@ -79,7 +79,7 @@ shortMonths = [
     "avr",
     "mai",
     "juin|jui",
-    "juil",
+    "juill|juil",
     "août|aout|aoû|aou",
     "sep",
     "oct",
