@@ -178,10 +178,11 @@ dayOffsets = {
 # already have been populated by the method buildSources
 re_sources = {
     "middag": {"hr": 12, "mn": 0, "sec": 0},
+    "middags": {"hr": 12, "mn": 0, "sec": 0},
     "vanmiddag": {"hr": 12, "mn": 0, "sec": 0},
     "lunch": {"hr": 12, "mn": 0, "sec": 0},
     "morgen": {"hr": 6, "mn": 0, "sec": 0},
-    "'s morgens": {"hr": 6, "mn": 0, "sec": 0},
+    "morgens": {"hr": 6, "mn": 0, "sec": 0},
     "vanmorgen": {"hr": 6, "mn": 0, "sec": 0},
     "ontbijt": {"hr": 8, "mn": 0, "sec": 0},
     "avondeten": {"hr": 19, "mn": 0, "sec": 0},
