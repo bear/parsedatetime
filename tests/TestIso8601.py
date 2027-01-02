@@ -22,6 +22,71 @@ def offset(hours, minutes=0):
 @pytest.mark.parametrize(
     "stamp, day",
     [
+        ("20201213", datetime(2020, 12, 13, 12)),
+        ("20200229", datetime(2020, 2, 29, 12)),
+        ("19000301", datetime(1900, 3, 1, 12)),
+        ("00010101", datetime(1, 1, 1, 12)),
+        ("99991231", datetime(9999, 12, 31, 12)),
+    ],
+)
+def test_basic_date_keeps_the_reference_clock(stamp, day):
+    cal = calendar("en_AU")
+    result, ctx = cal.parseDT(stamp, REFERENCE)
+    assert result == day
+    assert ctx == cal.parseDT("2020-12-13", REFERENCE)[1]
+    parsed, flag = cal.parse(stamp, REFERENCE, version=1)
+    assert flag == 1
+    assert parsed[:6] == day.timetuple()[:6]
+    assert parsed[6:8] == day.timetuple()[6:8]
+
+
+@pytest.mark.parametrize(
+    "stamp",
+    ["20200230", "19000229", "20201301", "20200015", "20201200", "00001213"],
+)
+def test_invalid_basic_date_does_not_roll_over(stamp):
+    cal = calendar()
+    result, ctx = cal.parseDT(stamp, REFERENCE)
+    assert result == REFERENCE
+    assert not ctx.hasDateOrTime
+    assert cal.parse(stamp, REFERENCE, version=1)[1] == 0
+    assert not any(match[1].hasDateOrTime for match in cal.nlp(stamp, REFERENCE) or ())
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "x20201213",
+        "20201213x",
+        "id-20201213",
+        "20201213-foo",
+        "+20201213",
+        "120201213",
+        "202012130",
+        "20201213.5",
+        "20201213,5",
+        "20201213:59",
+        "20201213T",
+        "٢٠٢٠١٢١٣",
+        "2020١٢١٣",
+    ],
+)
+def test_basic_date_is_not_part_of_an_identifier(text):
+    cal = calendar()
+    assert not cal.parseDT(text, REFERENCE)[1].hasDate
+    assert not any(match[1].hasDate for match in cal.nlp(text, REFERENCE) or ())
+
+
+def test_nlp_keeps_a_basic_date_and_a_clock_together():
+    text = "Meet 20201213 at 15:45."
+    (match,) = calendar("en_AU").nlp(text, REFERENCE)
+    assert match[0] == datetime(2020, 12, 13, 15, 45)
+    assert text[match[2] : match[3]] == match[4] == "20201213 at 15:45"
+
+
+@pytest.mark.parametrize(
+    "stamp, day",
+    [
         ("2020-347", datetime(2020, 12, 12, 12)),
         ("2020-060", datetime(2020, 2, 29, 12)),
         ("1900-060", datetime(1900, 3, 1, 12)),
