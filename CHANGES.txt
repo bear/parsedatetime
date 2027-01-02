@@ -356,6 +356,35 @@
     BEHAVIOR CHANGE: evalRanges() raises ValueError for text longer than
     Calendar.max_nlp_length (5000 characters), where it returned a result and
     took time quadratic in a long run of digits (#610, thanks to @Zahrean001).
+    Basic ISO 8601 timestamps such as "20201213T154525Z", "20201213T1545" and
+    "20201213T154525+0100" are read by parse(), parseDT() and nlp(), which
+    found the source time. nlp() finds them in text, so "Due 20201213T154525Z
+    please" is one match. A basic date with no "T" ("20201213") is still not
+    read (#608, thanks to @naslouby-salahe).
+    BEHAVIOR CHANGE: a day word before a relative time keeps the time.
+    "tomorrow 30 minutes before 5pm" is 16:30 tomorrow, "tomorrow 2 hours from
+    now" is 11:00 tomorrow and "tomorrow 1 hour before midnight" is 23:00
+    tomorrow, where each gave 09:00 (the last on the source day) (#612, thanks
+    to @lorenzespinosa).
+    BEHAVIOR CHANGE: "past" after a duration and before a time is read as
+    "from" in the English locales. "5 minutes past noon" is 12:05 and "10
+    minutes past 3pm" is 15:10, where they were 12:00 and 15:00, and nlp()
+    returns one match for "5 minutes past noon today", where it returned two
+    (#613, thanks to @lorenzespinosa).
+    BEHAVIOR CHANGE: ISO ordinal dates are read as dates. "2020-347" is 12
+    December 2020 and "2020-060" is 29 February 2020, where they were times of
+    day (03:47 and 20:20) on the source day. A day that the year does not
+    have, as in "2021-366", keeps the source time. nlp() keeps "2020-347 at
+    15:45" as one match and takes "2020-347" in text as a date, so a number
+    such as "part no. 2024-100" is now a date, and a time range written
+    without colons, such as "1030-130", is read as a year and a day of the
+    year. Ordinal dates with a "T", week dates and year-month forms are still
+    not read (#616, #356, thanks to @bishoe01).
+    BEHAVIOR CHANGE: a duration in hours or minutes before or after a weekday
+    with a time is counted from that time. "2 hours before friday 5pm" is
+    15:00 on Friday and "2 hours after friday at 5pm" is 19:00, where both
+    were 17:00, and "2 hours ago monday 5pm" is 15:00 on that Monday, as "2
+    hours ago, monday 5pm" already was (#617, thanks to @Zeyphers).
 
 31 Dec 2026 - bear
     v2.8.1 release, with security fixes only.

@@ -218,34 +218,25 @@ def _number_words_pattern(locale):
     )
 
 
+_ORDINAL_DATE = r"\d{4}-\d{3}"
+
+
+def _ordinal_date(year, day):
+    """Return the calendar date for a one-based day within the given year."""
+    if year == 0 or not 1 <= day <= 365 + calendar.isleap(year):
+        return None
+    date = datetime.date(year, 1, 1) + datetime.timedelta(days=day - 1)
+    return date.year, date.month, date.day
+
+
 def _extract_date(m):
     year = int(m.group("year"))
+    if m.group("julian"):
+        return _ordinal_date(year, int(m.group("julian"))) or (0, 0, 0)
     if year < 100:
         year = 100 * int(time.gmtime()[0] / 100) + int(year)
     if year < 1000:
         return 0, 0, 0
-    julian = m.group("julian")
-    if julian:
-        julian = int(julian)
-        month = julian / 30 + 1
-        day = julian % 30 + 1
-        jday = None
-        while jday != julian:
-            t = time.mktime((year, month, day, 0, 0, 0, 0, 0, 0))
-            jday = time.gmtime(t)[-2]
-            diff = abs(jday - julian)
-            if jday > julian:
-                if diff < day:
-                    day = day - diff
-                else:
-                    month = month - 1
-                    day = 31
-            elif jday < julian:
-                if day + diff < 28:
-                    day = day + diff
-                else:
-                    month = month + 1
-        return year, month, day
     month = m.group("month")
     day = 1
     if month is None:
@@ -360,10 +351,10 @@ def __closure_parse_date_w3dtf():
 _parse_date_w3dtf, _W3DTF_RX, _w3dtf_offset = __closure_parse_date_w3dtf()
 del __closure_parse_date_w3dtf
 
-# Recognize the same extended date/time form in prose, without matching a
-# prefix of a longer malformed timestamp or an identifier.
+# Recognize both date/time forms in prose, without matching a prefix of a
+# longer malformed timestamp or an identifier.
 _W3DTF_TOKEN_RX = re.compile(
-    r"(?<![\w+-])(?=\d{4}-\d{2}-\d{2}T\d{2}:)"
+    r"(?<![\w+-])(?=\d{4}(?:-\d{2}-\d{2}T\d{2}:|\d{4}T\d{4}))"
     + _W3DTF_RX.pattern
     + r"(?![\w:+-]|[.,]\d)",
     _W3DTF_RX.flags,
@@ -372,13 +363,13 @@ _W3DTF_TOKEN_RX = re.compile(
 
 def _w3dtf_match(s):
     """
-    Return the match for a whole date and time in the extended ISO 8601 form,
-    such as "2020-12-13T15:45:25Z", or None for any other text.
+    Match a whole ISO 8601 date and time in basic or extended form, such as
+    "20201213T154525Z" or "2020-12-13T15:45:25Z".
     """
     m = _W3DTF_RX.fullmatch(s)
     if m is None or not m.group("hours") or not m.group("day"):
         return None
-    if m.group("dsep") != "-" or m.group("tsep") != ":":
+    if (m.group("dsep"), m.group("tsep")) not in (("-", ":"), ("", "")):
         return None
     return m
 
@@ -691,7 +682,7 @@ class Calendar:
         """
         Parse short-form date strings::
 
-            '05/28/2006' or '04.21'
+            '05/28/2006', '04.21' or '2020-347' (day of year)
 
         @type  dateString: string
         @param dateString: text to convert to a C{datetime}
@@ -705,6 +696,18 @@ class Calendar:
             yr, mth, dy, hr, mn, sec, wd, yd, isdst = time.localtime()
         else:
             yr, mth, dy, hr, mn, sec, wd, yd, isdst = sourceTime
+
+        if re.fullmatch(_ORDINAL_DATE, dateString):
+            year, day = map(int, dateString.split("-"))
+            date = _ordinal_date(year, day)
+            with self.context() as ctx:
+                return _exact_date_result(
+                    date,
+                    (hr, mn, sec, isdst),
+                    sourceTime,
+                    ctx,
+                    (ctx.ACU_YEAR, ctx.ACU_MONTH, ctx.ACU_DAY),
+                )
 
         # values pulled from regex's will be stored here and later
         # assigned to mth, dy, yr based on information from the locale
@@ -1369,6 +1372,20 @@ class Calendar:
         dates += self.ptc._cre_date.finditer(text)
         return any(m.start("date") <= number.start() < m.end("date") for m in dates)
 
+    def _pastAsFrom(self, s):
+        """
+        Read "past" between a duration and a date or time as "from", as in "5
+        minutes past noon". The two words are equally long, so that the
+        positions in the text stay the same for L{nlp()}.
+        """
+        if "past" not in s or self.ptc.localeID not in ("en_US", "en_GB", "en_AU"):
+            return s
+        durations = (self.ptc._cre_units, self.ptc._cre_qty_joined)
+        ends = {m.end() for pattern in durations for m in pattern.finditer(s)}
+        return self.ptc._cre_past.sub(
+            lambda m: m.group("space") + "from" if m.start() in ends else m.group(), s
+        )
+
     _past_joiners = {"vor": "und", "há": "e", "ha": "e"}
 
     def _leadingDurations(self, text, joiner):
@@ -1417,6 +1434,24 @@ class Calendar:
             return m.start("date") == 0
         m = self.ptc._cre_date.search(text)
         return m is not None and m.start("date") == 0
+
+    def _dayBeforeDuration(self, text, offset, sourceTime):
+        """
+        Move C{sourceTime} to a day such as "tomorrow" that C{text} has in front
+        of a duration, as in "tomorrow 2 hours before noon". Evaluated after the
+        duration, the day would set the time to the start of the day. Returns
+        the text without the day and the moved time.
+        """
+        day = self.ptc._cre_day.search(text)
+        if day is None or not self.ptc._cre_units.search(text, day.end()):
+            return text, sourceTime
+        date = self._evalDayStr(day.group(), sourceTime)
+        target = datetime.datetime(*date[:3], *sourceTime[3:6])
+        if offset < 0 and target.time() == datetime.time.min:
+            # "tomorrow 1 hour before midnight" is late on that day, as
+            # "friday 1 hour before midnight" is
+            target = target + datetime.timedelta(days=1)
+        return text[: day.start()] + text[day.end() :], target.timetuple()
 
     def _evalModifier(self, modifier, chunk1, chunk2, sourceTime):
         """
@@ -1764,6 +1799,15 @@ class Calendar:
                         # an hour off across a daylight-saving change
                         then = datetime.datetime(*t[:6])
                         delta = then - datetime.datetime(*sourceTime[:6])
+                        if not self.ptc._cre_modifier.search(chunk2):
+                            # the time in "2 hours before friday 5pm" belongs to
+                            # the weekday, so it has to be set before the delta
+                            t, subctx = self.parse(
+                                chunk2, target.timetuple(), VERSION_CONTEXT_STYLE
+                            )
+                            if subctx.hasTime and not subctx.hasDate:
+                                target = datetime.datetime(*t[:6])
+                                chunk2 = ""
                         target = target + delta * offset
                         chunk1 = ""
 
@@ -1927,6 +1971,10 @@ class Calendar:
                 elif self.ptc._cre_modifier.match(unit):
                     # parse() above already walked unit and chunk2 when unit is a modifier.
                     chunk2 = ""
+                if subctx.hasTime and not subctx.hasDate:
+                    chunk1, sourceTime = self._dayBeforeDuration(
+                        chunk1, offset, sourceTime
+                    )
 
             chunk1 = chunk1.strip()
             compoundTime = None
@@ -3076,6 +3124,7 @@ class Calendar:
             if morning:
                 s = re.sub(morning, "morning", s)
             if not nested:
+                s = self._pastAsFrom(s)
                 s = self._halvesAsDecimals(self._clockHoursAsTimes(s))
                 s = self._twelveAsMidnight(s)
             debug and logging.debug(f"remainedString (before parsing): [{s}]")
@@ -3441,6 +3490,7 @@ class Calendar:
             inputString = self._shortYearsAfterComma(inputString)
             inputString = re.sub(r'(\w)(\'|")(\s|$)', r"\1 \3", inputString)
             inputString = re.sub(r'(\s|^)(\'|")(\w)', r"\1 \3", inputString)
+        inputString = self._pastAsFrom(inputString)
 
         startpos = 0  # the start position in the inputString during the loop
         hasMonth = True  # false once no month name is left in the text
@@ -3450,11 +3500,10 @@ class Calendar:
         matches = []
         # Scan for ISO timestamps once rather than searching the remaining
         # prose for them again after each ordinary date or time match.
-        iso_matches = (
-            _W3DTF_TOKEN_RX.finditer(inputString)
-            if "-" in inputString and "t" in inputString and ":" in inputString
-            else iter(())
-        )
+        if "t" in inputString:
+            iso_matches = _W3DTF_TOKEN_RX.finditer(inputString)
+        else:
+            iso_matches = iter(())
         iso_match = next(iso_matches, None)
 
         # Match localized phrases before parse() expands them, keeping NLP offsets.
@@ -4349,6 +4398,18 @@ class Constants:
             **dict(self.locale.re_values, modifiers=modifiers),
         )
 
+        # "past" in front of a date or time, which is read as "from" when a
+        # duration comes before it: "5 minutes past noon", "2 days past friday".
+        self.RE_PAST = r"""(?<!\s)(?P<space>\s+)past
+                           (?=\s+(?:(?:this|next|last)\s+)?(?:
+                               {sources}|{dayoffsets}|{days}|{shortdays}
+                               |{months}|{shortmonths}
+                               |\d\d?{timeseparator}\d\d|\d\d?/\d\d?
+                               |\d\d?\s*(?:{meridian})
+                           )\b)""".format(
+            **{"meridian": "(?!)", **self.locale.re_values}
+        )
+
         self.RE_TIMEHMS = r"""([\s(\["'-]|^)
                               (?P<hours>\d\d?)
                               (?P<tsep>{timeseparator}|)
@@ -4398,8 +4459,10 @@ class Constants:
                                 \d\d?[{0}]\d\d?(?:[{0}]\d\d(?:\d\d)?)?
                                 |
                                 \d{{4}}[{0}]\d\d?[{0}]\d\d?
+                                |
+                                (?<!-){ordinal}(?![+-]|[.,:]\d)
                             )
-                           \b""".format(dateSeps)
+                           \b""".format(dateSeps, ordinal=_ORDINAL_DATE)
 
         self.RE_DATE2 = r"[{}]".format(dateSeps)
 
@@ -4545,6 +4608,7 @@ class Constants:
             "CRE_QUNITS": self.RE_QUNITS,
             "CRE_QTY_JOINED": self.RE_QTY_JOINED,
             "CRE_MODIFIER": self.RE_MODIFIER,
+            "CRE_PAST": self.RE_PAST,
             "CRE_TIMEHMS": self.RE_TIMEHMS,
             "CRE_TIMEHMS2": self.RE_TIMEHMS2,
             "CRE_DATE": self.RE_DATE,
@@ -4748,6 +4812,7 @@ _CRE_NAMES = (
     "CRE_QUNITS",
     "CRE_QTY_JOINED",
     "CRE_MODIFIER",
+    "CRE_PAST",
     "CRE_TIMEHMS",
     "CRE_TIMEHMS2",
     "CRE_DATE",
