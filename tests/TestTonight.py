@@ -22,6 +22,8 @@ SOURCE = datetime(2026, 12, 23, 10, 15)
         ("tonight midnight", datetime(2026, 12, 24)),
         ("dinner tonight", datetime(2026, 12, 23, 19)),
         ("tonight at dinner", datetime(2026, 12, 23, 19)),
+        ("lunch tonight", datetime(2026, 12, 23, 12)),
+        ("noon tonight", datetime(2026, 12, 23, 12)),
         ("2 hours before midnight tonight", datetime(2026, 12, 23, 22)),
         ("tonight", datetime(2026, 12, 23, 21)),
         ("midnight", datetime(2026, 12, 23)),
