@@ -141,23 +141,9 @@ def get_icu(locale):
     result["timeSep"] = [ts]
     result["meridian"] = [am, pm] if am and pm else []
 
-    o = result["icu_df"]["short"]
-    s = o.format(datetime.datetime(2003, 10, 30, 11, 45))
-    s = s.replace("10", "").replace("30", "").replace("03", "").replace("2003", "")
-
-    if len(s) > 0:
-        ds = s[0]
-    else:
-        ds = "/"
-
-    result["dateSep"] = [ds]
-    s = result["dateFormats"]["short"]
-    ll = s.lower().split(ds)
-    dp_order = []
-
-    for s in ll:
-        if len(s) > 0:
-            dp_order.append(s[:1])
-
-    result["dp_order"] = dp_order
+    # Read the pattern directly. A formatted date can contain localized
+    # digits, direction marks and an era name before the first separator.
+    pattern = result["dateFormats"]["short"]
+    result["dateSep"] = [next((c for c in pattern if c in "/.-"), "/")]
+    result["dp_order"] = list(dict.fromkeys(c.lower() for c in pattern if c in "yMd"))
     return icu_object(result)
