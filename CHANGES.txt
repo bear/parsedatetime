@@ -385,6 +385,61 @@
     15:00 on Friday and "2 hours after friday at 5pm" is 19:00, where both
     were 17:00, and "2 hours ago monday 5pm" is 15:00 on that Monday, as "2
     hours ago, monday 5pm" already was (#617, thanks to @Zeyphers).
+    BEHAVIOR CHANGE: "next <month>" with no year no longer moves ahead a
+    year twice. From 5 December 2026, "next jan 1" and "next january" are 1
+    January 2027, where they were 2028, and from 15 January 2026, "next feb
+    29" is 29 February 2028, where it kept the source time. "last", "this" and
+    "previous" with a month, and months with a year, are unchanged (#582,
+    #282, thanks to @pritpatel2412).
+    parse() is faster on text that repeats a modifier and on text with no
+    unit word: parse("before " * 142) takes 14 ms here, where it took 298 ms,
+    and parse("1-2 " * 250) takes 64 ms, where it took 229 ms. Results are
+    unchanged (#614, #615, thanks to @pritpatel2412).
+    PyICU locales whose short date starts with the year, such as sv_SE, ja_JP
+    and hu_HU, keep their date separator, so "2020-12-12" parses in them. The
+    separator was read as "2", in 91 of the locales PyICU knows (#618, #619,
+    thanks to @Mohith-Kumar28).
+    BEHAVIOR CHANGE: in the English locales a bare hour after "at" at the end
+    of the text is a time: "yesterday at 5" is 05:00 and "yesterday at 17" is
+    17:00, where both were 09:00, and "meet at 5" is 05:00, where it kept the
+    source time. The hour is left as it was after a word such as "tonight",
+    "afternoon", "dinner" or "noon", so "tonight at 8" is still 21:00 and
+    "this afternoon at 3" 13:00. "tomorrow morning at 8" is 08:00, where it
+    was 06:00. nlp() now also matches "at 5" at the end of text, as in "the
+    price is at 5" (#621, #279, thanks to @bishoe01).
+    BEHAVIOR CHANGE: a day word before "before", "after" or "from" and a time
+    keeps the time. "tomorrow after 5pm" is 17:00 tomorrow, "tomorrow before
+    noon" is 12:00 and "demain avant midi" is 12:00 tomorrow, where each gave
+    09:00. "tomorrow before midnight" is 00:00 on that day, as "friday before
+    midnight" is (#624, thanks to @Zeyphers).
+    BEHAVIOR CHANGE: a weekday before a number of weeks is that day of the
+    week, with weeks starting on Monday. From Wednesday 6 January 2027,
+    "monday 3 weeks ago" is Monday 14 December and "friday a week ago" is
+    Friday 1 January, where the weekday was ignored and the result was a
+    Wednesday. "monday 2 weeks from now" and Dutch "maandag 3 weken geleden"
+    work the same way (#625, thanks to @Zeyphers).
+    BEHAVIOR CHANGE: "quarter of an hour" is 15 minutes and "three quarters of
+    an hour" is 45, where both were a full hour. "quarter of a day" is six
+    hours, where it was a day (#626, thanks to @ZhenyangZent).
+    BEHAVIOR CHANGE: "midnight tonight" and "tonight at midnight" are the
+    coming midnight, 00:00 the next day, where they were 21:00 and 00:00 on
+    the source day. "dinner tonight" is 19:00, and "lunch tonight" and "noon
+    tonight" are 12:00, where all three were 21:00 (#627, thanks to
+    @FullerPing).
+    Dutch "'s morgens" and "'s middags" are read as 06:00 and 12:00, as are
+    "morgens" and "middags" alone, where the source time was kept (#628,
+    thanks to @olaolae98-wq).
+    BEHAVIOR CHANGE: a unit with no number before "from" counts as one, as it
+    does before "before" and "after". On 23 December 2026, "week from tuesday"
+    is 29 December, "month from today" is 23 January and "day from monday" is
+    22 December, where each was the weekday or the day itself. "last week from
+    monday", "the week from tuesday" and "week from now" are unchanged (#629,
+    thanks to @FullerPing).
+    Russian "ноя" and French "juill" are read as November and July, with or
+    without a period, so "5 ноя 2027" and "5 juill. 2027" are dates, where
+    "2027" was taken as a time. "Ноя", the name Noah, is now read as
+    November in a sentence, as "Мая" already is as May (#631, #632, thanks to
+    @otavioturatti).
 
 31 Dec 2026 - bear
     v2.8.1 release, with security fixes only.
