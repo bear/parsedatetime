@@ -356,11 +356,33 @@ class test(unittest.TestCase):
         # (this used to fail on February 28th of a leap year, see #282).
         self._checkNextMonth(datetime.datetime(2026, 3, 15, 10, 15, 0))
 
-    @unittest.expectedFailure
     def testNextMonthFromLeapDay(self):
-        # "next February 28" from February 29th lands two years ahead, not one
-        # (#282). Remove expectedFailure when that is fixed.
+        # "next February 28" from February 29th lands one year ahead (#282).
         self._checkNextMonth(datetime.datetime(2028, 2, 29, 10, 15, 0))
+
+    def testNamedMonthModifierNoDoubleAdvance(self):
+        cases = [
+            # Non-leap source dates where the month/day already passed this year
+            (datetime.datetime(2026, 12, 29, 10, 15), "next march 1", (2027, 3, 1)),
+            (datetime.datetime(2026, 12, 29, 10, 15), "next january 5", (2027, 1, 5)),
+            (datetime.datetime(2026, 12, 29, 10, 15), "next Sept", (2027, 9, 1)),
+            (datetime.datetime(2026, 3, 15, 10, 15), "next march 1", (2027, 3, 1)),
+            (datetime.datetime(2026, 1, 15, 10, 15), "next feb 29", (2028, 2, 29)),
+            # "last" and "this" keep their existing behavior
+            (datetime.datetime(2026, 1, 15, 10, 15), "last jan 1", (2026, 1, 1)),
+            (datetime.datetime(2026, 12, 29, 10, 15), "last June", (2026, 6, 1)),
+            (datetime.datetime(2026, 12, 29, 10, 15), "this June", (2027, 6, 1)),
+            # Explicit year still applies the modifier offset
+            (
+                datetime.datetime(2028, 2, 29, 10, 15),
+                "next February 28 2030",
+                (2031, 2, 28),
+            ),
+        ]
+        for s, phrase, expected in cases:
+            with self.subTest(start=s.date(), phrase=phrase):
+                result, _ = self.cal.parse(phrase, s.timetuple())
+                self.assertEqual(result[:3], expected)
 
     def testSpecials(self):
         s = utils.FIXED_NOW
