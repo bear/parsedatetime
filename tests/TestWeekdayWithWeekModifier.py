@@ -50,6 +50,16 @@ class test(unittest.TestCase):
         # Only a weekday next to the modifier belongs to it
         self.assertParses("meet next week and call me friday", (2026, 12, 30, 9, 0))
 
+    def testWeekdayBeforeWeeksAgo(self):
+        self.assertParses("monday 3 weeks ago", (2026, 11, 30, 10, 0))
+        self.assertParses("sunday 2 weeks ago", (2026, 12, 13, 10, 0))
+        self.assertParses("friday, a week ago", (2026, 12, 18, 10, 0))
+        self.assertParses("monday 3w ago at 5pm", (2026, 11, 30, 17, 0))
+        self.assertParses("monday 2 weeks from now", (2027, 1, 4, 10, 0))
+        # Not directly before the weeks, or not a number of weeks
+        self.assertParses("call monday or 3 weeks ago", (2026, 12, 2, 10, 0))
+        self.assertParses("monday 3 days ago", (2026, 12, 20, 10, 0))
+
     def testNlpWeekdayAfterWeek(self):
         start = datetime.datetime(2026, 12, 23, 10, 0).timetuple()
         text = "Meet next week on Friday at 5pm please"

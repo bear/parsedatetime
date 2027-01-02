@@ -2019,6 +2019,16 @@ class Calendar:
                     chunk1 = "%s%s%s" % (chunk1[: m.start()], qty, chunk1[m.end() :])
                 t, subctx = self.parse(chunk1, sourceTime, VERSION_CONTEXT_STYLE)
 
+                if numbers and subctx.accuracy & ctx.ACU_DATE == ctx.ACU_WEEK:
+                    # "monday 3 weeks ago": the named day within that week, as
+                    # in "monday last week", if it is directly before the quantity
+                    day = self.ptc._cre_weekday.search(chunk1)
+                    if day and not chunk1[day.end() : m.start()].strip(" ,"):
+                        days = self.ptc.WeekdayOffsets[day.group()] - t[6]
+                        target = datetime.datetime(*t[:6])
+                        t = (target + datetime.timedelta(days=days)).timetuple()
+                        ctx.updateAccuracy(ctx.ACU_DAY)
+
                 chunk1 = ""
 
                 if subctx.hasDateOrTime:
