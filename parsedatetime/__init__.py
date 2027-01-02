@@ -2523,6 +2523,9 @@ class Calendar:
                  an boolean value to describe if matched or not
 
         """
+        if not self.ptc._cre_unit_token.search(s):
+            return s, sourceTime, False
+
         parseStr = None
         chunk1 = chunk2 = ""
 
@@ -2568,6 +2571,9 @@ class Calendar:
                  an boolean value to describe if matched or not
 
         """
+        if not self.ptc._cre_unit_token.search(s):
+            return s, sourceTime, False
+
         parseStr = None
         chunk1 = chunk2 = ""
 
@@ -4673,6 +4679,22 @@ class Constants:
             "CRE_NLP_PREFIX": self.RE_NLP_PREFIX,
         }
         self._cre_keys = set(self._cre_source.keys())
+
+        # Minimal pattern matching any unit token substring so
+        # _partialParseUnits/_partialParseQUnits can skip heavy regexes cheaply.
+        units_all = sorted(
+            {u.lower() for vals in self.units.values() for u in vals}, key=len
+        )
+        minimal = []
+        for u in units_all:
+            if not any(m in u for m in minimal):
+                minimal.append(u)
+        singles = [u for u in minimal if len(u) == 1]
+        parts = []
+        if singles:
+            parts.append("[" + "".join(re.escape(c) for c in singles) + "]")
+        parts.extend(re.escape(u) for u in minimal if len(u) > 1)
+        self._cre_unit_token = re.compile("|".join(parts), re.IGNORECASE)
 
     def _numberValue(self, words):
         """
