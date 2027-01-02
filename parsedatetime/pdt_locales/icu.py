@@ -25,6 +25,23 @@ def icu_object(mapping):
     return type("_icu", (object,), mapping)
 
 
+def date_separator(formatted, default="/"):
+    """The separator of a short date format, taken from a date it formatted.
+
+    The year goes first. In a format that starts with the year ("y-MM-dd") the
+    two digits of the day also appear inside "2003", and removing "03" before
+    "2003" leaves "20" - whose first character, "2", was then taken for the
+    separator. Formats that start with the month or the day were unaffected.
+    """
+    rest = (
+        formatted.replace("2003", "")
+        .replace("10", "")
+        .replace("30", "")
+        .replace("03", "")
+    )
+    return rest[0] if rest else default
+
+
 def merge_weekdays(base_wd, icu_wd):
     result = []
     for left, right in zip(base_wd, icu_wd, strict=False):
@@ -142,13 +159,7 @@ def get_icu(locale):
     result["meridian"] = [am, pm] if am and pm else []
 
     o = result["icu_df"]["short"]
-    s = o.format(datetime.datetime(2003, 10, 30, 11, 45))
-    s = s.replace("10", "").replace("30", "").replace("03", "").replace("2003", "")
-
-    if len(s) > 0:
-        ds = s[0]
-    else:
-        ds = "/"
+    ds = date_separator(o.format(datetime.datetime(2003, 10, 30, 11, 45)))
 
     result["dateSep"] = [ds]
     s = result["dateFormats"]["short"]
