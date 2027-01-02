@@ -3,7 +3,7 @@
 
 """
 Test a day in front of a time that is relative to another one, as in "tomorrow
-30 minutes before 5pm"
+30 minutes before 5pm", or that follows a modifier, as in "tomorrow after 5pm"
 """
 
 from datetime import datetime
@@ -80,3 +80,44 @@ def test_day_without_a_relative_time_is_unchanged(start_from_source):
     assert cal.parseDT("2 days after tomorrow", SOURCE)[0] == datetime(
         2027, 1, 2, *start
     )
+
+
+@pytest.mark.parametrize(
+    "locale, phrase, expected",
+    [
+        ("en_US", "tomorrow after 5pm", datetime(2026, 12, 31, 17)),
+        ("en_US", "tomorrow before noon", datetime(2026, 12, 31, 12)),
+        ("en_US", "tomorrow, after 17:30", datetime(2026, 12, 31, 17, 30)),
+        ("en_US", "today before 5pm", datetime(2026, 12, 30, 17)),
+        ("en_US", "yesterday after lunch", datetime(2026, 12, 29, 12)),
+        ("en_US", "day after tomorrow after 5pm", datetime(2027, 1, 1, 17)),
+        ("fr_FR", "demain avant midi", datetime(2026, 12, 31, 12)),
+        ("nl_NL", "morgen na 17:00", datetime(2026, 12, 31, 17)),
+    ],
+)
+def test_day_keeps_the_time_after_a_modifier(locale, phrase, expected):
+    result, context = calendar(locale).parseDT(phrase, SOURCE)
+
+    assert result == expected
+    assert context.hasDate and context.hasTime
+
+
+@pytest.mark.parametrize("relation", ["before", "after", "from"])
+@pytest.mark.parametrize("time", ["noon", "midnight", "5pm", "17:00"])
+def test_day_word_with_a_time_reads_like_the_weekday(relation, time):
+    # 31 December 2026 is a Thursday
+    text = f"{relation} {time}"
+    cal = calendar()
+
+    assert (
+        cal.parseDT(f"tomorrow {text}", SOURCE)[0]
+        == cal.parseDT(f"thursday {text}", SOURCE)[0]
+    )
+
+
+def test_nlp_keeps_the_time_after_a_modifier():
+    text = "Call me tomorrow after 5pm, please"
+    (match,) = calendar().nlp(text, SOURCE)
+
+    assert match[0] == datetime(2026, 12, 31, 17)
+    assert match[4] == "tomorrow after 5pm"

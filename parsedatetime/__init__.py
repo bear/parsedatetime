@@ -1440,17 +1440,18 @@ class Calendar:
 
     def _dayBeforeDuration(self, text, offset, sourceTime):
         """
-        Move C{sourceTime} to a day such as "tomorrow" that C{text} has in front
-        of a duration, as in "tomorrow 2 hours before noon". Evaluated after the
-        duration, the day would set the time to the start of the day. Returns
-        the text without the day and the moved time.
+        Move C{sourceTime} to a day such as "tomorrow" in C{text}, as in
+        "tomorrow after 5pm" and "tomorrow 2 hours before noon". Evaluated after
+        the time or the duration, the day would set the time to the start of the
+        day. Returns the text without the day and the moved time.
         """
         day = self.ptc._cre_day.search(text)
-        if day is None or not self.ptc._cre_units.search(text, day.end()):
+        if day is None:
             return text, sourceTime
+        hasDuration = self.ptc._cre_units.search(text, day.end())
         date = self._evalDayStr(day.group(), sourceTime)
         target = datetime.datetime(*date[:3], *sourceTime[3:6])
-        if offset < 0 and target.time() == datetime.time.min:
+        if hasDuration and offset < 0 and target.time() == datetime.time.min:
             # "tomorrow 1 hour before midnight" is late on that day, as
             # "friday 1 hour before midnight" is
             target = target + datetime.timedelta(days=1)
