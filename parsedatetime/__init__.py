@@ -1976,6 +1976,9 @@ class Calendar:
                 if subctx.hasDateOrTime:
                     sourceTime = t
                     chunk2 = ""
+                elif self.ptc._cre_modifier.match(unit):
+                    # parse() above already walked unit and chunk2 when unit is a modifier.
+                    chunk2 = ""
                 if subctx.hasTime and not subctx.hasDate:
                     chunk1, sourceTime = self._dayBeforeDuration(
                         chunk1, offset, sourceTime
