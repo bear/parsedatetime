@@ -396,6 +396,9 @@ def _w3dtf_as_text(s):
     return text
 
 
+# "at 5" at the end of the text, but not "at 5 hours"
+_AT_HOUR_RX = re.compile(r"\bat\s+([01]?\d|2[0-3])(?=[.!?]?\s*$)")
+
 # "sun mar  4 07:20:44 2018" (ctime) or "sun 4 mar 07:20:44 am cet 2018" (date)
 _CTIME_RX = re.compile(
     r"""(?P<date>(?:[^\W\d_]+\.?,?\s+)?
@@ -2297,12 +2300,33 @@ class Calendar:
 
         return sourceTime
 
+    def _hourAfterAt(self, s):
+        """
+        Find an English hour alone after "at" that ends the text, as in
+        "yesterday at 5". After a word such as "tonight" or "afternoon" the
+        hour is ignored, or "tonight at 8" would be 8 in the morning.
+        """
+        if "at" not in s or self.ptc.localeID not in ("en_US", "en_GB", "en_AU"):
+            return None
+        m = _AT_HOUR_RX.search(s)
+        if m is None:
+            return None
+        sources = self.ptc.re_sources.items()
+        words = [word for word, source in sources if source["hr"] >= 12]
+        if any(re.search(rf"\b{re.escape(w)}\b", s[: m.start()]) for w in words):
+            return None
+        return m
+
     def _clockHoursAsTimes(self, s):
         """
         Add minutes to a time given as an hour alone ("10h", "um 10", "om
         vijf uur") for locales that define C{clockHour}. Lengths of time are
         left as they are.
         """
+        at_hour = self._hourAfterAt(s)
+        if at_hour:
+            s = f"{s[: at_hour.start()]}{at_hour[1]}:00{s[at_hour.end() :]}"
+
         pattern = getattr(self.ptc.locale, "clockHour", None)
         if not pattern:
             return s
@@ -3517,6 +3541,8 @@ class Calendar:
         # Match localized phrases before parse() expands them, keeping NLP offsets.
         time_pattern = self.ptc._cre_time
         extra_times = self.ptc.locale.re_values.get("nlptime")
+        if self._hourAfterAt(inputString):
+            extra_times = f"{extra_times}|{_AT_HOUR_RX.pattern}"
         if extra_times:
             time_pattern = re.compile(
                 f"{time_pattern.pattern}|{extra_times}", time_pattern.flags
