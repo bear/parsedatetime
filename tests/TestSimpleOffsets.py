@@ -367,6 +367,7 @@ class test(unittest.TestCase):
             (datetime.datetime(2026, 12, 29, 10, 15), "next january 5", (2027, 1, 5)),
             (datetime.datetime(2026, 12, 29, 10, 15), "next Sept", (2027, 9, 1)),
             (datetime.datetime(2026, 3, 15, 10, 15), "next march 1", (2027, 3, 1)),
+            (datetime.datetime(2026, 1, 15, 10, 15), "next feb 29", (2028, 2, 29)),
             # "last" and "this" keep their existing behavior
             (datetime.datetime(2026, 1, 15, 10, 15), "last jan 1", (2026, 1, 1)),
             (datetime.datetime(2026, 12, 29, 10, 15), "last June", (2026, 6, 1)),
